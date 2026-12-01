@@ -69,6 +69,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [tmux](https://github.com/tmux/tmux) - The terminal multiplexer: run many terminals in one, split them into panes, and detach and reattach sessions that keep running in the background; built from upstream's release with ncurses linked statically, upgrades the distro tmux in place (command: tmux)
 - [delta](https://github.com/dandavison/delta) - Syntax-highlighting pager for git, diff, grep and blame output; package git-delta, upgrades the distro git-delta in place (command: delta)
 - [Atuin AI](https://github.com/atuinsh/atuin-ai) - The Atuin shell agent: press ? at an empty prompt to chat with your own self-hosted Atuin AI server; weekly snapshots of upstream's main branch, needs atuin (command: atuin-ai)
+- [Halloy](https://github.com/squidowl/halloy) - Modern IRC client with a native GUI built on the Iced toolkit, written in Rust; amd64 only (desktop app, command: halloy)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -137,6 +138,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [tmux-debian](https://github.com/dariogriffo/tmux-debian) - tmux, the terminal multiplexer
 - [git-delta-debian](https://github.com/dariogriffo/git-delta-debian) - delta, syntax-highlighting pager for git (package git-delta)
 - [atuin-ai-debian](https://github.com/dariogriffo/atuin-ai-debian) - Atuin AI, the Atuin shell agent (weekly snapshots)
+- [halloy-debian](https://github.com/dariogriffo/halloy-debian) - Halloy, modern IRC client with a native GUI
 
 ## 🐧 Supported Debian Distributions
 
@@ -227,6 +229,7 @@ sudo apt install -y yt-dlp              # Audio/video downloader
 sudo apt install -y gpu-screen-recorder-cli # GPU screen recorder with instant replay (amd64)
 sudo apt install -y handy               # Offline speech-to-text desktop app
 sudo apt install -y zapfast             # Native WhatsApp desktop client (unofficial)
+sudo apt install -y halloy              # Modern IRC client with a native GUI (amd64)
 
 # Container & Cloud Tools
 sudo apt install -y unregistry   # Container registry
@@ -263,7 +266,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy
 ```
 
 ## ⚠️ Important Information
