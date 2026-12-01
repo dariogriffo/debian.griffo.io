@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+})();
+</script>
+<title>Instalar o Halloy no Ubuntu via apt</title>
+<meta name="description" content="Halloy 2026.10 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta name="keywords" content="halloy ubuntu, instalar halloy ubuntu, halloy irc, cliente irc linux, ircv3 client, rust irc client, irc ubuntu, halloy apt, pacotes ubuntu, jammy, noble, questing, resolute, stonking, apt halloy">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html">
+<meta property="og:title" content="Instalar o Halloy no Ubuntu via apt">
+<meta property="og:description" content="Halloy 2026.10 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html">
+<meta property="twitter:title" content="Instalar o Halloy no Ubuntu via apt">
+<meta property="twitter:description" content="Halloy 2026.10 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-halloy-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/pt-br/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
+    deb.griffo.io
+  </a>
+  <ul class="nav-links">
+    <li><a href="/pt-br/#packages">Pacotes</a></li>
+    <li><a href="/pt-br/#install">Instalação</a></li>
+    <li><a href="/pt-br/#versions">Versões</a></li>
+    <li><a href="/pt-br/#source">Código-fonte</a></li>
+    <li><a href="/pt-br/#reviews">Avaliações</a></li>
+    <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li><a href="/pt-br/#faq">Perguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Selecionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Português (Brasil)</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-halloy-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/pt-br/#pricing" class="nav-cta">Ver planos</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/pt-br/#packages" class="mobile-menu-link" data-index="01">Pacotes</a>
+      <a href="/pt-br/#install" class="mobile-menu-link" data-index="02">Instalação</a>
+      <a href="/pt-br/#versions" class="mobile-menu-link" data-index="03">Versões</a>
+      <a href="/pt-br/#source" class="mobile-menu-link" data-index="04">Código-fonte</a>
+      <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
+      <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
+      <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+      <p class="mobile-menu-note"><a href="/free.html">Espelho gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progresso da rolagem">
+  <span class="side-label">Rolar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce">
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>74 ferramentas de desenvolvimento, sempre atualizadas</strong> — cada nova versão upstream chega ao <code>apt</code> em poucas horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Entre no Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 O mirror apt exige assinatura. <strong>Planos a partir de €15 por ano</strong>.
+      <a href="/pt-br/#pricing">Ver preços</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Existe um espelho grátis para sempre</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/pt-br/apt-401-unauthorized.html">apt retornando 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🗨️ Instalar o Halloy mais recente no Ubuntu</h1>
+        <p class="subtitle">Um cliente IRC de código aberto com interface nativa, escrito em Rust</p>
+        <div class="version-badge">Última versão: 2026.10 · atualizado em 2026-12-01</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Fonte</th><th>Versão</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">2026.10 ✅</td></tr>
+<tr><td>Ubuntu oficial</td><td class="vc-lose">🚫 não empacotado</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Voltar ao início</a>
+
+        <div class="notice-box"><strong>📌 Instalando em uma versão específica?</strong> <a href="/install-halloy-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-halloy-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-halloy-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-halloy-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-halloy-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>O que é o Halloy?</h2>
+        <p>O Halloy é um <strong>cliente IRC de código aberto com interface gráfica nativa</strong>, escrito em Rust com o toolkit Iced. Ele se conecta a quantas redes IRC você quiser ao mesmo tempo, mostra os canais em painéis divididos ou em janelas destacadas próprias e fala o lado moderno do IRC: recursos do IRCv3 como SASL, chathistory, tags de mensagem e avisos de digitação, além da extensão bouncer-networks do soju. Transferências de arquivos por DCC, destaques, notificações do desktop e temas vêm embutidos, e toda a configuração fica em um único arquivo TOML. Roda em X11 e Wayland e é licenciado sob a GPL-3.0-or-later.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Por que a versão mais recente importa:</strong> O Halloy lança versões com regularidade, e cada uma traz novo suporte a IRCv3, melhorias na interface e correções. O Ubuntu não empacota o Halloy, e o aplicativo só avisa que saiu uma versão nova, sem instalá-la, então é este repositório que o mantém em dia: um <code>apt upgrade</code> normal traz cada versão, compilada a partir da tag do upstream para rodar também no Ubuntu 22.04, 24.04 e 25.10.
+        </div>
+
+        <h3>⚡ Principais recursos do Halloy</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🦀 Nativo, escrito em Rust</h4>
+                <p>Uma interface nativa construída com o toolkit Iced, sem motor de navegador por dentro: abre rápido e desenha com Vulkan ou OpenGL, com renderização por software como reserva, em X11 e Wayland.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌐 Várias redes ao mesmo tempo</h4>
+                <p>Conecte-se a quantos servidores quiser ao mesmo tempo, divida a janela em painéis para acompanhar vários canais lado a lado e destaque qualquer um deles em uma janela própria.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔌 Amplo suporte a IRCv3</h4>
+                <p>Autenticação SASL, chathistory, tags de mensagem e avisos de digitação, mais a extensão bouncer-networks do soju, para que redes e bouncers modernos funcionem do jeito que foram pensados.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📁 Transferências DCC</h4>
+                <p>Envie e receba arquivos por DCC dentro do próprio cliente, com destaques e notificações do desktop quando seu apelido ou uma palavra-chave aparece.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🎨 Temas</h4>
+                <p>Um tema muda toda a aparência do cliente, para ele combinar com o resto do desktop, claro ou escuro.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ Um único arquivo TOML</h4>
+                <p>Toda a configuração fica em <code>~/.config/halloy/config.toml</code>, criado na primeira execução e editável de dentro do aplicativo, fácil de fazer backup ou copiar para outra máquina.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Sempre à frente dos arquivos oficiais:</strong> Debian e Ubuntu congelam as versões dos pacotes quando lançam uma release — este repositório publica novas versões upstream normalmente em poucas horas. Um simples <code>apt upgrade</code> mantém você na versão mais recente.
+        </div>
+
+        <h2>📦 Instalação a partir do deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Escolha como executar os comandos"><span class="variant-toggle-label">Executar os comandos</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">com sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">como root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Passo 1: Adicionar o repositório</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Existe um espelho grátis para sempre.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> distribui pacotes grátis para sempre — sem conta, sem assinatura, no máximo 2 meses atrás do upstream, correções de segurança imediatas. Hoje ele traz cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud e Zed; Halloy não está entre elas, então o repositório acima é a única forma de instalar hoje — peça e ela pode ser adicionada.</p>
+  <p class="free-lane-more"><a href="/free.html">Como funciona o espelho gratuito →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Passo 2: Instalar o Halloy</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Instalar a versão mais recente do Halloy</span>
+sudo apt install halloy
+
+<span class="comment"># Verificar a instalação</span>
+dpkg -s halloy | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># Instalar a versão mais recente do Halloy</span>
+apt install halloy
+
+<span class="comment"># Verificar a instalação</span>
+dpkg -s halloy | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Passo 3: Primeira execução</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Inicie o Halloy pelo menu de aplicativos, ou por um terminal</span>
+halloy
+
+<span class="comment"># Na primeira execução ele cria ~/.config/halloy/config.toml; adicione ali</span>
+<span class="comment"># suas redes e canais, ou abra o arquivo de dentro do Halloy</span>
+
+<span class="comment"># As senhas dos servidores podem ficar num chaveiro Secret Service</span>
+<span class="comment"># (password_keyring = true). GNOME e KDE já rodam um; num gerenciador</span>
+<span class="comment"># de janelas puro, instale o GNOME Keyring e inicie-o com a sessão</span>
+sudo apt install gnome-keyring</code></pre><pre class="variant variant-root"><code><span class="comment"># Inicie o Halloy pelo menu de aplicativos, ou por um terminal</span>
+halloy
+
+<span class="comment"># Na primeira execução ele cria ~/.config/halloy/config.toml; adicione ali</span>
+<span class="comment"># suas redes e canais, ou abra o arquivo de dentro do Halloy</span>
+
+<span class="comment"># As senhas dos servidores podem ficar num chaveiro Secret Service</span>
+<span class="comment"># (password_keyring = true). GNOME e KDE já rodam um; num gerenciador</span>
+<span class="comment"># de janelas puro, instale o GNOME Keyring e inicie-o com a sessão</span>
+apt install gnome-keyring</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemplos básicos de uso</h3>
+
+        <p><strong>No dia a dia:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Abra pelo menu, ou por qualquer terminal</span>
+halloy
+
+<span class="comment"># Links irc:// e ircs:// do navegador abrem no Halloy</span>
+
+<span class="comment"># Qual versão está instalada</span>
+dpkg -s halloy | grep Version</code></pre></div>
+
+        <p><strong>Editando a configuração:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Toda a configuração fica num arquivo TOML criado na primeira execução</span>
+nano ~/.config/halloy/config.toml
+
+<span class="comment"># Cada rede é uma tabela como [servers.liberachat]</span>
+<span class="comment"># com pelo menos nickname, server e channels</span>
+
+<span class="comment"># Com password_keyring = true, confira se há um chaveiro rodando</span>
+busctl --user list | grep org.freedesktop.secrets</code></pre></div>
+
+        <p><strong>Mantendo em dia:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># O Halloy é atualizado junto com o resto do sistema</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># Qual versão está instalada e qual é a mais recente disponível</span>
+apt policy halloy
+
+<span class="comment"># Remover</span>
+sudo apt remove halloy</code></pre><pre class="variant variant-root"><code><span class="comment"># O Halloy é atualizado junto com o resto do sistema</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># Qual versão está instalada e qual é a mais recente disponível</span>
+apt policy halloy
+
+<span class="comment"># Remover</span>
+apt remove halloy</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Integrações</h4>
+            <p>O Halloy se conecta sozinho às redes IRC; no computador, ele trabalha com alguns serviços padrão do desktop:</p>
+            <ul>
+                <li><strong>Chaveiro (opcional):</strong> com <code>password_keyring = true</code> em um servidor, a senha dele fica guardada num chaveiro Secret Service (GNOME Keyring, KWallet ou KeePassXC) em vez de no arquivo de configuração. Todo desktop comum já roda um; num gerenciador de janelas puro como i3 ou Sway, instale o <code>gnome-keyring</code> e inicie-o com a sessão</li>
+                <li><strong>X11 e Wayland:</strong> o Halloy roda nos dois servidores gráficos e desenha com Vulkan ou OpenGL, com renderização por software como reserva, então funciona igual no GNOME, KDE Plasma, Xfce, Cinnamon e em gerenciadores lado a lado</li>
+                <li><strong>Notificações:</strong> destaques e mensagens diretas chegam como notificações padrão do desktop</li>
+                <li><strong>Links irc://:</strong> a entrada de desktop registra o Halloy para links <code>irc://</code> e <code>ircs://</code>, então um link de canal no navegador abre direto no cliente</li>
+                <li><strong>Bouncers:</strong> com o chathistory do IRCv3 e a extensão bouncer-networks do soju, um bouncer soju traz para o Halloy todas as suas redes com o histórico</li>
+                <li><strong>Atualizações:</strong> o Halloy pode avisar que saiu uma versão nova, mas nunca se atualiza sozinho; versões novas chegam pelo apt junto com o resto do sistema</li>
+                <li><strong>Suas ferramentas:</strong> mantenha o ZapFast ou o ZapZap ao lado para o WhatsApp, ou use junto com o Handy para ditar mensagens em vez de digitar</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Por que escolher o deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparativo de repositórios:</strong>
+            <ul>
+                <li><strong>Ubuntu oficial:</strong> não empacota o Halloy, <code>apt install halloy</code> falha num sistema padrão</li>
+                <li><strong>Downloads do upstream:</strong> um tarball Linux pré-compilado das releases do projeto, compilado contra a glibc 2.43, então só abre no Debian Forky e Sid ou no Ubuntu 26.04 em diante, e é atualizado à mão, fora do apt</li>
+                <li><strong>Compilar do código-fonte:</strong> uma toolchain Rust, as bibliotecas de desenvolvimento do sistema que a compilação pede e uma compilação longa, repetida a cada versão</li>
+                <li><strong>deb.griffo.io:</strong> versão mais recente com atualizações automáticas</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>A única fonte apt:</strong> o Halloy não está nos arquivos do Debian nem nos do Ubuntu; este repositório empacota a versão oficial do upstream</li>
+            <li>✅ <strong>Um nome só:</strong> o pacote se chama <code>halloy</code> e o comando também: <code>sudo apt install halloy</code> e depois <code>halloy</code> ou o atalho no menu</li>
+            <li>✅ <strong>Atualizações pelo apt:</strong> o Halloy avisa sobre versões novas mas nunca se atualiza sozinho, então o apt é o único lugar de onde ele é atualizado</li>
+            <li>✅ <strong>Compilado a partir das tags do upstream:</strong> cada versão é compilada aqui a partir da tag de release do upstream no Ubuntu 22.04 (glibc 2.35) e entregue com entrada de desktop e ícone, então o mesmo pacote roda também no Ubuntu 22.04, 24.04 e 25.10, onde o build Linux do próprio upstream exige glibc 2.43 e não abre</li>
+            <li>✅ <strong>Atualizações automáticas:</strong> os pacotes são atualizados poucas horas após cada lançamento upstream</li>
+            <li>✅ <strong>Uma arquitetura:</strong> amd64 igualmente no Ubuntu 22.04, 24.04, 25.10, 26.04 e 26.10; o upstream só publica builds x86_64, então aqui não há pacote para arm64, i386 ou armhf</li>
+            <li>✅ <strong>Multi-distribuição:</strong> funciona no Ubuntu 22.04, 24.04, 25.10, 26.04 e 26.10</li>
+            <li>✅ <strong>Manutenção simples:</strong> atualizações com os comandos apt de sempre</li>
+        </ul>
+
+        <h3>📦 Repositório de build do pacote</h3>
+        <p>Os pacotes Ubuntu são construídos e mantidos automaticamente neste repositório do GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/halloy-debian" target="_blank" rel="noopener">🗨️ halloy-debian</a> - Builds dos últimos lançamentos</li>
+        </ul>
+
+        <h3>🔗 Pacotes relacionados</h3>
+        <p>Também disponíveis no deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-zapfast-in-ubuntu.html">ZapFast</a> - Um cliente desktop de WhatsApp nativo e rápido, também escrito em Rust</li>
+            <li><a href="/install-latest-zapzap-in-ubuntu.html">ZapZap</a> - Um cliente desktop não oficial de WhatsApp, feito com Python e Qt</li>
+            <li><a href="/install-latest-handy-in-ubuntu.html">Handy</a> - Voz para texto offline, para ditar mensagens em vez de digitar</li>
+            <li><a href="/install-latest-ghostty-in-ubuntu.html">Ghostty</a> - Um terminal GTK nativo para o resto do desktop</li>
+            <li><a href="/install-latest-kitty-in-ubuntu.html">kitty</a> - Um terminal rápido acelerado por GPU</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal para:</strong> quem passa tempo no IRC, dos canais da Libera.Chat e da OFTC a redes próprias, contribuidores de código aberto que acompanham os canais dos seus projetos, usuários do soju que querem uma interface nativa para o bouncer, e quem prefere um aplicativo de desktop de verdade a um cliente de terminal ou a um chat na web.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Últimos lançamentos deste repositório</h2>
+<ul class="release-list">
+<li><code>2026.10</code>: 2026-12-01</li>
+</ul>
+<h2>❓ Perguntas frequentes</h2>
+<details><summary>O Halloy está nos repositórios oficiais do Ubuntu?</summary><p>Não, Halloy não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo Halloy 2026.10.</p></details>
+<details><summary>Como instalo o Halloy mais recente no Ubuntu?</summary><p>Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install halloy. Novos lançamentos chegam pelo sudo apt upgrade normal.</p></details>
+<details><summary>Os pacotes são assinados e como são construídos?</summary><p>Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar.</p></details>
+<details><summary>Quais versões do Ubuntu são suportadas?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute e 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O Halloy está nos repositórios oficiais do Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Não, Halloy não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo Halloy 2026.10."}}, {"@type": "Question", "name": "Como instalo o Halloy mais recente no Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install halloy. Novos lançamentos chegam pelo sudo apt upgrade normal."}}, {"@type": "Question", "name": "Os pacotes são assinados e como são construídos?", "acceptedAnswer": {"@type": "Answer", "text": "Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar."}}, {"@type": "Question", "name": "Quais versões do Ubuntu são suportadas?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute e 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- The links used to be pipe-separated inside the copyright sentence, which
+       on a phone wrapped into a ladder of stray "|" characters at the start of
+       every line. They are their own row now, separated by space, which is a
+       separator a line break cannot strand. -->
+  <p class="footer-links">
+    <a href="https://github.com/dariogriffo">GitHub</a>
+    <a href="/free.html">Espelho gratuito</a>
+    <a href="/how-packages-are-built.html">Como os pacotes são construídos</a>
+    <a href="/supported-architectures.html">Arquiteturas</a>
+    <a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a>
+    <a href="/terms.html">Termos e Condições</a>
+    <a href="/pt-br/privacy.html">Privacidade</a>
+  </p>
+  <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Halloy on Ubuntu",
+ "description": "Complete guide to installing the latest Halloy IRC client on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-01",
+ "dateModified": "2026-12-01",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Halloy",
+  "applicationCategory": "CommunicationApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An open-source IRC client with a native GUI, written in Rust with the Iced toolkit: many networks at once in split panes and pop-out windows, IRCv3 with SASL and chathistory, soju bouncer-networks, DCC file transfers, highlights, desktop notifications and themes, on X11 and Wayland",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html",
+  "url": "https://deb.griffo.io/pt-br/install-latest-halloy-in-ubuntu.html",
+  "inLanguage": "pt-BR"
+ },
+ "inLanguage": "pt-BR"
+}</script>
+<script src="/assets/js/site.js" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
