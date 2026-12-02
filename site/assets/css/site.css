@@ -1426,7 +1426,7 @@ div.controls-table::-webkit-scrollbar-track, .code-block pre::-webkit-scrollbar-
   max-width: 640px; margin: 0 auto;
 }
 .container > .content { padding-bottom: 40px; }
-.container > .content > h2 {
+.container > .content > h2, .container > .content > .review-strip > h2 {
   font-size: clamp(21px, 2.6vw, 27px); font-weight: 300; letter-spacing: -0.015em;
   margin: 44px 0 16px; color: var(--ivory);
 }
@@ -1645,7 +1645,7 @@ div.controls-table::-webkit-scrollbar-track, .code-block pre::-webkit-scrollbar-
   }
   .feature-grid { grid-template-columns: 1fr; }
   .container > .header { padding: 30px 0 18px; }
-  .container > .content > h2 { margin: 36px 0 14px; }
+  .container > .content > h2, .container > .content > .review-strip > h2 { margin: 36px 0 14px; }
 }
 
 /* Step wrappers that never had tabs (just a heading + one transcript) get the
@@ -1822,4 +1822,28 @@ a[href^="x-apple-data-detectors:"], a[href^="maps:"], a[href^="http://maps.apple
 @media (max-width: 360px) {
   .hero-logos, .hero-logos:has(.hero-side) { column-gap: 6px; }
   .hero-logos img.hero-distro { height: 22px; }
+}
+
+/* ── Review strip ──
+   A few repository reviews inside a content page (layout.review_strip): on a
+   tool's install page, the reviews from people who install that tool here,
+   right before the install steps; on the 401 page, the best four under the
+   subscribe buttons. Display only, no JSON-LD (see the function). Two cards
+   side by side on a wide screen, one on a phone. */
+.review-strip { margin: 34px 0 30px; }
+.review-strip .review-summary { margin: -4px 0 18px; }
+.review-strip .review-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;
+}
+.review-strip .review-card { padding: 22px 22px; }
+.review-strip .review-card:hover { transform: none; }
+.review-strip .review-headline { font-size: 1rem; }
+.review-strip .review-all { margin: 16px 0 0; font-size: 0.9rem; }
+.review-strip .review-all a {
+  color: var(--link); text-decoration: none; border-bottom: 1px solid var(--link-rule);
+}
+.review-strip .review-all a:hover { border-bottom-color: var(--link); }
+/* On a phone two cards are enough before the page gets back to its point. */
+@media (max-width: 620px) {
+  .review-strip .review-grid > .review-card:nth-child(n+3) { display: none; }
 }
