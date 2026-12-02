@@ -284,9 +284,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># アプリケーションメニューか、ターミナルから Herdr を起動</span>
 herdr-app
 
-<span class="comment"># 初めて開いたとき、Herdr は herdr-core (hc) を ~/.local/bin に入れるよう提案します。</span>
-<span class="comment"># 受け入れてください: パッケージに hc は含まれず、閉じた後もターミナルを動かすのが hc です</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># herdr-core はパッケージと一緒に入っています。apt が依存関係として</span>
+<span class="comment"># インストールし、アプリと一緒にアップグレードします</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># Herdr は Vulkan で描画し、X11 か Wayland のデスクトップセッションが必要です。</span>
 <span class="comment"># パッケージが推奨するドライバーが入っているか確認</span>
@@ -344,7 +344,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>デスクトップセッション:</strong> Herdr は GUI アプリで、X11 か Wayland のセッションが必要です。ヘッドレスのサーバーでは、代わりにリモートマシンとして追加し、ターミナルをそこで動かしてください</li>
                 <li><strong>Vulkan:</strong> ウィンドウは Vulkan で描画されるため、動作する Vulkan ドライバーが必要です。パッケージは Intel と AMD のグラフィックスをカバーする <code>mesa-vulkan-drivers</code> を推奨しています。NVIDIA のプロプライエタリドライバーは独自のものを同梱しています</li>
-                <li><strong>herdr-core:</strong> <code>hc</code> はホームディレクトリの <code>~/.local/bin</code> に置かれ、apt ではなくアプリが初回起動時にインストールします。ウィンドウを閉じている間ターミナルを生かしておくプロセスです</li>
+                <li><strong>herdr-core:</strong> <code>herdr-app</code> の依存関係として apt がインストールし、アプリと一緒にアップグレードします。場所は <code>/usr/bin/herdr-core</code> です。上流では <code>hc</code> と呼ばれますが、その名前は <code>httpcode</code> パッケージのものなので、このビルドは <code>hc</code> を入れません。Herdr はどちらの名前でもコアを見つけます。ウィンドウを閉じている間ターミナルを生かしておくプロセスです</li>
                 <li><strong>リモートマシン:</strong> SSH で接続できるマシンを追加すると、スペースのターミナルがそこで動くので、ノート PC がスリープしたり接続が切れたりしても、長いエージェントのセッションは残ります</li>
                 <li><strong>コーディングエージェント:</strong> エージェントの CLI は、他のコマンドと同じようにペインで実行します。エージェントサイドバーがスペースをまたいでそれらをまとめ、どれが Blocked であなたを待っているかを示します</li>
                 <li><strong>ターミナル版の herdr:</strong> このサイトの <a href="/install-latest-herdr-in-debian.html">herdr</a> パッケージは別のプログラムで、ターミナル向けのエージェントマルチプレクサーです。Herdr はデスクトップアプリで、両方を並べてインストールできます</li>
@@ -368,7 +368,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>唯一の apt ソース:</strong> Herdr は Debian のアーカイブにも Ubuntu のアーカイブにもありません。このリポジトリが上流の公式リリースをパッケージしています</li>
             <li>✅ <strong>どこでも同じ名前:</strong> パッケージ名もコマンド名も <code>herdr-app</code> です。<code>sudo apt install herdr-app</code> の後、<code>herdr-app</code> かランチャーから起動します</li>
             <li>✅ <strong>更新は apt で:</strong> このビルドではアプリ内の自動アップデーターが無効なので、ディスク上のバージョンは常に apt が入れたものです。パッケージマネージャーの知らないところで書き換えられることはありません</li>
-            <li>✅ <strong>完全なパッケージ:</strong> Herdr デスクトップアプリに、サポート対象のすべてのバージョンでインストールできるよう依存関係を宣言し、Vulkan ドライバーを推奨したもの。herdr-core は初回起動時にアプリ自身がセットアップします</li>
+            <li>✅ <strong>完全なパッケージ:</strong> Herdr デスクトップアプリに、サポート対象のすべてのバージョンでインストールできるよう依存関係を宣言し、Vulkan ドライバーを推奨したもの。herdr-core は依存関係として一緒に入り、アプリと一緒にアップグレードされます</li>
             <li>✅ <strong>自動更新:</strong> 上流のリリースから数時間以内にパッケージを更新</li>
             <li>✅ <strong>2 つのアーキテクチャ:</strong> amd64 と arm64 の両方が Bookworm、Trixie、Forky、Sid のすべてで利用できます。i386、armhf、riscv64 のビルドはありません</li>
             <li>✅ <strong>マルチディストリビューション:</strong> Bookworm、Trixie、Forky、Sid で動作</li>

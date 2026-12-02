@@ -284,10 +284,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># Herdr aus dem Anwendungsmenü starten oder aus einem Terminal</span>
 herdr-app
 
-<span class="comment"># Beim ersten Öffnen bietet Herdr an, herdr-core (hc) nach ~/.local/bin</span>
-<span class="comment"># zu installieren. Annehmen: das Paket liefert hc nicht mit, und hc hält</span>
-<span class="comment"># deine Terminals am Laufen, nachdem das Fenster geschlossen ist</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># herdr-core kam mit dem Paket: apt hat es als Abhängigkeit</span>
+<span class="comment"># installiert und aktualisiert es zusammen mit der App</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># Herdr zeichnet mit Vulkan und braucht eine X11- oder Wayland-Sitzung;</span>
 <span class="comment"># prüfen, ob der vom Paket empfohlene Treiber installiert ist</span>
@@ -343,7 +342,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>Desktop-Sitzung:</strong> Herdr ist eine grafische App und braucht eine X11- oder Wayland-Sitzung; auf einem Server ohne Bildschirm lässt du die Terminals stattdessen über einen entfernten Rechner dort laufen</li>
                 <li><strong>Vulkan:</strong> das Fenster wird mit Vulkan gezeichnet, ein funktionierender Vulkan-Treiber ist also Pflicht. Das Paket empfiehlt <code>mesa-vulkan-drivers</code>, das Intel- und AMD-Grafik abdeckt; der proprietäre NVIDIA-Treiber bringt seinen eigenen mit</li>
-                <li><strong>herdr-core:</strong> <code>hc</code> liegt in <code>~/.local/bin</code> in deinem Home-Verzeichnis, beim ersten Start von der App installiert, nicht von apt; es ist der Prozess, der die Terminals am Leben hält, solange das Fenster zu ist</li>
+                <li><strong>herdr-core:</strong> wird von apt als Abhängigkeit von <code>herdr-app</code> installiert und mit der App aktualisiert, als <code>/usr/bin/herdr-core</code>. Upstream heißt es <code>hc</code>, doch dieser Name gehört dem Paket <code>httpcode</code>, deshalb installiert dieser Build kein <code>hc</code>; Herdr findet den Core unter beiden Namen. Es ist der Prozess, der die Terminals am Leben hält, solange das Fenster zu ist</li>
                 <li><strong>Entfernte Rechner:</strong> füge einen Rechner hinzu, den du per SSH erreichst, und die Terminals eines Space laufen dort, lange Agenten-Sitzungen überstehen es also, wenn dein Laptop schläft oder die Verbindung verliert</li>
                 <li><strong>Coding-Agenten:</strong> starte deine Agenten-CLIs in Panes wie jeden anderen Befehl; die Agenten-Seitenleiste sammelt sie über alle Spaces und zeigt, welcher blockiert auf dich wartet</li>
                 <li><strong>herdr im Terminal:</strong> das Paket <a href="/install-latest-herdr-in-debian.html">herdr</a> auf dieser Seite ist ein anderes Programm, ein Agenten-Multiplexer fürs Terminal; Herdr ist die Desktop-App, und beide lassen sich nebeneinander installieren</li>
@@ -367,7 +366,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>Die einzige apt-Quelle:</strong> Herdr ist weder in den Debian- noch in den Ubuntu-Archiven; dieses Repository paketiert das offizielle Upstream-Release</li>
             <li>✅ <strong>Ein Name überall:</strong> das Paket heißt <code>herdr-app</code> und der Befehl auch: <code>sudo apt install herdr-app</code>, dann <code>herdr-app</code> oder der Eintrag im Starter</li>
             <li>✅ <strong>Updates über apt:</strong> der Selbst-Updater der App ist in diesem Build abgeschaltet, die Version auf der Platte ist also immer die, die apt installiert hat, und nichts überschreibt sie hinter dem Rücken des Paketmanagers</li>
-            <li>✅ <strong>Vollständiges Paket:</strong> die Herdr-Desktop-App mit deklarierten Abhängigkeiten, damit sie sich auf jeder unterstützten Version installieren lässt, und dem Vulkan-Treiber als Empfehlung; herdr-core richtet die App beim ersten Start selbst ein</li>
+            <li>✅ <strong>Vollständiges Paket:</strong> die Herdr-Desktop-App mit deklarierten Abhängigkeiten, damit sie sich auf jeder unterstützten Version installieren lässt, und dem Vulkan-Treiber als Empfehlung; herdr-core kommt als Abhängigkeit mit und wird zusammen mit der App aktualisiert</li>
             <li>✅ <strong>Automatische Updates:</strong> Pakete werden innerhalb von Stunden nach dem Upstream-Release aktualisiert</li>
             <li>✅ <strong>Zwei Architekturen:</strong> amd64 und arm64 gleichermaßen auf Bookworm, Trixie, Forky und Sid; einen Build für i386, armhf oder riscv64 gibt es nicht</li>
             <li>✅ <strong>Multi-Distribution:</strong> läuft auf Bookworm, Trixie, Forky und Sid</li>

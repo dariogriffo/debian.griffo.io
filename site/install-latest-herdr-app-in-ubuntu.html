@@ -278,10 +278,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># Start Herdr from your application menu, or from a terminal</span>
 herdr-app
 
-<span class="comment"># The first time it opens, Herdr offers to install herdr-core (hc)</span>
-<span class="comment"># into ~/.local/bin. Accept: the package does not ship hc, and it is</span>
-<span class="comment"># what keeps your terminals running after the window closes</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># herdr-core came with the package: apt installed it as a</span>
+<span class="comment"># dependency and upgrades it together with the app</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># Herdr draws with Vulkan and needs an X11 or Wayland desktop session;</span>
 <span class="comment"># check that the driver the package recommends is installed</span>
@@ -337,7 +336,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>Desktop session:</strong> Herdr is a GUI app and needs an X11 or Wayland session; on a headless server, run the terminals there through a remote machine instead</li>
                 <li><strong>Vulkan:</strong> the window is drawn with Vulkan, so a working Vulkan driver is required. The package recommends <code>mesa-vulkan-drivers</code>, which covers Intel and AMD graphics; NVIDIA's proprietary driver brings its own</li>
-                <li><strong>herdr-core:</strong> <code>hc</code> lives in <code>~/.local/bin</code> in your home directory, installed by the app on first run, not by apt; it is the process that keeps terminals alive while the window is closed</li>
+                <li><strong>herdr-core:</strong> installed by apt as a dependency of <code>herdr-app</code> and upgraded with it, as <code>/usr/bin/herdr-core</code>. Upstream calls it <code>hc</code>, but that name belongs to the <code>httpcode</code> package, so this build does not install <code>hc</code>; Herdr finds the core under either name. It is the process that keeps terminals alive while the window is closed</li>
                 <li><strong>Remote machines:</strong> add a machine you reach over SSH and a space's terminals run on it, so long agent sessions survive your laptop sleeping or losing its connection</li>
                 <li><strong>Coding agents:</strong> run your agent CLIs in panes like any other command; the agents sidebar collects them across spaces and shows which one is blocked waiting for you</li>
                 <li><strong>herdr in the terminal:</strong> the <a href="/install-latest-herdr-in-ubuntu.html">herdr</a> package on this site is a different program, a terminal agent multiplexer; Herdr is the desktop app, and the two install side by side</li>
@@ -361,7 +360,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>The Only apt Source:</strong> Herdr is in neither the Debian nor the Ubuntu archives; this repository packages the official upstream release</li>
             <li>✅ <strong>One Name Everywhere:</strong> the package is <code>herdr-app</code> and so is the command: <code>sudo apt install herdr-app</code>, then <code>herdr-app</code> or the launcher entry</li>
             <li>✅ <strong>Updates Through apt:</strong> the in-app self-updater is switched off in this build, so the version on disk is always the one apt installed and nothing rewrites it behind the package manager's back</li>
-            <li>✅ <strong>Complete Package:</strong> the Herdr desktop app with its dependencies declared so it installs on every supported suite and the Vulkan driver recommended; herdr-core is set up by the app itself on first run</li>
+            <li>✅ <strong>Complete Package:</strong> the Herdr desktop app with its dependencies declared so it installs on every supported suite and the Vulkan driver recommended; herdr-core comes along as a dependency and upgrades together with the app</li>
             <li>✅ <strong>Automatic Updates:</strong> packages updated within hours of upstream releases</li>
             <li>✅ <strong>Two Architectures:</strong> amd64 and arm64 on Ubuntu 22.04, 24.04, 25.10 and 26.04 alike; there is no i386, armhf or riscv64 build</li>
             <li>✅ <strong>Multi-Distribution:</strong> works on Ubuntu 22.04, 24.04, 25.10 and 26.04</li>

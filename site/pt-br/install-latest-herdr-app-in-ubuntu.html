@@ -278,10 +278,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># Abra o Herdr pelo menu de aplicativos ou por um terminal</span>
 herdr-app
 
-<span class="comment"># Na primeira vez que abre, o Herdr oferece instalar o herdr-core (hc)</span>
-<span class="comment"># em ~/.local/bin. Aceite: o pacote não traz o hc, e é ele que</span>
-<span class="comment"># mantém seus terminais rodando depois que a janela fecha</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># O herdr-core veio com o pacote: o apt o instalou como dependência</span>
+<span class="comment"># e o atualiza junto com o app</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># O Herdr desenha com Vulkan e precisa de uma sessão de desktop X11 ou Wayland;</span>
 <span class="comment"># confira se o driver que o pacote recomenda está instalado</span>
@@ -337,7 +336,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>Sessão de desktop:</strong> o Herdr é um app gráfico e precisa de uma sessão X11 ou Wayland; num servidor sem tela, rode os terminais lá como máquina remota</li>
                 <li><strong>Vulkan:</strong> a janela é desenhada com Vulkan, então é preciso um driver Vulkan funcionando. O pacote recomenda <code>mesa-vulkan-drivers</code>, que cobre placas Intel e AMD; o driver proprietário da NVIDIA traz o seu</li>
-                <li><strong>herdr-core:</strong> o <code>hc</code> fica em <code>~/.local/bin</code> no seu diretório pessoal, instalado pelo app na primeira execução e não pelo apt; é o processo que mantém os terminais vivos enquanto a janela está fechada</li>
+                <li><strong>herdr-core:</strong> instalado pelo apt como dependência do <code>herdr-app</code> e atualizado junto com o app, como <code>/usr/bin/herdr-core</code>. O upstream o chama de <code>hc</code>, mas esse nome pertence ao pacote <code>httpcode</code>, então este build não instala o <code>hc</code>; o Herdr encontra o core por qualquer um dos dois nomes. É o processo que mantém os terminais vivos enquanto a janela está fechada</li>
                 <li><strong>Máquinas remotas:</strong> adicione uma máquina que você acessa por SSH e os terminais de um espaço rodam nela, então sessões longas de agentes sobrevivem ao notebook suspender ou perder a conexão</li>
                 <li><strong>Agentes de programação:</strong> rode as CLIs dos seus agentes em painéis como qualquer outro comando; a barra de agentes reúne todos eles de todos os espaços e mostra qual está bloqueado esperando por você</li>
                 <li><strong>herdr no terminal:</strong> o pacote <a href="/install-latest-herdr-in-ubuntu.html">herdr</a> deste site é outro programa, um multiplexador de agentes para o terminal; o Herdr é o app de desktop, e os dois se instalam lado a lado</li>
@@ -361,7 +360,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>A única fonte apt:</strong> o Herdr não está nos arquivos do Debian nem nos do Ubuntu; este repositório empacota a versão oficial do upstream</li>
             <li>✅ <strong>Um nome só:</strong> o pacote se chama <code>herdr-app</code> e o comando também: <code>sudo apt install herdr-app</code> e depois <code>herdr-app</code> ou o atalho no menu</li>
             <li>✅ <strong>Atualizações pelo apt:</strong> o atualizador embutido vem desligado neste build, então a versão em disco é sempre a que o apt instalou e nada a reescreve pelas costas do gerenciador de pacotes</li>
-            <li>✅ <strong>Pacote completo:</strong> o app de desktop Herdr com as dependências declaradas para instalar em todas as versões suportadas e o driver Vulkan recomendado; o herdr-core é configurado pelo próprio app na primeira execução</li>
+            <li>✅ <strong>Pacote completo:</strong> o app de desktop Herdr com as dependências declaradas para instalar em todas as versões suportadas e o driver Vulkan recomendado; o herdr-core vem como dependência e é atualizado junto com o app</li>
             <li>✅ <strong>Atualizações automáticas:</strong> os pacotes são atualizados poucas horas após cada lançamento upstream</li>
             <li>✅ <strong>Duas arquiteturas:</strong> amd64 e arm64 igualmente no Ubuntu 22.04, 24.04, 25.10 e 26.04; não há build para i386, armhf ou riscv64</li>
             <li>✅ <strong>Multi-distribuição:</strong> funciona no Ubuntu 22.04, 24.04, 25.10 e 26.04</li>
