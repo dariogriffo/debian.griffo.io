@@ -284,10 +284,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># Inicia Herdr desde el menú de aplicaciones o desde una terminal</span>
 herdr-app
 
-<span class="comment"># La primera vez que se abre, Herdr ofrece instalar herdr-core (hc)</span>
-<span class="comment"># en ~/.local/bin. Acepta: el paquete no incluye hc, y es lo que</span>
-<span class="comment"># mantiene tus terminales en marcha cuando se cierra la ventana</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># herdr-core llegó con el paquete: apt lo instaló como dependencia</span>
+<span class="comment"># y lo actualiza junto con la app</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># Herdr dibuja con Vulkan y necesita una sesión de escritorio X11 o Wayland;</span>
 <span class="comment"># comprueba que el controlador que recomienda el paquete está instalado</span>
@@ -343,7 +342,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>Sesión de escritorio:</strong> Herdr es una app gráfica y necesita una sesión X11 o Wayland; en un servidor sin pantalla, ejecuta allí las terminales como máquina remota</li>
                 <li><strong>Vulkan:</strong> la ventana se dibuja con Vulkan, así que hace falta un controlador Vulkan que funcione. El paquete recomienda <code>mesa-vulkan-drivers</code>, que cubre las gráficas Intel y AMD; el controlador propietario de NVIDIA trae el suyo</li>
-                <li><strong>herdr-core:</strong> <code>hc</code> vive en <code>~/.local/bin</code> dentro de tu directorio personal, lo instala la app en el primer arranque y no apt; es el proceso que mantiene vivas las terminales mientras la ventana está cerrada</li>
+                <li><strong>herdr-core:</strong> lo instala apt como dependencia de <code>herdr-app</code> y lo actualiza junto con la app, como <code>/usr/bin/herdr-core</code>. Upstream lo llama <code>hc</code>, pero ese nombre pertenece al paquete <code>httpcode</code>, así que esta compilación no instala <code>hc</code>; Herdr encuentra el core con cualquiera de los dos nombres. Es el proceso que mantiene vivas las terminales mientras la ventana está cerrada</li>
                 <li><strong>Máquinas remotas:</strong> añade una máquina a la que llegas por SSH y las terminales de un espacio se ejecutan en ella, así las sesiones largas de los agentes sobreviven a que tu portátil se suspenda o pierda la conexión</li>
                 <li><strong>Agentes de programación:</strong> ejecuta las CLI de tus agentes en paneles como cualquier otro comando; la barra de agentes los reúne de todos los espacios y muestra cuál está bloqueado esperándote</li>
                 <li><strong>herdr en la terminal:</strong> el paquete <a href="/install-latest-herdr-in-debian.html">herdr</a> de este sitio es otro programa, un multiplexor de agentes para la terminal; Herdr es la app de escritorio, y los dos se instalan uno junto al otro</li>
@@ -367,7 +366,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>La única fuente apt:</strong> Herdr no está ni en los archivos de Debian ni en los de Ubuntu; este repositorio empaqueta la versión oficial de upstream</li>
             <li>✅ <strong>Un solo nombre:</strong> el paquete se llama <code>herdr-app</code> y el comando también: <code>sudo apt install herdr-app</code> y después <code>herdr-app</code> o la entrada del lanzador</li>
             <li>✅ <strong>Actualizaciones por apt:</strong> el actualizador integrado está desactivado en esta compilación, así que la versión en disco es siempre la que instaló apt y nada la reescribe a espaldas del gestor de paquetes</li>
-            <li>✅ <strong>Paquete completo:</strong> la app de escritorio Herdr con sus dependencias declaradas para que se instale en todas las versiones soportadas y el controlador Vulkan recomendado; herdr-core lo configura la propia app en el primer arranque</li>
+            <li>✅ <strong>Paquete completo:</strong> la app de escritorio Herdr con sus dependencias declaradas para que se instale en todas las versiones soportadas y el controlador Vulkan recomendado; herdr-core llega como dependencia y se actualiza junto con la app</li>
             <li>✅ <strong>Actualizaciones automáticas:</strong> los paquetes se actualizan pocas horas después de cada versión upstream</li>
             <li>✅ <strong>Dos arquitecturas:</strong> amd64 y arm64 por igual en Bookworm, Trixie, Forky y Sid; no hay compilación para i386, armhf ni riscv64</li>
             <li>✅ <strong>Multidistribución:</strong> funciona en Bookworm, Trixie, Forky y Sid</li>

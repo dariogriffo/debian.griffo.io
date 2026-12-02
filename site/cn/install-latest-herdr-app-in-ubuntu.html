@@ -278,9 +278,9 @@ dpkg -s herdr-app | grep Version</code></pre></div>
             <div class="code-block"><pre><code><span class="comment"># 从应用菜单或终端启动 Herdr</span>
 herdr-app
 
-<span class="comment"># 首次打开时，Herdr 会提议把 herdr-core（hc）安装到 ~/.local/bin。</span>
-<span class="comment"># 请接受：软件包不包含 hc，而正是它让终端在窗口关闭后继续运行</span>
-ls -l ~/.local/bin/hc
+<span class="comment"># herdr-core 已随软件包一起安装：apt 把它作为依赖装上，</span>
+<span class="comment"># 并会与应用一起升级</span>
+apt policy herdr-app herdr-core
 
 <span class="comment"># Herdr 使用 Vulkan 绘制界面，并且需要 X11 或 Wayland 桌面会话；</span>
 <span class="comment"># 检查软件包推荐的驱动是否已安装</span>
@@ -338,7 +338,7 @@ apt remove herdr-app</code></pre></div>
             <ul>
                 <li><strong>桌面会话：</strong>Herdr 是图形应用，需要 X11 或 Wayland 会话；在无头服务器上，请改为通过远程机器在那里运行终端</li>
                 <li><strong>Vulkan：</strong>窗口用 Vulkan 绘制，因此需要可用的 Vulkan 驱动。软件包推荐 <code>mesa-vulkan-drivers</code>，它覆盖 Intel 和 AMD 显卡；NVIDIA 专有驱动自带 Vulkan 支持</li>
-                <li><strong>herdr-core：</strong><code>hc</code> 位于你主目录下的 <code>~/.local/bin</code>，由应用在首次运行时安装，而不是由 apt 安装；窗口关闭期间，正是它让终端保持运行</li>
+                <li><strong>herdr-core：</strong>作为 <code>herdr-app</code> 的依赖由 apt 安装并随之一起升级，路径为 <code>/usr/bin/herdr-core</code>。上游称它为 <code>hc</code>，但这个名字属于 <code>httpcode</code> 软件包，因此本构建不安装 <code>hc</code>；两个名字 Herdr 都能找到。窗口关闭期间，正是它让终端保持运行</li>
                 <li><strong>远程机器：</strong>添加一台可以通过 SSH 访问的机器，空间里的终端就在它上面运行，笔记本休眠或断网时，长时间的代理会话也能保留下来</li>
                 <li><strong>编程代理：</strong>像运行其他命令一样在窗格中运行你的代理 CLI；代理侧栏会把所有空间中的代理汇总起来，并显示哪个正处于 Blocked 状态等待你</li>
                 <li><strong>终端里的 herdr：</strong>本站的 <a href="/install-latest-herdr-in-ubuntu.html">herdr</a> 软件包是另一个程序，一款终端代理多路复用器；Herdr 是桌面应用，两者可以同时安装</li>
@@ -362,7 +362,7 @@ apt remove herdr-app</code></pre></div>
             <li>✅ <strong>唯一的 apt 来源：</strong>Debian 和 Ubuntu 的官方仓库都没有 Herdr；本仓库打包的是上游官方发布版本</li>
             <li>✅ <strong>处处同名：</strong>软件包叫 <code>herdr-app</code>，命令也叫 <code>herdr-app</code>：先 <code>sudo apt install herdr-app</code>，再运行 <code>herdr-app</code> 或从启动器打开</li>
             <li>✅ <strong>通过 apt 更新：</strong>此构建关闭了应用内的自动更新，所以磁盘上的版本永远是 apt 安装的那个，不会有东西绕过包管理器去改写它</li>
-            <li>✅ <strong>完整的软件包：</strong>Herdr 桌面应用，声明了依赖以便在每个受支持的版本上安装，并推荐安装 Vulkan 驱动；herdr-core 则由应用在首次运行时自行设置</li>
+            <li>✅ <strong>完整的软件包：</strong>Herdr 桌面应用，声明了依赖以便在每个受支持的版本上安装，并推荐安装 Vulkan 驱动；herdr-core 作为依赖一并安装，并与应用一起升级</li>
             <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
             <li>✅ <strong>两种架构：</strong> amd64 和 arm64 在 Ubuntu 22.04、24.04、25.10 和 26.04 上都受支持；没有 i386、armhf 或 riscv64 构建</li>
             <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10 和 26.04</li>
