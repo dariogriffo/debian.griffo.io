@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="de" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+})();
+</script>
+<title>preload-ng unter Debian per apt installieren</title>
+<meta name="description" content="preload-ng 0.4.0.20261204 per apt auf Bookworm, Trixie, Forky und Sid, nicht in den Debian-Archiven. Adaptiver Readahead-Daemon, lädt Programme vorab.">
+<meta name="keywords" content="preload-ng debian, preload-ng installieren debian, preload-ng, preload daemon, readahead daemon, preload ersatz, schnellerer programmstart, page cache, preload-ng apt, debian pakete, bookworm, trixie, sid, apt preload-ng">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html">
+<meta property="og:title" content="preload-ng unter Debian per apt installieren">
+<meta property="og:description" content="preload-ng 0.4.0.20261204 per apt auf Bookworm, Trixie, Forky und Sid, nicht in den Debian-Archiven. Adaptiver Readahead-Daemon, lädt Programme vorab.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html">
+<meta property="twitter:title" content="preload-ng unter Debian per apt installieren">
+<meta property="twitter:description" content="preload-ng 0.4.0.20261204 per apt auf Bookworm, Trixie, Forky und Sid, nicht in den Debian-Archiven. Adaptiver Readahead-Daemon, lädt Programme vorab.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-preload-ng-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-preload-ng-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/de/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
+    deb.griffo.io
+  </a>
+  <ul class="nav-links">
+    <li><a href="/de/#packages">Pakete</a></li>
+    <li><a href="/de/#install">Installation</a></li>
+    <li><a href="/de/#versions">Versionen</a></li>
+    <li><a href="/de/#source">Quellcode</a></li>
+    <li><a href="/de/#reviews">Bewertungen</a></li>
+    <li><a href="/de/#pricing">Preise</a></li>
+    <li><a href="/de/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Sprache wählen"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Deutsch</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-preload-ng-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/de/#pricing" class="nav-cta">Pläne ansehen</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menü umschalten" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/de/#packages" class="mobile-menu-link" data-index="01">Pakete</a>
+      <a href="/de/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/de/#versions" class="mobile-menu-link" data-index="03">Versionen</a>
+      <a href="/de/#source" class="mobile-menu-link" data-index="04">Quellcode</a>
+      <a href="/de/#reviews" class="mobile-menu-link" data-index="05">Bewertungen</a>
+      <a href="/de/#pricing" class="mobile-menu-link" data-index="06">Preise</a>
+      <a href="/de/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/de/#pricing" class="btn-primary">Pläne ansehen</a>
+      <p class="mobile-menu-note"><a href="/free.html">Kostenloses Repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll-Fortschritt">
+  <span class="side-label">Scrollen</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce">
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>75 Entwickler-Tools, immer aktuell</strong> — neue Upstream-Releases landen innerhalb von Stunden in <code>apt</code>.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord beitreten</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Der apt-Mirror erfordert ein Abo. <strong>Pläne ab €15 im Jahr</strong>.
+      <a href="/de/#pricing">Preise ansehen</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Kostenloses Repository: 7 von 75 Tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/de/apt-401-unauthorized.html">apt meldet 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🔮 Neuestes preload-ng unter Debian installieren</h1>
+        <p class="subtitle">Ein adaptiver Readahead-Daemon: er lernt, welche Programme du startest, und lädt sie in den RAM, bevor du sie brauchst</p>
+        <div class="version-badge">Neueste Version: 0.4.0.20261204 · aktualisiert 2026-12-04</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Quelle</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.4.0.20261204 ✅</td></tr>
+<tr><td>Offizielles Debian</td><td class="vc-lose">🚫 nicht paketiert</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Zurück zur Startseite</a>
+
+        <div class="notice-box"><strong>📌 Installation auf einer bestimmten Version?</strong> <a href="/install-preload-ng-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-preload-ng-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-preload-ng-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-preload-ng-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Was ist preload-ng?</h2>
+        <p>preload-ng ist ein <strong>adaptiver Readahead-Daemon</strong>. Er läuft im Hintergrund, beobachtet, welche Programme du startest, sagt voraus, welche du als Nächstes starten wirst, und liest ihre Binärdateien und Shared Libraries vorab in den Page Cache. So startet der Browser, Editor oder die IDE, die du jeden Morgen öffnest, aus dem RAM statt von der Platte. Er ist ein Fork von preload-rs, der Rust-Neufassung des klassischen <code>preload</code>-Daemons, und bringt ein Vorhersagemodell nach der Methode der kleinsten Quadrate, fanotify-Überwachung von Dateizugriffen, die auch kurzlebige Programme erfasst, eine Terminal-Oberfläche (<code>preload-ng top</code>), einen Status-Socket und Trefferquoten mit. Er ist in Rust geschrieben und steht unter der Apache-2.0-Lizenz.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Warum die neueste Version zählt:</strong> preload-ng ist jung und entwickelt sich schnell, und upstream veröffentlicht gar keine Releases, nur Commits auf <code>master</code>. Dieses Repository baut jeden Freitag einen Snapshot, wenn sich <code>master</code> bewegt hat, versioniert als <code>&lt;Cargo-Version&gt;.&lt;JJJJMMTT&gt;</code> (zum Beispiel <code>0.4.0.20261204</code>), damit <code>apt upgrade</code> dir die Änderungen der Woche ohne Rust-Toolchain bringt. Debian paketiert preload-ng überhaupt nicht.
+        </div>
+
+        <h3>⚡ Hauptfunktionen von preload-ng</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🧠 Lernt deine Gewohnheiten</h4>
+                <p>Er merkt sich, welche Programme zusammen und wann laufen, und behält dieses Modell über Neustarts hinweg; je länger er läuft, desto besser trifft er. Damit er lernt, musst du nichts konfigurieren.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📈 Klügere Vorhersage</h4>
+                <p>preload-ng ergänzt ein Vorhersagemodell nach der Methode der kleinsten Quadrate („delta“), das der klassische Daemon nie hatte, für treffsicherere Tipps, welches Programm du als Nächstes öffnest.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>👁️ Sieht kurzlebige Programme</h4>
+                <p>Die fanotify-Überwachung von Dateizugriffen erfasst Programme, die zwischen zwei Durchläufen starten und enden und einem periodischen Scan der laufenden Prozesse entgehen können.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📺 preload-ng top</h4>
+                <p>Eine Terminal-Oberfläche, die zeigt, was der Daemon gelernt hat, was er gerade vorlädt und wie oft ein Start schon im Cache lag, live aus seinem Status-Socket gelesen.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ Ein fertiger Dienst</h4>
+                <p>Wie bei PostgreSQL oder OpenSSH aktiviert und startet das Paket seinen systemd-Dienst bei der Installation und startet ihn beim Upgrade neu. Die Konfiguration ist optional und lässt sich ohne Neustart neu laden.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧓 Auch ältere Kernel</h4>
+                <p>Beim Start erkennt er die fanotify- und cachestat-Funktionen von Linux 5.19, 6.0 und 6.5 und weicht aus, wenn sie fehlen; so läuft er auch auf dem 6.1-Kernel von Bookworm, mit eingeschränkter Überwachung.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Immer vor den offiziellen Archiven:</strong> Debian und Ubuntu frieren Paketversionen beim Release ein. Dieses Repository veröffentlicht neue Upstream-Releases in der Regel innerhalb von Stunden. Ein einfaches <code>apt upgrade</code> hält dich auf der neuesten Version.
+        </div>
+
+        <h2>📦 Installation aus deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Wählen Sie, wie die Befehle ausgeführt werden"><span class="variant-toggle-label">Befehle ausführen</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">mit sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">als root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">mit extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Schritt 1: Repository hinzufügen</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Ein kostenloses Repository deckt 7 von 75 Tools ab.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> braucht weder Konto noch Abo, enthält aber nur 7 der 75 Tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud und Zed. preload-ng ist nicht dabei, daher ist das Repository oben die einzige apt-Quelle dafür; die .deb-Datei selbst bleibt auf GitHub kostenlos.</p>
+  <p class="free-lane-more"><a href="/free.html">So funktioniert das kostenlose Repository →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 Zur extrepo-Option.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> ist Debians eigenes Werkzeug für externe Repositories: Es legt die Sources-Datei an und installiert den Signaturschlüssel für dich, nachdem es ihn gegen signierte Metadaten geprüft hat. Dieses Repository ist dort als <code>griffo</code> registriert, das kostenlose Repository als <code>griffo-free</code>. Unter Debian (bookworm, trixie, forky und sid) sind die Befehle oben damit die gesamte Einrichtung.</p>
+  <p>extrepo richtet nur die Sources-Datei und den Schlüssel ein; die Zugangsdaten eines Abos gehören weiterhin in <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu wird nicht abgedeckt, denn extrepo veröffentlicht Metadaten nur für Debian-Suites: dort nimmst du die Befehle mit sudo oder als root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Schritt 2: preload-ng installieren</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Neuestes preload-ng installieren; der Dienst wird sofort aktiviert und gestartet</span>
+sudo apt install preload-ng
+
+<span class="comment"># Prüfen, ob der Daemon läuft</span>
+systemctl status preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># Neuestes preload-ng installieren; der Dienst wird sofort aktiviert und gestartet</span>
+apt install preload-ng
+
+<span class="comment"># Prüfen, ob der Daemon läuft</span>
+systemctl status preload-ng</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Schritt 3: Der erste Start</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Ansehen, was er gelernt hat und was er gerade vorlädt</span>
+sudo preload-ng top
+
+<span class="comment"># Optional: der Gruppe preload-ng beitreten, um ihn ohne sudo aufzurufen</span>
+sudo adduser $USER preload-ng
+<span class="comment"># ab- und wieder anmelden, dann:</span>
+preload-ng top</code></pre><pre class="variant variant-root"><code><span class="comment"># Ansehen, was er gelernt hat und was er gerade vorlädt</span>
+preload-ng top
+
+<span class="comment"># Optional: der Gruppe preload-ng beitreten, um ihn ohne aufzurufen</span>
+adduser $USER preload-ng
+<span class="comment"># ab- und wieder anmelden, dann:</span>
+preload-ng top</code></pre></div>
+        </div>
+
+        <h3>🎯 Grundlegende Verwendungsbeispiele</h3>
+
+        <p><strong>Der Dienst:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Status und die letzten Logzeilen</span>
+systemctl status preload-ng
+journalctl -u preload-ng -n 50
+
+<span class="comment"># Vorerst anhalten oder den Start beim Booten verhindern</span>
+sudo systemctl stop preload-ng
+sudo systemctl disable preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># Status und die letzten Logzeilen</span>
+systemctl status preload-ng
+journalctl -u preload-ng -n 50
+
+<span class="comment"># Vorerst anhalten oder den Start beim Booten verhindern</span>
+systemctl stop preload-ng
+systemctl disable preload-ng</code></pre></div>
+
+        <p><strong>Konfiguration:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Optional: vom Beispiel ausgehen, das jede Einstellung auflistet</span>
+sudo mkdir -p /etc/preload-ng
+sudo cp /usr/share/doc/preload-ng/examples/config.example.toml /etc/preload-ng/config.toml
+sudo nano /etc/preload-ng/config.toml
+
+<span class="comment"># Drop-in-Dateien werden ebenfalls gelesen: /etc/preload-ng/config.d/*.toml</span>
+<span class="comment"># Änderungen übernehmen, ohne das Gelernte zu verlieren</span>
+sudo systemctl reload preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># Optional: vom Beispiel ausgehen, das jede Einstellung auflistet</span>
+mkdir -p /etc/preload-ng
+cp /usr/share/doc/preload-ng/examples/config.example.toml /etc/preload-ng/config.toml
+nano /etc/preload-ng/config.toml
+
+<span class="comment"># Drop-in-Dateien werden ebenfalls gelesen: /etc/preload-ng/config.d/*.toml</span>
+<span class="comment"># Änderungen übernehmen, ohne das Gelernte zu verlieren</span>
+systemctl reload preload-ng</code></pre></div>
+
+        <p><strong>Entfernen:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># remove behält den gelernten Zustand in /var/lib/preload-ng/state.db</span>
+sudo apt remove preload-ng
+
+<span class="comment"># purge löscht auch den gelernten Zustand</span>
+sudo apt purge preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># remove behält den gelernten Zustand in /var/lib/preload-ng/state.db</span>
+apt remove preload-ng
+
+<span class="comment"># purge löscht auch den gelernten Zustand</span>
+apt purge preload-ng</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Werkzeug-Integrationen</h4>
+            <p>preload-ng sitzt zwischen systemd, dem Page Cache des Kernels und den Programmen, die du startest:</p>
+            <ul>
+                <li><strong>systemd:</strong> die Unit <code>preload-ng</code> wird bei der Installation aktiviert und gestartet, beim Upgrade neu gestartet, und <code>systemctl reload preload-ng</code> übernimmt eine neue Konfiguration im laufenden Betrieb</li>
+                <li><strong>Das klassische preload-Paket:</strong> preload-ng deklariert <code>Conflicts: preload</code>, die Installation entfernt also das <code>preload</code> aus dem Archiv (preload 0.6.4 in Bookworm und Trixie); beide erledigen dieselbe Aufgabe und dürfen nicht nebeneinander laufen</li>
+                <li><strong>Die Gruppe preload-ng:</strong> das Paket legt eine Systemgruppe an und der Dienst läuft mit <code>Group=preload-ng</code>; Mitglieder können seinen Status-Socket öffnen, <code>preload-ng top</code> funktioniert dann ohne sudo</li>
+                <li><strong>Dienst pro Benutzer:</strong> eine User-Unit wird ebenfalls mitgeliefert, aber nicht aktiviert; <code>systemctl --user enable --now preload-ng</code> startet stattdessen eine Kopie für deine eigene Sitzung</li>
+                <li><strong>Der Linux-Kernel:</strong> fanotify und cachestat werden genutzt, wenn der laufende Kernel sie hat, und übersprungen, wenn nicht, ohne dass du etwas einstellen musst</li>
+                <li><strong>Arbeitsspeicher:</strong> vorgeladene Dateien liegen im normalen Page Cache, den der Kernel als Erstes freigibt, wenn ein Programm den RAM braucht</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Warum deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository-Vergleich:</strong>
+            <ul>
+                <li><strong>Offizielles Debian:</strong> paketiert preload-ng nicht, <code>apt install preload-ng</code> schlägt auf einem frischen System fehl; dort gibt es nur das klassische <code>preload</code> (preload 0.6.4 in Bookworm und Trixie)</li>
+                <li><strong>Upstream-Downloads:</strong> gibt es nicht: upstream veröffentlicht weder Releases noch Tags noch Binärdateien</li>
+                <li><strong>cargo build aus dem Quellcode:</strong> ein Klon, eine Rust-Toolchain und ein paar Minuten Kompilieren, dazu eine systemd-Unit, eine Gruppe und ein Zustandsverzeichnis, die du selbst einrichtest, alles von Hand wiederholt, sobald sich <code>master</code> bewegt</li>
+                <li><strong>deb.griffo.io:</strong> neueste Version mit automatischen Updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Gebaut aus upstreams master:</strong> jede Woche aus upstreams Quellcode kompiliert; die Release-Notes nennen den genauen Upstream-Commit jedes Snapshots</li>
+            <li>✅ <strong>Fertiger Dienst:</strong> bei der Installation aktiviert und gestartet, beim Upgrade neu gestartet, mit eigener Gruppe <code>preload-ng</code></li>
+            <li>✅ <strong>Behält, was er gelernt hat:</strong> <code>apt remove</code> lässt <code>/var/lib/preload-ng/state.db</code> für eine spätere Neuinstallation liegen, <code>apt purge</code> löscht sie</li>
+            <li>✅ <strong>Automatische Updates:</strong> jeder neue Snapshot kommt mit einem einfachen <code>apt upgrade</code></li>
+            <li>✅ <strong>Zwei Architekturen:</strong> amd64 und arm64 auf Bookworm, Trixie, Forky und Sid; einen Build für i386 oder armhf gibt es nicht</li>
+            <li>✅ <strong>Multi-Distribution:</strong> läuft auf Bookworm, Trixie, Forky und Sid</li>
+            <li>✅ <strong>Einfache Wartung:</strong> Updates mit den üblichen apt-Befehlen</li>
+        </ul>
+
+        <h3>📦 Paket-Build-Repository</h3>
+        <p>Die Debian-Pakete werden in diesem GitHub-Repository automatisch gebaut und gepflegt:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/preload-ng-debian" target="_blank" rel="noopener">🔮 preload-ng-debian</a> - Wöchentliche Snapshot-Builds</li>
+        </ul>
+
+        <h3>🔗 Verwandte Pakete</h3>
+        <p>Ebenfalls verfügbar über deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-btm-in-debian.html">bottom</a> - Ein Systemmonitor, um Speicher und Page Cache im Blick zu behalten, während preload-ng arbeitet</li>
+            <li><a href="/install-latest-fastfetch-in-debian.html">Fastfetch</a> - Ein schnelles Systeminfo-Werkzeug, das Kernel, Speicher und Platten auf einen Blick zeigt</li>
+            <li><a href="/install-latest-lnav-in-debian.html">lnav</a> - Ein Log-Navigator für das Journal und andere Systemlogs</li>
+            <li><a href="/install-latest-zoxide-in-debian.html">zoxide</a> - Ein klügeres cd, das wie preload-ng aus dem lernt, was du am häufigsten tust</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal für:</strong> Desktops und Laptops, auf denen jeden Tag dieselben schweren Anwendungen starten, Rechner mit langsameren Platten oder freiem RAM, und alle, die das klassische <code>preload</code> nutzen und einen aktiv weiterentwickelten Nachfolger wollen.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Neueste Releases aus diesem Repository</h2>
+<ul class="release-list">
+<li><code>0.4.0.20261204</code>: 2026-12-04</li>
+</ul>
+<h2>❓ Häufig gestellte Fragen</h2>
+<details><summary>Ist preload-ng in den offiziellen Debian-Paketquellen?</summary><p>Nein, preload-ng ist nicht in den offiziellen Debian-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert preload-ng 0.4.0.20261204.</p></details>
+<details><summary>Wie installiere ich das neueste preload-ng unter Debian?</summary><p>Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install preload-ng. Neue Releases kommen über das normale sudo apt upgrade.</p></details>
+<details><summary>Sind die Pakete signiert und wie werden sie gebaut?</summary><p>Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann.</p></details>
+<details><summary>Welche Debian-Versionen werden unterstützt?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist preload-ng in den offiziellen Debian-Paketquellen?", "acceptedAnswer": {"@type": "Answer", "text": "Nein, preload-ng ist nicht in den offiziellen Debian-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert preload-ng 0.4.0.20261204."}}, {"@type": "Question", "name": "Wie installiere ich das neueste preload-ng unter Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install preload-ng. Neue Releases kommen über das normale sudo apt upgrade."}}, {"@type": "Question", "name": "Sind die Pakete signiert und wie werden sie gebaut?", "acceptedAnswer": {"@type": "Answer", "text": "Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann."}}, {"@type": "Question", "name": "Welche Debian-Versionen werden unterstützt?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- The links used to be pipe-separated inside the copyright sentence, which
+       on a phone wrapped into a ladder of stray "|" characters at the start of
+       every line. They are their own row now, separated by space, which is a
+       separator a line break cannot strand. -->
+  <p class="footer-links">
+    <a href="https://github.com/dariogriffo">GitHub</a>
+    <a href="/free.html">Kostenloses Repository</a>
+    <a href="/how-packages-are-built.html">Wie Pakete gebaut werden</a>
+    <a href="/supported-architectures.html">Architekturen</a>
+    <a href="/de/how-subscriptions-work.html">So funktioniert der Zugang</a>
+    <a href="/terms.html">Nutzungsbedingungen</a>
+    <a href="/de/privacy.html">Datenschutz</a>
+  </p>
+  <p class="footer-legal">&copy; 2026 Dario Griffo. Alle Rechte vorbehalten.</p>
+  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest preload-ng on Debian",
+ "description": "Complete guide to installing the latest preload-ng adaptive readahead daemon on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-04",
+ "dateModified": "2026-12-04",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "preload-ng",
+  "applicationCategory": "System Utility",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "An adaptive readahead daemon that learns which programs you launch and reads their binaries and libraries into the page cache ahead of time so they start faster, installed as an enabled systemd service",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html",
+  "url": "https://deb.griffo.io/de/install-latest-preload-ng-in-debian.html",
+  "inLanguage": "de"
+ },
+ "inLanguage": "de"
+}</script>
+<script src="/assets/js/site.js" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

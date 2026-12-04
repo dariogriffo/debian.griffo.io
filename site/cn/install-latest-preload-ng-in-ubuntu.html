@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 preload-ng</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 preload-ng 0.4.0.20261204，官方 Ubuntu 软件源中并没有收录。自适应预读守护进程：学习你常用的程序并提前把它们载入内存，让应用启动更快。GPG 签名，每周快照构建。">
+<meta name="keywords" content="preload-ng ubuntu, 安装 preload-ng, preload-ng, preload 守护进程, 预读守护进程, preload 替代, 加快程序启动, 页缓存, preload-ng apt, ubuntu 软件包, jammy, noble, questing, resolute, stonking, apt preload-ng">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 preload-ng">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 preload-ng 0.4.0.20261204，官方 Ubuntu 软件源中并没有收录。自适应预读守护进程：学习你常用的程序并提前把它们载入内存，让应用启动更快。GPG 签名，每周快照构建。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 preload-ng">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 preload-ng 0.4.0.20261204，官方 Ubuntu 软件源中并没有收录。自适应预读守护进程：学习你常用的程序并提前把它们载入内存，让应用启动更快。GPG 签名，每周快照构建。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-preload-ng-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-preload-ng-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
+    deb.griffo.io
+  </a>
+  <ul class="nav-links">
+    <li><a href="/cn/#packages">软件包</a></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#source">源码</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-preload-ng-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce">
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>75 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。<strong>方案每年 €15 起</strong>。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：75 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🔮 在 Ubuntu 上安装最新版 preload-ng</h1>
+        <p class="subtitle">自适应预读守护进程：它学习你常启动哪些程序，并在你打开之前把它们载入内存</p>
+        <div class="version-badge">最新版本：0.4.0.20261204 · 更新于 2026-12-04</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.4.0.20261204 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-preload-ng-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-preload-ng-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-preload-ng-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-preload-ng-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-preload-ng-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 preload-ng？</h2>
+        <p>preload-ng 是一个<strong>自适应预读 (readahead) 守护进程</strong>。它在后台运行，观察你启动了哪些程序，预测你接下来会启动哪些，并提前把它们的可执行文件和共享库读入页缓存，于是你每天早上打开的浏览器、编辑器或 IDE 会从内存而不是从磁盘启动。它是 preload-rs 的分支，preload-rs 是经典 <code>preload</code> 守护进程的 Rust 重写版；preload-ng 在此基础上增加了最小二乘预测模型、基于 fanotify 的文件打开监控（连短暂运行的程序也能看到）、终端界面（<code>preload-ng top</code>）、状态套接字和命中率统计。它用 Rust 编写，采用 Apache-2.0 许可证。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> preload-ng 还很年轻，发展很快，而且上游完全不发布版本，只有提交到 <code>master</code> 的代码。本仓库每周五在 <code>master</code> 有变化时构建一个快照，版本号为 <code>&lt;cargo 版本&gt;.&lt;YYYYMMDD&gt;</code>（例如 <code>0.4.0.20261204</code>），所以 <code>apt upgrade</code> 无需 Rust 工具链就能带来本周的更新。Ubuntu 根本没有打包 preload-ng。
+        </div>
+
+        <h3>⚡ preload-ng 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🧠 学习你的习惯</h4>
+                <p>它记录哪些程序会一起运行、在什么时候运行，并在重启后保留这个模型；运行得越久，猜得越准。开始学习不需要任何配置。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📈 更聪明的预测</h4>
+                <p>preload-ng 增加了经典守护进程从未有过的最小二乘预测模型（“delta”），能更准确地猜出你接下来会打开哪个程序。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>👁️ 看得见短暂的程序</h4>
+                <p>基于 fanotify 的文件打开监控能捕捉在两次扫描之间启动又退出的程序，而定期扫描进程的方式可能会漏掉它们。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📺 preload-ng top</h4>
+                <p>一个终端界面，显示守护进程学到了什么、此刻正在预读什么，以及有多少次启动时文件已经在缓存里，数据实时读取自它的状态套接字。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ 开箱即用的服务</h4>
+                <p>和 PostgreSQL 或 OpenSSH 一样，软件包在安装时启用并启动它的 systemd 服务，升级时重启服务。配置是可选的，修改后无需重启即可重新加载。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧓 旧内核也能用</h4>
+                <p>启动时它会检测 Linux 5.19、6.0 和 6.5 中的 fanotify 和 cachestat 功能，缺少时自动降级，因此在 Jammy 的 5.15 内核 上也能运行，只是监控能力有所减少。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 75 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 75 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。preload-ng 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 preload-ng</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 preload-ng；服务会立即启用并启动</span>
+sudo apt install preload-ng
+
+<span class="comment"># 检查守护进程是否在运行</span>
+systemctl status preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 preload-ng；服务会立即启用并启动</span>
+apt install preload-ng
+
+<span class="comment"># 检查守护进程是否在运行</span>
+systemctl status preload-ng</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 查看它学到了什么、正在预读什么</span>
+sudo preload-ng top
+
+<span class="comment"># 可选：加入 preload-ng 组，之后无需 sudo 即可使用</span>
+sudo adduser $USER preload-ng
+<span class="comment"># 注销并重新登录，然后：</span>
+preload-ng top</code></pre><pre class="variant variant-root"><code><span class="comment"># 查看它学到了什么、正在预读什么</span>
+preload-ng top
+
+<span class="comment"># 可选：加入 preload-ng 组，之后无需 即可使用</span>
+adduser $USER preload-ng
+<span class="comment"># 注销并重新登录，然后：</span>
+preload-ng top</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>服务：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 状态和最近的日志</span>
+systemctl status preload-ng
+journalctl -u preload-ng -n 50
+
+<span class="comment"># 暂时停止，或者不让它开机启动</span>
+sudo systemctl stop preload-ng
+sudo systemctl disable preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># 状态和最近的日志</span>
+systemctl status preload-ng
+journalctl -u preload-ng -n 50
+
+<span class="comment"># 暂时停止，或者不让它开机启动</span>
+systemctl stop preload-ng
+systemctl disable preload-ng</code></pre></div>
+
+        <p><strong>配置：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 可选：从列出了所有设置项的示例开始</span>
+sudo mkdir -p /etc/preload-ng
+sudo cp /usr/share/doc/preload-ng/examples/config.example.toml /etc/preload-ng/config.toml
+sudo nano /etc/preload-ng/config.toml
+
+<span class="comment"># 附加配置文件同样会被读取：/etc/preload-ng/config.d/*.toml</span>
+<span class="comment"># 应用修改，同时保留已学到的内容</span>
+sudo systemctl reload preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># 可选：从列出了所有设置项的示例开始</span>
+mkdir -p /etc/preload-ng
+cp /usr/share/doc/preload-ng/examples/config.example.toml /etc/preload-ng/config.toml
+nano /etc/preload-ng/config.toml
+
+<span class="comment"># 附加配置文件同样会被读取：/etc/preload-ng/config.d/*.toml</span>
+<span class="comment"># 应用修改，同时保留已学到的内容</span>
+systemctl reload preload-ng</code></pre></div>
+
+        <p><strong>卸载：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># remove 会保留 /var/lib/preload-ng/state.db 中学到的状态</span>
+sudo apt remove preload-ng
+
+<span class="comment"># purge 会连学到的状态一起删除</span>
+sudo apt purge preload-ng</code></pre><pre class="variant variant-root"><code><span class="comment"># remove 会保留 /var/lib/preload-ng/state.db 中学到的状态</span>
+apt remove preload-ng
+
+<span class="comment"># purge 会连学到的状态一起删除</span>
+apt purge preload-ng</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>preload-ng 位于 systemd、内核页缓存和你启动的程序之间：</p>
+            <ul>
+                <li><strong>systemd：</strong> <code>preload-ng</code> 单元在安装时启用并启动，升级时重启，<code>systemctl reload preload-ng</code> 可以在不停止服务的情况下应用新配置</li>
+                <li><strong>经典 preload 软件包：</strong> preload-ng 声明了 <code>Conflicts: preload</code>，所以安装它会移除软件源中的 <code>preload</code>（Ubuntu 22.04 至 26.04 中的 preload 0.6.4）；两者做同样的事，不应同时运行</li>
+                <li><strong>preload-ng 组：</strong> 软件包会创建一个系统组，服务以 <code>Group=preload-ng</code> 运行；组成员可以打开它的状态套接字，因此无需 sudo 就能运行 <code>preload-ng top</code></li>
+                <li><strong>按用户运行的服务：</strong> 软件包还附带一个用户单元，默认不启用；<code>systemctl --user enable --now preload-ng</code> 可以改为在你自己的会话中运行一份</li>
+                <li><strong>Linux 内核：</strong> 当前内核支持 fanotify 和 cachestat 时就使用，不支持时就跳过，无需修改任何设置</li>
+                <li><strong>内存：</strong> 预读的文件存放在普通的页缓存中，当程序需要内存时，内核会最先释放它们</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 没有打包 preload-ng，在全新系统上 <code>apt install preload-ng</code> 会失败；只有经典的 <code>preload</code>（Ubuntu 22.04 至 26.04 中的 preload 0.6.4）</li>
+                <li><strong>上游下载：</strong> 根本没有：上游没有发布任何版本、标签或二进制文件</li>
+                <li><strong>从源码 cargo build：</strong> 需要克隆仓库、安装 Rust 工具链并编译几分钟，还要自己准备 systemd 单元、用户组和状态目录，每次 <code>master</code> 更新都要手动重来</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>基于上游 master 构建：</strong> 每周从上游源码编译；发布说明写明了每个快照对应的上游提交</li>
+            <li>✅ <strong>现成的服务：</strong> 安装时启用并启动，升级时重启，以专用的 <code>preload-ng</code> 组运行</li>
+            <li>✅ <strong>保留学到的内容：</strong> <code>apt remove</code> 会保留 <code>/var/lib/preload-ng/state.db</code> 以便日后重新安装，<code>apt purge</code> 会删除它</li>
+            <li>✅ <strong>自动更新：</strong> 每个新快照都通过一次简单的 <code>apt upgrade</code> 到达</li>
+            <li>✅ <strong>两种架构：</strong> amd64 和 arm64 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10；没有 i386 或 armhf 构建</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/preload-ng-debian" target="_blank" rel="noopener">🔮 preload-ng-debian</a> - 每周快照构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-btm-in-ubuntu.html">bottom</a> - 系统监视器，可在 preload-ng 工作时观察内存和页缓存</li>
+            <li><a href="/install-latest-fastfetch-in-ubuntu.html">Fastfetch</a> - 快速的系统信息工具，内核、内存和磁盘一目了然</li>
+            <li><a href="/install-latest-lnav-in-ubuntu.html">lnav</a> - 日志浏览器，用来阅读 journal 和其他系统日志</li>
+            <li><a href="/install-latest-zoxide-in-ubuntu.html">zoxide</a> - 更聪明的 cd，和 preload-ng 一样从你最常做的事情中学习</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 每天都打开同样几个大型应用的台式机和笔记本，磁盘较慢或内存有富余的机器，以及正在使用经典 <code>preload</code>、想换成仍在积极开发的继任者的用户。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 本仓库最近发布</h2>
+<ul class="release-list">
+<li><code>0.4.0.20261204</code>: 2026-12-04</li>
+</ul>
+<h2>❓ 常见问题</h2>
+<details><summary>preload-ng 在官方 Ubuntu 软件源中吗？</summary><p>不在, 官方 Ubuntu 源没有打包 preload-ng。本仓库目前是唯一的 apt 来源，提供 preload-ng 0.4.0.20261204。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 preload-ng？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install preload-ng。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "preload-ng 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Ubuntu 源没有打包 preload-ng。本仓库目前是唯一的 apt 来源，提供 preload-ng 0.4.0.20261204。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 preload-ng？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install preload-ng。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- The links used to be pipe-separated inside the copyright sentence, which
+       on a phone wrapped into a ladder of stray "|" characters at the start of
+       every line. They are their own row now, separated by space, which is a
+       separator a line break cannot strand. -->
+  <p class="footer-links">
+    <a href="https://github.com/dariogriffo">GitHub</a>
+    <a href="/free.html">免费仓库</a>
+    <a href="/how-packages-are-built.html">软件包如何构建</a>
+    <a href="/supported-architectures.html">架构</a>
+    <a href="/cn/how-subscriptions-work.html">访问方式说明</a>
+    <a href="/terms.html">条款和条件</a>
+    <a href="/cn/privacy.html">隐私政策</a>
+  </p>
+  <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest preload-ng on Ubuntu",
+ "description": "Complete guide to installing the latest preload-ng adaptive readahead daemon on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-04",
+ "dateModified": "2026-12-04",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "preload-ng",
+  "applicationCategory": "System Utility",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An adaptive readahead daemon that learns which programs you launch and reads their binaries and libraries into the page cache ahead of time so they start faster, installed as an enabled systemd service",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-preload-ng-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
