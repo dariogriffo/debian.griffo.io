@@ -70,6 +70,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [delta](https://github.com/dandavison/delta) - Syntax-highlighting pager for git, diff, grep and blame output; package git-delta, upgrades the distro git-delta in place (command: delta)
 - [Atuin AI](https://github.com/atuinsh/atuin-ai) - The Atuin shell agent: press ? at an empty prompt to chat with your own self-hosted Atuin AI server; weekly snapshots of upstream's main branch, needs atuin (command: atuin-ai)
 - [Halloy](https://github.com/squidowl/halloy) - Modern IRC client with a native GUI built on the Iced toolkit, written in Rust; amd64 only (desktop app, command: halloy)
+- [preload-ng](https://github.com/firelzrd/preload-ng) - Adaptive readahead daemon: learns which programs you run and loads their binaries and libraries into memory ahead of time so they start faster; installing enables and starts the preload-ng service and replaces the classic preload package; weekly snapshots of upstream's master branch (command: preload-ng)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -139,6 +140,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [git-delta-debian](https://github.com/dariogriffo/git-delta-debian) - delta, syntax-highlighting pager for git (package git-delta)
 - [atuin-ai-debian](https://github.com/dariogriffo/atuin-ai-debian) - Atuin AI, the Atuin shell agent (weekly snapshots)
 - [halloy-debian](https://github.com/dariogriffo/halloy-debian) - Halloy, modern IRC client with a native GUI
+- [preload-ng-debian](https://github.com/dariogriffo/preload-ng-debian) - preload-ng, adaptive readahead daemon for faster app launches (weekly snapshots)
 
 ## 🐧 Supported Debian Distributions
 
@@ -240,6 +242,7 @@ sudo apt install -y restic       # Deduplicating, encrypted backups
 
 # Application Launchers & Runtimes
 sudo apt install -y ulauncher    # Application launcher
+sudo apt install -y preload-ng   # Readahead daemon: apps you use start faster (enables a service)
 sudo apt install -y bun          # JavaScript runtime
 sudo apt install -y bun-one      # Bun with single binary
 sudo apt install -y bun-profile  # Bun with profile support
@@ -266,7 +269,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng
 ```
 
 ## ⚠️ Important Information
