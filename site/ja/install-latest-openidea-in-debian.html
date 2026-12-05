@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ja" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+})();
+</script>
+<title>OpenIDEA を Debian にインストール — 常に最新</title>
+<meta name="description" content="OpenIDEA 0.1.57 を apt で Bookworm、Trixie、Forky、Sid に。公式 Debian のアーカイブにはありません。GPG 署名付きで、上流のリリースから数時間以内に再ビルドしています。Rust 製のネイティブ IDE。">
+<meta name="keywords" content="openidea debian, openidea インストール, open-idea, openidea ide, intellij idea 風 ide, rust ide, tauri ide, openidea apt, debian パッケージ, 最新版, 非公式リポジトリ, bookworm, trixie, sid, apt open-idea">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/install-latest-openidea-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/install-latest-openidea-in-debian.html">
+<meta property="og:title" content="OpenIDEA を Debian にインストール — 常に最新">
+<meta property="og:description" content="OpenIDEA 0.1.57 を apt で Bookworm、Trixie、Forky、Sid に。公式 Debian のアーカイブにはありません。GPG 署名付きで、上流のリリースから数時間以内に再ビルドしています。Rust 製のネイティブ IDE。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/install-latest-openidea-in-debian.html">
+<meta property="twitter:title" content="OpenIDEA を Debian にインストール — 常に最新">
+<meta property="twitter:description" content="OpenIDEA 0.1.57 を apt で Bookworm、Trixie、Forky、Sid に。公式 Debian のアーカイブにはありません。GPG 署名付きで、上流のリリースから数時間以内に再ビルドしています。Rust 製のネイティブ IDE。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-openidea-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-openidea-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/ja/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
+    deb.griffo.io
+  </a>
+  <ul class="nav-links">
+    <li><a href="/ja/#packages">パッケージ</a></li>
+    <li><a href="/ja/#install">インストール</a></li>
+    <li><a href="/ja/#versions">バージョン</a></li>
+    <li><a href="/ja/#source">ソース</a></li>
+    <li><a href="/ja/#reviews">レビュー</a></li>
+    <li><a href="/ja/#pricing">料金</a></li>
+    <li><a href="/ja/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="言語を選択"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>日本語</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-openidea-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/ja/#pricing" class="nav-cta">プランを見る</a>
+    <button class="nav-toggle" id="navToggle" aria-label="メニューを開閉" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/ja/#packages" class="mobile-menu-link" data-index="01">パッケージ</a>
+      <a href="/ja/#install" class="mobile-menu-link" data-index="02">インストール</a>
+      <a href="/ja/#versions" class="mobile-menu-link" data-index="03">バージョン</a>
+      <a href="/ja/#source" class="mobile-menu-link" data-index="04">ソース</a>
+      <a href="/ja/#reviews" class="mobile-menu-link" data-index="05">レビュー</a>
+      <a href="/ja/#pricing" class="mobile-menu-link" data-index="06">料金</a>
+      <a href="/ja/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/ja/#pricing" class="btn-primary">プランを見る</a>
+      <p class="mobile-menu-note"><a href="/free.html">無料リポジトリ</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="スクロールの進捗">
+  <span class="side-label">スクロール</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="ステータス">
+  <span class="side-label">ステータス</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce">
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>76 個の開発ツールを、常に最新に</strong> — 上流の新しいリリースは数時間以内に <code>apt</code> に届きます。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord に参加</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt ミラーの利用にはサブスクリプションが必要です。<strong>プランは年額 €15 からです</strong>。
+      <a href="/ja/#pricing">料金を見る</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">無料リポジトリ: 76 個中 7 個のツール</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/ja/apt-401-unauthorized.html">apt が 401 を返しますか？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>💡 最新の OpenIDEA を Debian にインストール</h1>
+        <p class="subtitle">IntelliJ IDEA 風のキーマップを備えた、Rust 製の高速なネイティブ IDE (JetBrains とは無関係)</p>
+        <div class="version-badge">最新バージョン: 0.1.57 · 更新日 2026-12-05</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>提供元</th><th>バージョン</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.1.57 ✅</td></tr>
+<tr><td>公式 Debian</td><td class="vc-lose">🚫 パッケージなし</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← ホームに戻る</a>
+
+        <div class="notice-box"><strong>📌 特定のリリースに入れますか？</strong> <a href="/install-openidea-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-openidea-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-openidea-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-openidea-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>OpenIDEA とは</h2>
+        <p>OpenIDEA は、<strong>IntelliJ IDEA の作業スタイルを高速なネイティブアプリに持ち込んだ、オープンソースのデスクトップ IDE</strong> です。キーマップ、エディタの周りにドッキングするツールウィンドウ、Search Everywhere は IntelliJ ユーザーが期待するとおりに動き、エディタの周りには 60 以上の言語に対応したコードインサイト、デバッガ、Git、ターミナル、データベースと HTTP のクライアントがそろっていて、すべてひとつのウィンドウに収まります。Rust と TypeScript で書かれた Tauri アプリで、l0ng-ai が Apache-2.0 ライセンスで公開しています。OpenIDEA は IntelliJ IDEA に着想を得た独立したプロジェクトで、JetBrains とは提携も承認の関係もありません。IntelliJ IDEA は JetBrains の商標です。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 最新版が効いてくる理由:</strong> OpenIDEA は若く、開発のペースが速いプロジェクトです。言語サポート、コードインサイト、デバッガ、内蔵クライアントはリリースごとに良くなっています。Debian は OpenIDEA をまったくパッケージしていないので、このリポジトリがなければ、最新を保つにはリリースのたびに手でダウンロードするしかありません。ここなら、いつもの <code>apt upgrade</code> がシステムの他の部分と一緒に更新してくれます。
+        </div>
+
+        <h3>⚡ OpenIDEA の主な機能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>⌨️ 手になじんだキーマップ</h4>
+                <p>ショートカットは IntelliJ IDEA のキーマップに従っているので、長年 IntelliJ で身につけた指の動きを、新しいエディタ向けに覚え直す必要がありません。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔍 Search Everywhere</h4>
+                <p>ファイル、アクション、設定をひとつの検索ボックスから探せる IntelliJ IDEA スタイルの検索で、メニューを探し回らずに目的の場所へ移動できます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🪟 ツールウィンドウ</h4>
+                <p>プロジェクトツリー、バージョン管理、ターミナルなどのパネルがツールウィンドウとしてエディタの周りにドッキングし、キーボードから表示と非表示を切り替えられます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧠 60 以上の言語のコードインサイト</h4>
+                <p>エディタは 60 以上の言語でコードインサイトを提供するので、言語ごとに別のツールを使わず、ひとつの IDE で多言語のリポジトリを扱えます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🐞 デバッガ、Git、ターミナル</h4>
+                <p>ブレークポイントを置いてステップ実行し、変更を確認してコミットし、ターミナルタブでコマンドを実行する。すべてウィンドウを離れずにできます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗄️ データベースと HTTP のクライアント</h4>
+                <p>内蔵クライアントでデータベースに問い合わせ、HTTP リクエストを送れます。それらとやり取りするコードのすぐ隣で。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 公式アーカイブより、いつも先へ:</strong> Debian と Ubuntu は、リリース時点でパッケージのバージョンを固定します。このリポジトリは上流の新しいリリースを、たいてい数時間以内に公開します。<code>apt upgrade</code> を実行するだけで、常に最新版を使い続けられます。
+        </div>
+
+        <h2>📦 deb.griffo.io からインストールする</h2>
+
+        <div class="variant-toggle" role="group" aria-label="コマンドの実行方法を選択"><span class="variant-toggle-label">コマンドの実行方法</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">sudo で実行</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">root で実行</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">extrepo で実行</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">ステップ 1: リポジトリを追加する</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 無料リポジトリは 76 個中 7 個のツールを提供しています。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> はアカウントもサブスクリプションも不要ですが、収録しているのは 76 個中 7 個のツールだけです: cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud と Zed。OpenIDEA は含まれていないため、apt で入手できるのは上のリポジトリだけです。.deb ファイル自体は GitHub で引き続き無料です。</p>
+  <p class="free-lane-more"><a href="/free.html">無料リポジトリの仕組み →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 extrepo オプションについて。</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> は外部リポジトリを扱う Debian 標準のツールです。署名済みメタデータと照合して鍵を検証したうえで、sources ファイルの作成と署名鍵のインストールを代わりに行います。このリポジトリは <code>griffo</code>、無料リポジトリは <code>griffo-free</code> という名前で登録されているので、Debian（bookworm、trixie、forky、sid）では上のコマンドだけで設定は完了です。</p>
+  <p>extrepo が用意するのは sources ファイルと鍵だけなので、サブスクリプションの認証情報は引き続き <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code> に書きます。extrepo は Debian のスイート向けメタデータしか公開していないため Ubuntu は対象外です。Ubuntu では sudo または root のコマンドを使ってください。</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">ステップ 2: OpenIDEA をインストールする</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 最新の OpenIDEA をインストール</span>
+sudo apt install -y open-idea
+
+<span class="comment"># インストールを確認</span>
+dpkg -s open-idea | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># 最新の OpenIDEA をインストール</span>
+apt install -y open-idea
+
+<span class="comment"># インストールを確認</span>
+dpkg -s open-idea | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>ステップ 3: 最初の起動</h3>
+            <div class="code-block"><pre><code><span class="comment"># パッケージ名は open-idea、コマンド名は openidea</span>
+openidea
+
+<span class="comment"># アプリケーションメニューから OpenIDEA を起動することもできます</span>
+
+<span class="comment"># インターフェイスが動く WebKitGTK 4.1 と GTK 3 は</span>
+<span class="comment"># パッケージの依存関係として一緒に入っています</span>
+apt-cache depends open-idea</code></pre></div>
+        </div>
+
+        <h3>🎯 基本的な使用例</h3>
+
+        <p><strong>起動する:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># ターミナルから起動 (ランチャーの項目も同じコマンドを実行します)</span>
+openidea
+
+<span class="comment"># バックグラウンドで起動して、ターミナルを使い続ける</span>
+openidea &amp;</code></pre></div>
+
+        <p><strong>パッケージとコマンド:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># パッケージがインストールしたファイル (openidea コマンドを含む)</span>
+dpkg -L open-idea | grep bin/
+
+<span class="comment"># インストール済みパッケージの詳細</span>
+apt show open-idea</code></pre></div>
+
+        <p><strong>最新に保つ:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># OpenIDEA はシステムの他の部分と一緒に更新されます</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># インストール済みのバージョンと、利用できる最新バージョン</span>
+apt policy open-idea
+
+<span class="comment"># アンインストール</span>
+sudo apt remove open-idea</code></pre><pre class="variant variant-root"><code><span class="comment"># OpenIDEA はシステムの他の部分と一緒に更新されます</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># インストール済みのバージョンと、利用できる最新バージョン</span>
+apt policy open-idea
+
+<span class="comment"># アンインストール</span>
+apt remove open-idea</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 ツール連携</h4>
+            <p>OpenIDEA はツールの大半をひとつのウィンドウにまとめます。デスクトップの他の部分とは、こう組み合わせられます:</p>
+            <ul>
+                <li><strong>IntelliJ IDEA からの移行:</strong> キーマップ、ツールウィンドウ、Search Everywhere は IntelliJ IDEA の流儀に従っているので、移すのはプロジェクトだけで、操作の習慣はそのままです。OpenIDEA は別のプロジェクトで、JetBrains の製品ではありません</li>
+                <li><strong>更新:</strong> 更新は apt で、<code>sudo apt update &amp;&amp; sudo apt upgrade</code> です。アプリ内の「Check for Updates…」を使うと上流の同名パッケージがインストールされますが、次のリリースで apt がこのリポジトリのビルドに戻します</li>
+                <li><strong>デスクトップ:</strong> インターフェイスは WebKitGTK 4.1 と GTK 3 の上で動きます。どちらもパッケージの依存関係なので、手で追加インストールするものはありません</li>
+                <li><strong>Git:</strong> 内蔵の Git で日々の作業は足ります。このリポジトリの lazygit と delta もターミナルで併用できます</li>
+                <li><strong>ターミナル:</strong> 内蔵のターミナルタブではいつものシェルが動きます。単体のターミナルが欲しければ、kitty と Ghostty もここでパッケージしています</li>
+                <li><strong>言語ツール:</strong> Python 用の uv、JavaScript と TypeScript 用の Bun と Deno、Rust と Zig もすべてここでパッケージしていて、開くプロジェクトに合わせて最新です</li>
+                <li><strong>他のエディタ:</strong> このリポジトリの Zed、Helix、Neovim は並べてインストールでき、ちょっとした編集に使えます</li>
+            </ul>
+        </div>
+
+        <h2>🚀 deb.griffo.io を選ぶ理由</h2>
+
+        <div class="integration-box">
+            <strong>📊 リポジトリの比較:</strong>
+            <ul>
+                <li><strong>公式 Debian:</strong> OpenIDEA をパッケージしておらず、標準のシステムでは <code>apt install open-idea</code> が失敗します</li>
+                <li><strong>上流からのダウンロード:</strong> GitHub のリリースページから署名付きの <code>.deb</code> を入手。取ってきた日だけは最新で、その後はリリースのたびに手で、またはアプリ内アップデーターで取り直し</li>
+                <li><strong>ソースからビルド:</strong> Rust ツールチェーン、インターフェイス用の JavaScript ツールチェーン、Tauri が必要とする WebKitGTK と GTK の開発パッケージ、そして長いコンパイル</li>
+                <li><strong>deb.griffo.io:</strong> 最新版を自動更新でお届け</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一の apt ソース:</strong> OpenIDEA は Debian のアーカイブにも Ubuntu のアーカイブにもありません。このリポジトリが上流の公式リリースをパッケージしています</li>
+            <li>✅ <strong>パッケージとコマンド:</strong> パッケージ名は上流と同じ <code>open-idea</code>、コマンド名は <code>openidea</code> です。<code>sudo apt install open-idea</code> の後、<code>openidea</code> かランチャーから起動します</li>
+            <li>✅ <strong>独立したプロジェクト:</strong> OpenIDEA はオープンソース (Apache-2.0) で IntelliJ IDEA に着想を得ていますが、JetBrains とは無関係です。IntelliJ IDEA は JetBrains の商標です</li>
+            <li>✅ <strong>完全なパッケージ:</strong> 上流公式の Linux 向け <code>.deb</code> を、再パッケージ前に上流の署名鍵で検証し、WebKitGTK 4.1 と GTK 3 を依存関係として宣言して、サポート対象のすべてのバージョンにインストールできるようにしています</li>
+            <li>✅ <strong>自動更新:</strong> 上流のリリースから数時間以内にパッケージを更新</li>
+            <li>✅ <strong>2 つのアーキテクチャ:</strong> amd64 と arm64 を Bookworm、Trixie、Forky、Sid で提供。i386、armhf、riscv64 のビルドはありません</li>
+            <li>✅ <strong>マルチディストリビューション:</strong> Bookworm、Trixie、Forky、Sid で動作</li>
+            <li>✅ <strong>手間のかからない運用:</strong> 更新は通常の apt コマンドだけ</li>
+        </ul>
+
+        <h3>📦 パッケージのビルドリポジトリ</h3>
+        <p>Debian パッケージは、この GitHub リポジトリで自動的にビルド・管理されています:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/openidea-debian" target="_blank" rel="noopener">💡 openidea-debian</a> - 最新リリースのビルド</li>
+        </ul>
+
+        <h3>🔗 関連パッケージ</h3>
+        <p>deb.griffo.io では、こちらも配布しています:</p>
+        <ul>
+            <li><a href="/install-latest-zed-in-debian.html">Zed</a> - 同じく Rust で書かれた、高速なネイティブ GUI コードエディタ</li>
+            <li><a href="/install-latest-helix-in-debian.html">Helix</a> - 言語サポートを内蔵したモーダル型のターミナルエディタ</li>
+            <li><a href="/install-latest-neovim-in-debian.html">Neovim</a> - 拡張できるターミナルエディタ。IDE の横でのちょっとした編集に</li>
+            <li><a href="/install-latest-fresh-editor-in-debian.html">fresh-editor</a> - fresh コマンドで起動する、ターミナル向けの IDE 兼テキストエディタ</li>
+            <li><a href="/install-latest-lazygit-in-debian.html">lazygit</a> - Git のターミナル UI。IDE 内蔵の Git ツールと併用できます</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 こんな方に:</strong> 同じキーマップとツールウィンドウを、もっと軽いネイティブアプリで使いたい IntelliJ IDEA 出身の開発者、多言語にまたがるプロジェクト、デバッガ、Git、ターミナル、データベースと HTTP のクライアントをひとつのウィンドウにまとめたい人、そして IDE を手作業ではなく apt で更新したい人。
+        </div>
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ よくある質問</h2>
+<details><summary>OpenIDEA は公式の Debian リポジトリにありますか？</summary><p>ありません。OpenIDEA は公式 Debian アーカイブにパッケージ化されていません。現在このリポジトリが唯一の apt ソースで、OpenIDEA 0.1.57 を配布しています。</p></details>
+<details><summary>Debian に最新の OpenIDEA を入れるには？</summary><p>上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install open-idea を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。</p></details>
+<details><summary>パッケージは署名されていますか？ どのようにビルドされていますか？</summary><p>すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。</p></details>
+<details><summary>Debian のどのリリースに対応していますか？</summary><p>Debian 12 Bookworm、Debian 13 Trixie、Forky、Sid。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "OpenIDEA は公式の Debian リポジトリにありますか？", "acceptedAnswer": {"@type": "Answer", "text": "ありません。OpenIDEA は公式 Debian アーカイブにパッケージ化されていません。現在このリポジトリが唯一の apt ソースで、OpenIDEA 0.1.57 を配布しています。"}}, {"@type": "Question", "name": "Debian に最新の OpenIDEA を入れるには？", "acceptedAnswer": {"@type": "Answer", "text": "上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install open-idea を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。"}}, {"@type": "Question", "name": "パッケージは署名されていますか？ どのようにビルドされていますか？", "acceptedAnswer": {"@type": "Answer", "text": "すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。"}}, {"@type": "Question", "name": "Debian のどのリリースに対応していますか？", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm、Debian 13 Trixie、Forky、Sid。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- The links used to be pipe-separated inside the copyright sentence, which
+       on a phone wrapped into a ladder of stray "|" characters at the start of
+       every line. They are their own row now, separated by space, which is a
+       separator a line break cannot strand. -->
+  <p class="footer-links">
+    <a href="https://github.com/dariogriffo">GitHub</a>
+    <a href="/free.html">無料リポジトリ</a>
+    <a href="/how-packages-are-built.html">パッケージのビルド方法</a>
+    <a href="/supported-architectures.html">アーキテクチャ</a>
+    <a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a>
+    <a href="/terms.html">利用規約</a>
+    <a href="/ja/privacy.html">プライバシーポリシー</a>
+  </p>
+  <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
+  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest OpenIDEA on Debian",
+ "description": "Complete guide to installing the latest OpenIDEA IDE on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-05",
+ "dateModified": "2026-12-05",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "OpenIDEA",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "An open source desktop IDE written in Rust and TypeScript with an IntelliJ IDEA style keymap, tool windows and Search Everywhere, code insight for 60+ languages, a debugger, Git, a terminal and database and HTTP clients; an independent project inspired by IntelliJ IDEA, not affiliated with JetBrains",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/ja/install-latest-openidea-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/ja/install-latest-openidea-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/ja/install-latest-openidea-in-debian.html",
+  "url": "https://deb.griffo.io/ja/install-latest-openidea-in-debian.html",
+  "inLanguage": "ja"
+ },
+ "inLanguage": "ja"
+}</script>
+<script src="/assets/js/site.js" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
