@@ -71,6 +71,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Atuin AI](https://github.com/atuinsh/atuin-ai) - The Atuin shell agent: press ? at an empty prompt to chat with your own self-hosted Atuin AI server; weekly snapshots of upstream's main branch, needs atuin (command: atuin-ai)
 - [Halloy](https://github.com/squidowl/halloy) - Modern IRC client with a native GUI built on the Iced toolkit, written in Rust; amd64 only (desktop app, command: halloy)
 - [preload-ng](https://github.com/firelzrd/preload-ng) - Adaptive readahead daemon: learns which programs you run and loads their binaries and libraries into memory ahead of time so they start faster; installing enables and starts the preload-ng service and replaces the classic preload package; weekly snapshots of upstream's master branch (command: preload-ng)
+- [OpenIDEA](https://openidea.sh) - The IDE you know, rebuilt in Rust: an IntelliJ IDEA-style IDE (keymap, tool windows, search everywhere) as a fast native Tauri app with editor, code insight, debugger, Git, terminal, database and HTTP clients for 60+ languages; not affiliated with JetBrains; package open-idea, upgrades upstream's own .deb in place (command: openidea)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -141,6 +142,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [atuin-ai-debian](https://github.com/dariogriffo/atuin-ai-debian) - Atuin AI, the Atuin shell agent (weekly snapshots)
 - [halloy-debian](https://github.com/dariogriffo/halloy-debian) - Halloy, modern IRC client with a native GUI
 - [preload-ng-debian](https://github.com/dariogriffo/preload-ng-debian) - preload-ng, adaptive readahead daemon for faster app launches (weekly snapshots)
+- [openidea-debian](https://github.com/dariogriffo/openidea-debian) - OpenIDEA, IntelliJ IDEA-style IDE rebuilt in Rust (package open-idea)
 
 ## 🐧 Supported Debian Distributions
 
@@ -253,6 +255,7 @@ sudo apt install -y tigerbeetle  # Financial transactions database
 # AI, Infrastructure & Ops Tools
 sudo apt install -y helix           # Post-modern modal text editor
 sudo apt install -y fresh-editor    # Terminal IDE and text editor (command: fresh)
+sudo apt install -y open-idea       # IntelliJ IDEA-style IDE rebuilt in Rust (command: openidea)
 sudo apt install -y forgejo-runner  # CI/CD runner for Forgejo Actions
 sudo apt install -y headscale       # Self-hosted Tailscale control server
 sudo apt install -y garage          # S3-compatible object storage
@@ -269,7 +272,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea
 ```
 
 ## ⚠️ Important Information
