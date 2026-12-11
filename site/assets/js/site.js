@@ -507,4 +507,83 @@
       }).catch(function () { finish('GENERIC'); });
     });
   }
+  // ── v2 nav menus (Tools, Resources) ──
+  // They open on hover with a mouse and on focus from the keyboard in CSS
+  // alone; this adds the click/tap toggle, keeps aria-expanded honest, and
+  // closes them on Escape or a click elsewhere.
+  var dds = Array.prototype.slice.call(document.querySelectorAll('.nav-dd'));
+  function closeDds(except) {
+    dds.forEach(function (dd) {
+      if (dd === except) { return; }
+      dd.classList.remove('open');
+      var b = dd.querySelector('.nav-dd-btn');
+      if (b) { b.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+  dds.forEach(function (dd) {
+    var b = dd.querySelector('.nav-dd-btn');
+    if (!b) { return; }
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = !dd.classList.contains('open');
+      closeDds(dd);
+      dd.classList.toggle('open', open);
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    dd.addEventListener('mouseleave', function () {
+      dd.classList.remove('open'); b.setAttribute('aria-expanded', 'false');
+    });
+  });
+  if (dds.length) {
+    document.addEventListener('click', function (e) {
+      if (!(e.target.closest && e.target.closest('.nav-dd'))) { closeDds(null); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeDds(null); }
+    });
+  }
+
+  // ── v2 theme toggle ──
+  // Hidden in the markup: a button that cannot work without script is not
+  // shown without script. The choice is remembered; the boot snippet in
+  // <head> applies it before first paint.
+  var themeBtn = document.getElementById('themeToggle');
+  if (themeBtn) {
+    themeBtn.hidden = false;
+    themeBtn.addEventListener('click', function () {
+      var d = document.documentElement;
+      var cur = d.getAttribute('data-theme') ||
+        (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      d.setAttribute('data-theme', next);
+      try { localStorage.setItem('deb-griffo-theme', next); } catch (e) {}
+    });
+  }
+  // ── v2 catalogue tabs ──
+  // Without script every panel shows, stacked (site.css keys that on the
+  // boot snippet's .js class). Arrow keys move between tabs, as the ARIA
+  // tabs pattern expects.
+  var tablist = document.querySelector('#tools .tabs');
+  if (tablist) {
+    var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+    var select = function (tab, focus) {
+      tabs.forEach(function (x) {
+        var on = x === tab;
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+        x.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(x.getAttribute('aria-controls'));
+        if (panel) { panel.classList.toggle('active', on); }
+      });
+      if (focus) { tab.focus(); }
+    };
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { select(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') { return; }
+        e.preventDefault();
+        var j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        select(tabs[j], true);
+      });
+    });
+  }
 })();

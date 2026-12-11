@@ -30,6 +30,13 @@
     var v = localStorage.getItem('deb-griffo-install-variant');
     if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
   } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
 })();
 </script>
 <title>Установить tmux в Debian через apt</title>
@@ -82,16 +89,16 @@
 <div class="atmosphere"></div>
 <nav class="top-nav" id="topNav">
   <a href="/ru/" class="nav-brand">
-    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
-    deb.griffo.io
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
   </a>
   <ul class="nav-links">
-    <li><a href="/ru/#packages">Пакеты</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Инструменты<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Работа</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Терминалы</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Редакторы и IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Инструменты оболочки</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Разработка</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Среды выполнения и языки</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Всё остальное</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Хранение и бэкапы</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Медиа</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ru/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Все 77 инструментов</b><small>Полный каталог</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Сначала попробуйте бесплатно</b><small>Бесплатному зеркалу не нужен аккаунт. Оно отстаёт от апстрима не более чем на два месяца, а исправления безопасности приходят сразу.</small><span class="mega-card-go">Бесплатное зеркало →</span></a></div></li>
     <li><a href="/ru/#install">Установка</a></li>
     <li><a href="/ru/#versions">Версии</a></li>
-    <li><a href="/ru/#source">Исходники</a></li>
     <li><a href="/ru/#reviews">Отзывы</a></li>
     <li><a href="/ru/#pricing">Цены</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ресурсы<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ru/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Под капотом</b><small>Подпись, исходники и сборка</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Как собираются пакеты</b><small>Открытые скрипты сборки, логи CI и исходные пакеты</small></span></a><a class="mega-item" href="/ru/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Как устроен доступ</b><small>Доступ, продление, отмена, возврат</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Архитектуры</b><small>Какой инструмент для какого CPU</small></span></a><a class="mega-item" href="/ru/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt выдаёт 401?</b><small>Что это значит и три решения</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Репозитории упаковки и обсуждения</small></span></a></div></li>
     <li><a href="/ru/#faq">Вопросы</a></li>
   </ul>
   <div class="nav-actions">
@@ -128,6 +135,7 @@
       <a href="/ru/#reviews" class="mobile-menu-link" data-index="05">Отзывы</a>
       <a href="/ru/#pricing" class="mobile-menu-link" data-index="06">Цены</a>
       <a href="/ru/#faq" class="mobile-menu-link" data-index="07">Вопросы</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Инструменты</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Терминалы</a><a href="/editors-for-debian-ubuntu.html">✍️ Редакторы и IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Инструменты оболочки</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Среды выполнения и языки</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Хранение и бэкапы</a><a href="/media-for-debian-ubuntu.html">🎧 Медиа</a></div><p class="mobile-menu-h">Ресурсы</p><div class="mobile-menu-grid"><a href="/ru/#packages">📦 Все 77 инструментов</a><a href="/ru/#source">🔍 Под капотом</a><a href="/how-packages-are-built.html">🛠️ Как собираются пакеты</a><a href="/ru/how-subscriptions-work.html">🔑 Как устроен доступ</a></div></div>
     </div>
     <!-- .nav-cta is hidden below 900px because it will not fit beside the
          brand; without this the phone had no route to pricing at all. -->
@@ -409,22 +417,44 @@ tmux kill-server</code></pre></div>
 </div>
 
 <footer class="site-footer">
-  <!-- The links used to be pipe-separated inside the copyright sentence, which
-       on a phone wrapped into a ladder of stray "|" characters at the start of
-       every line. They are their own row now, separated by space, which is a
-       separator a line break cannot strand. -->
-  <p class="footer-links">
-    <a href="https://github.com/dariogriffo">GitHub</a>
-    <a href="/free.html">Бесплатный репозиторий</a>
-    <a href="/how-packages-are-built.html">Как собираются пакеты</a>
-    <a href="/supported-architectures.html">Архитектуры</a>
-    <a href="/ru/how-subscriptions-work.html">Как устроен доступ</a>
-    <a href="/terms.html">Условия использования</a>
-    <a href="/ru/privacy.html">Конфиденциальность</a>
-  </p>
-  <p class="footer-legal">&copy; 2026 Dario Griffo. Все права защищены.</p>
-  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
-  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ru/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Свежие инструменты разработчика для Debian и Ubuntu: упакованы, подписаны и доставляются через apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Инструменты</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Терминалы</a></li><li><a href="/editors-for-debian-ubuntu.html">Редакторы и IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Инструменты оболочки</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Среды выполнения и языки</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Хранение и бэкапы</a></li><li><a href="/media-for-debian-ubuntu.html">Медиа</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Узнать больше</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Как собираются пакеты</a></li>
+        <li><a href="/supported-architectures.html">Архитектуры</a></li>
+        <li><a href="/ru/how-subscriptions-work.html">Как устроен доступ</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Проект</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Бесплатный репозиторий</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Условия использования</a></li>
+        <li><a href="/ru/privacy.html">Конфиденциальность</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Все права защищены.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Сменить тему</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
 </footer>
 
 <script type="application/ld+json">{
