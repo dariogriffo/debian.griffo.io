@@ -30,6 +30,13 @@
     var v = localStorage.getItem('deb-griffo-install-variant');
     if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
   } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
 })();
 </script>
 <title>deb.griffo.io — ferramentas atuais para Debian e Ubuntu</title>
@@ -82,16 +89,16 @@
 <div class="atmosphere"></div>
 <nav class="top-nav" id="topNav">
   <a href="/pt-br/" class="nav-brand">
-    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
-    deb.griffo.io
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
   </a>
   <ul class="nav-links">
-    <li><a href="/pt-br/#packages">Pacotes</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ferramentas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabalho</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminais</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Ferramentas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desenvolvimento</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes e linguagens</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo o resto</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Armazenamento e backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Mídia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/pt-br/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Todas as 77 ferramentas</b><small>O catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Experimente grátis primeiro</b><small>O mirror gratuito não precisa de conta. Fica no máximo dois meses atrás do upstream, e as correções de segurança chegam na hora.</small><span class="mega-card-go">Usar o mirror gratuito →</span></a></div></li>
     <li><a href="/pt-br/#install">Instalação</a></li>
     <li><a href="/pt-br/#versions">Versões</a></li>
-    <li><a href="/pt-br/#source">Código-fonte</a></li>
     <li><a href="/pt-br/#reviews">Avaliações</a></li>
     <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/pt-br/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Por dentro</b><small>Assinatura, fontes e pipeline de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Como os pacotes são construídos</b><small>Scripts de build públicos, logs de CI e pacotes fonte</small></span></a><a class="mega-item" href="/pt-br/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Como funciona o acesso</b><small>Credenciais, renovação, cancelamento, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquiteturas</b><small>Qual ferramenta para qual CPU</small></span></a><a class="mega-item" href="/pt-br/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt retornando 401?</b><small>O que significa e as três saídas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repositórios de empacotamento e discussões</small></span></a></div></li>
     <li><a href="/pt-br/#faq">Perguntas</a></li>
   </ul>
   <div class="nav-actions">
@@ -128,6 +135,7 @@
       <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
       <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
       <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Ferramentas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminais</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Ferramentas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes e linguagens</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Armazenamento e backup</a><a href="/media-for-debian-ubuntu.html">🎧 Mídia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/pt-br/#packages">📦 Todas as 77 ferramentas</a><a href="/pt-br/#source">🔍 Por dentro</a><a href="/how-packages-are-built.html">🛠️ Como os pacotes são construídos</a><a href="/pt-br/how-subscriptions-work.html">🔑 Como funciona o acesso</a></div></div>
     </div>
     <!-- .nav-cta is hidden below 900px because it will not fit beside the
          brand; without this the phone had no route to pricing at all. -->
@@ -180,8 +188,31 @@
 <main class="main">
 
   <!-- ═══ HERO ═══ -->
-  <section class="hero" id="hero">
+  <section class="hero hero-v2" id="hero">
     <div class="hero-grid"></div>
+    <div class="hero-cols">
+    <div class="hero-copy">
+    <a class="hero-badge" href="https://status.deb.griffo.io/" target="_blank" rel="noopener"
+       title="Status do serviço deb.griffo.io">
+      <span class="hero-badge-dot"></span>
+      <img src="/uptime-badge.svg" alt="disponibilidade" width="105" height="20"
+           onerror="this.closest('.hero-badge').style.display='none'">
+    </a>
+    <h1>O único repositório apt de ferramentas de desenvolvimento,<br><em>atualizado automaticamente</em></h1>
+    <p class="hero-sub">
+      Um repositório não oficial de Debian &amp; Ubuntu, e o único criado exclusivamente para
+      ferramentas de desenvolvimento e atualizado de forma automática. Mais de 70 ferramentas
+      de linha de comando modernas, também para Linux Mint, Pop!_OS e outras derivadas, assinadas com GPG e reconstruídas poucas horas após cada
+      versão upstream. Sem PPAs, sem curl para o shell, sem versões congeladas do arquivo
+      oficial: adicione uma vez e o <code class="inline-code">apt upgrade</code> mantém toda a sua cadeia
+      de ferramentas em dia.
+    </p>
+    <div class="hero-ctas">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+    </div>
+    <p class="hero-note">
+      <span>Anual ou vitalício</span><span>Máquinas ilimitadas</span><span>Credenciais em minutos</span>
+    </p>
     <div class="hero-logos">
       <span class="hero-side hero-side-l">
       <a class="hero-distro-link" href="/pt-br/install-dev-tools-on-devuan.html" title="Ferramentas de desenvolvimento atualizadas no Devuan" aria-label="Ferramentas de desenvolvimento atualizadas no Devuan"><img class="hero-distro" src="/assets/img/distros/devuan-logo.webp" alt="Logotipo do Devuan" width="36" height="36" loading="lazy" decoding="async"></a>
@@ -206,27 +237,21 @@
       <a class="hero-distro-link" href="/pt-br/install-dev-tools-on-kde-neon.html" title="Ferramentas de desenvolvimento atualizadas no KDE neon" aria-label="Ferramentas de desenvolvimento atualizadas no KDE neon"><img class="hero-distro" src="/assets/img/distros/kde-neon-logo.webp" alt="Logotipo do KDE neon" width="36" height="36" loading="lazy" decoding="async"></a>
       </span>
     </div>
-    <a class="hero-badge" href="https://status.deb.griffo.io/" target="_blank" rel="noopener"
-       title="Status do serviço deb.griffo.io">
-      <span class="hero-badge-dot"></span>
-      <img src="/uptime-badge.svg" alt="disponibilidade" width="105" height="20"
-           onerror="this.closest('.hero-badge').style.display='none'">
-    </a>
-    <h1>O único repositório apt de ferramentas de desenvolvimento,<br><em>atualizado automaticamente</em></h1>
-    <p class="hero-sub">
-      Um repositório não oficial de Debian &amp; Ubuntu, e o único criado exclusivamente para
-      ferramentas de desenvolvimento e atualizado de forma automática. Mais de 70 ferramentas
-      de linha de comando modernas, também para Linux Mint, Pop!_OS e outras derivadas, assinadas com GPG e reconstruídas poucas horas após cada
-      versão upstream. Sem PPAs, sem curl para o shell, sem versões congeladas do arquivo
-      oficial: adicione uma vez e o <code class="inline-code">apt upgrade</code> mantém toda a sua cadeia
-      de ferramentas em dia.
-    </p>
-    <div class="hero-ctas">
-      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
     </div>
-    <p class="hero-note">
-      <span>Anual ou vitalício</span><span>Máquinas ilimitadas</span><span>Credenciais em minutos</span>
-    </p>
+    <div class="hero-visual"><div class="term hero-term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>~ apt upgrade</span></div><pre class="term-body"><span class="tl" style="--i:0"><span class="tp">$</span> sudo apt update</span>
+<span class="tl" style="--i:1"><span class="td">Get:1 https://deb.griffo.io/apt trixie InRelease</span></span>
+<span class="tl" style="--i:2"><span class="tg">4 packages can be upgraded.</span></span>
+<span class="tl" style="--i:3">ghostty     <span class="td">1.3.1   </span>&rarr; <span class="tg">1.4.0</span></span>
+<span class="tl" style="--i:4">neovim      <span class="td">0.12.6  </span>&rarr; <span class="tg">0.12.7</span></span>
+<span class="tl" style="--i:5">uv          <span class="td">0.13.13 </span>&rarr; <span class="tg">0.13.14</span></span>
+<span class="tl" style="--i:6">zig-stable  <span class="td">0.17.0  </span>&rarr; <span class="tg">0.17.1</span></span>
+<span class="tl" style="--i:7"><span class="tp">$</span> sudo apt upgrade -y</span>
+<span class="tl" style="--i:8"><span class="td">Setting up</span> ghostty (1.4.0-2~trixie) ...</span>
+<span class="tl" style="--i:9"><span class="td">Setting up</span> neovim (0.12.7-1~griffo) ...</span>
+<span class="tl" style="--i:10"><span class="td">Setting up</span> uv (0.13.14-1~griffo) ...</span>
+<span class="tl" style="--i:11"><span class="td">Setting up</span> zig-stable (0.17.1-1~griffo) ...</span>
+<span class="tl" style="--i:12"><span class="tp">$</span> <span class="tcur"></span></span></pre></div></div>
+    </div>
     <div class="hero-metrics">
       <div class="metric">
         <div class="metric-value"><span class="counter" data-target="77" data-decimals="0">77</span></div>
@@ -251,162 +276,46 @@
   <div class="logo-ticker reveal">
     <div class="logo-ticker-label">Distribuindo as últimas versões de</div>
     <div class="ticker-viewport">
-    <div class="ticker-track">
-        <span class="ticker-item">Atuin</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Atuin AI</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ble.sh</span><span class="ticker-dot"></span>
-        <span class="ticker-item">bottom</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Bun</span><span class="ticker-dot"></span>
-        <span class="ticker-item">cliamp</span><span class="ticker-dot"></span>
-        <span class="ticker-item">delta</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Deno</span><span class="ticker-dot"></span>
-        <span class="ticker-item">difftastic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">DuckDB</span><span class="ticker-dot"></span>
-        <span class="ticker-item">eza</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Fastfetch</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fish</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Forgejo</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Forgejo Runner</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fresh-editor</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fzf</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Garage</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Ghostty</span><span class="ticker-dot"></span>
-        <span class="ticker-item">GitUI</span><span class="ticker-dot"></span>
-        <span class="ticker-item">GPU Screen Recorder</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Halloy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Handy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Headscale</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Helix</span><span class="ticker-dot"></span>
-        <span class="ticker-item">herdr</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Herdr Desktop</span><span class="ticker-dot"></span>
-        <span class="ticker-item">jjui</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Jujutsu</span><span class="ticker-dot"></span>
-        <span class="ticker-item">just</span><span class="ticker-dot"></span>
-        <span class="ticker-item">k9s</span><span class="ticker-dot"></span>
-        <span class="ticker-item">kitty</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazydocker</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazygit</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazyjira</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lnav</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lowfi</span><span class="ticker-dot"></span>
-        <span class="ticker-item">mitmproxy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Neovim</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Nushell</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Oh My Posh</span><span class="ticker-dot"></span>
-        <span class="ticker-item">OpenIDEA</span><span class="ticker-dot"></span>
-        <span class="ticker-item">preload-ng</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rclone</span><span class="ticker-dot"></span>
-        <span class="ticker-item">restic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rgrc</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ripgrep</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Ruff</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rumdl</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Rust</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Serie</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Show Me The Key</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Spotifast</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Starship</span><span class="ticker-dot"></span>
-        <span class="ticker-item">superfile</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Television</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Termusic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">TigerBeetle</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tldr</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tmux</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tree-sitter-cli</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Uncloud</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Unregistry</span><span class="ticker-dot"></span>
-        <span class="ticker-item">uv</span><span class="ticker-dot"></span>
-        <span class="ticker-item">viu</span><span class="ticker-dot"></span>
-        <span class="ticker-item">workmux</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Yazi</span><span class="ticker-dot"></span>
-        <span class="ticker-item">yq</span><span class="ticker-dot"></span>
-        <span class="ticker-item">yt-dlp</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZapFast</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZapZap</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zed</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zellij</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zig</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZLS</span><span class="ticker-dot"></span>
-        <span class="ticker-item">zoxide</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Atuin</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Atuin AI</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ble.sh</span><span class="ticker-dot"></span>
-        <span class="ticker-item">bottom</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Bun</span><span class="ticker-dot"></span>
-        <span class="ticker-item">cliamp</span><span class="ticker-dot"></span>
-        <span class="ticker-item">delta</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Deno</span><span class="ticker-dot"></span>
-        <span class="ticker-item">difftastic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">DuckDB</span><span class="ticker-dot"></span>
-        <span class="ticker-item">eza</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Fastfetch</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fish</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Forgejo</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Forgejo Runner</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fresh-editor</span><span class="ticker-dot"></span>
-        <span class="ticker-item">fzf</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Garage</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Ghostty</span><span class="ticker-dot"></span>
-        <span class="ticker-item">GitUI</span><span class="ticker-dot"></span>
-        <span class="ticker-item">GPU Screen Recorder</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Halloy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Handy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Headscale</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Helix</span><span class="ticker-dot"></span>
-        <span class="ticker-item">herdr</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Herdr Desktop</span><span class="ticker-dot"></span>
-        <span class="ticker-item">jjui</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Jujutsu</span><span class="ticker-dot"></span>
-        <span class="ticker-item">just</span><span class="ticker-dot"></span>
-        <span class="ticker-item">k9s</span><span class="ticker-dot"></span>
-        <span class="ticker-item">kitty</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazydocker</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazygit</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lazyjira</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lnav</span><span class="ticker-dot"></span>
-        <span class="ticker-item">lowfi</span><span class="ticker-dot"></span>
-        <span class="ticker-item">mitmproxy</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Neovim</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Nushell</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Oh My Posh</span><span class="ticker-dot"></span>
-        <span class="ticker-item">OpenIDEA</span><span class="ticker-dot"></span>
-        <span class="ticker-item">preload-ng</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rclone</span><span class="ticker-dot"></span>
-        <span class="ticker-item">restic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rgrc</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ripgrep</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Ruff</span><span class="ticker-dot"></span>
-        <span class="ticker-item">rumdl</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Rust</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Serie</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Show Me The Key</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Spotifast</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Starship</span><span class="ticker-dot"></span>
-        <span class="ticker-item">superfile</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Television</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Termusic</span><span class="ticker-dot"></span>
-        <span class="ticker-item">TigerBeetle</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tldr</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tmux</span><span class="ticker-dot"></span>
-        <span class="ticker-item">tree-sitter-cli</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Uncloud</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Unregistry</span><span class="ticker-dot"></span>
-        <span class="ticker-item">uv</span><span class="ticker-dot"></span>
-        <span class="ticker-item">viu</span><span class="ticker-dot"></span>
-        <span class="ticker-item">workmux</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Yazi</span><span class="ticker-dot"></span>
-        <span class="ticker-item">yq</span><span class="ticker-dot"></span>
-        <span class="ticker-item">yt-dlp</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZapFast</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZapZap</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zed</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zellij</span><span class="ticker-dot"></span>
-        <span class="ticker-item">Zig</span><span class="ticker-dot"></span>
-        <span class="ticker-item">ZLS</span><span class="ticker-dot"></span>
-        <span class="ticker-item">zoxide</span><span class="ticker-dot"></span>
-      </div>
+    <div class="ticker-track"><a class="tchip" href="/pt-br/install-latest-atuin-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/atuin-logo.webp" alt="Logotipo do Atuin" width="27" height="24" loading="lazy" decoding="async">Atuin</a><a class="tchip" href="/pt-br/install-latest-btm-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/btm-logo.webp" alt="Logotipo do bottom" width="31" height="24" loading="lazy" decoding="async">bottom</a><a class="tchip" href="/pt-br/install-latest-bun-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/bun-logo.webp" alt="Logotipo do Bun" width="28" height="24" loading="lazy" decoding="async">Bun</a><a class="tchip" href="/pt-br/install-latest-cliamp-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/cliamp-logo.webp" alt="Logotipo do cliamp" width="24" height="24" loading="lazy" decoding="async">cliamp</a><a class="tchip" href="/pt-br/install-latest-deno-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/deno-logo.webp" alt="Logotipo do Deno" width="24" height="24" loading="lazy" decoding="async">Deno</a><a class="tchip" href="/pt-br/install-latest-difftastic-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/difftastic-logo.webp" alt="Logotipo do difftastic" width="103" height="24" loading="lazy" decoding="async">difftastic</a><a class="tchip" href="/pt-br/install-latest-duckdb-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/duckdb-logo.webp" alt="Logotipo do DuckDB" width="24" height="24" loading="lazy" decoding="async">DuckDB</a><a class="tchip" href="/pt-br/install-latest-eza-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/eza-logo.webp" alt="Logotipo do eza" width="24" height="24" loading="lazy" decoding="async">eza</a><a class="tchip" href="/pt-br/install-latest-fastfetch-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/fastfetch-logo.webp" alt="Logotipo do Fastfetch" width="24" height="24" loading="lazy" decoding="async">Fastfetch</a><a class="tchip" href="/pt-br/install-latest-fish-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/fish-logo.webp" alt="Logotipo do fish" width="29" height="24" loading="lazy" decoding="async">fish</a><a class="tchip" href="/pt-br/install-latest-forgejo-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/forgejo-logo.webp" alt="Logotipo do Forgejo" width="16" height="24" loading="lazy" decoding="async">Forgejo</a><a class="tchip" href="/pt-br/install-latest-forgejo-runner-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/forgejo-runner-logo.webp" alt="Logotipo do Forgejo Runner" width="16" height="24" loading="lazy" decoding="async">Forgejo Runner</a><a class="tchip" href="/pt-br/install-latest-fzf-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/fzf-logo.webp" alt="Logotipo do fzf" width="45" height="24" loading="lazy" decoding="async">fzf</a><a class="tchip" href="/pt-br/install-latest-garage-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/garage-logo.webp" alt="Logotipo do Garage" width="24" height="24" loading="lazy" decoding="async">Garage</a><a class="tchip" href="/pt-br/install-latest-ghostty-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/ghostty-logo.webp" alt="Logotipo do Ghostty" width="24" height="24" loading="lazy" decoding="async">Ghostty</a><a class="tchip" href="/pt-br/install-latest-gitui-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/gitui-logo.webp" alt="Logotipo do GitUI" width="24" height="24" loading="lazy" decoding="async">GitUI</a><a class="tchip" href="/pt-br/install-latest-gpu-screen-recorder-cli-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/gpu-screen-recorder-cli-logo.webp" alt="Logotipo do GPU Screen Recorder" width="24" height="24" loading="lazy" decoding="async">GPU Screen Recorder</a><a class="tchip" href="/pt-br/install-latest-headscale-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/headscale-logo.webp" alt="Logotipo do Headscale" width="74" height="24" loading="lazy" decoding="async">Headscale</a><a class="tchip" href="/pt-br/install-latest-helix-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/helix-logo.webp" alt="Logotipo do Helix" width="15" height="24" loading="lazy" decoding="async">Helix</a><a class="tchip" href="/pt-br/install-latest-herdr-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/herdr-logo.webp" alt="Logotipo do herdr" width="24" height="24" loading="lazy" decoding="async">herdr</a><a class="tchip" href="/pt-br/install-latest-jujutsu-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/jujutsu-logo.webp" alt="Logotipo do Jujutsu" width="24" height="24" loading="lazy" decoding="async">Jujutsu</a><a class="tchip" href="/pt-br/install-latest-just-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/just-logo.webp" alt="Logotipo do just" width="24" height="24" loading="lazy" decoding="async">just</a><a class="tchip" href="/pt-br/install-latest-k9s-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/k9s-logo.webp" alt="Logotipo do k9s" width="48" height="24" loading="lazy" decoding="async">k9s</a><a class="tchip" href="/pt-br/install-latest-lazydocker-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/lazydocker-logo.webp" alt="Logotipo do lazydocker" width="42" height="24" loading="lazy" decoding="async">lazydocker</a><a class="tchip" href="/pt-br/install-latest-lazygit-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/lazygit-logo.webp" alt="Logotipo do lazygit" width="24" height="24" loading="lazy" decoding="async">lazygit</a><a class="tchip" href="/pt-br/install-latest-lowfi-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/lowfi-logo.webp" alt="Logotipo do lowfi" width="28" height="24" loading="lazy" decoding="async">lowfi</a><a class="tchip" href="/pt-br/install-latest-neovim-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/neovim-logo.webp" alt="Logotipo do Neovim" width="20" height="24" loading="lazy" decoding="async">Neovim</a><a class="tchip" href="/pt-br/install-latest-nushell-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/nushell-logo.webp" alt="Logotipo do Nushell" width="24" height="24" loading="lazy" decoding="async">Nushell</a><a class="tchip" href="/pt-br/install-latest-oh-my-posh-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/oh-my-posh-logo.webp" alt="Logotipo do Oh My Posh" width="37" height="24" loading="lazy" decoding="async">Oh My Posh</a><a class="tchip" href="/pt-br/install-latest-rclone-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/rclone-logo.webp" alt="Logotipo do rclone" width="25" height="24" loading="lazy" decoding="async">rclone</a><a class="tchip" href="/pt-br/install-latest-restic-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/restic-logo.webp" alt="Logotipo do restic" width="24" height="24" loading="lazy" decoding="async">restic</a><a class="tchip" href="/pt-br/install-latest-ruff-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/ruff-logo.webp" alt="Logotipo do Ruff" width="24" height="24" loading="lazy" decoding="async">Ruff</a><a class="tchip" href="/pt-br/install-latest-rumdl-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/rumdl-logo.webp" alt="Logotipo do rumdl" width="38" height="24" loading="lazy" decoding="async">rumdl</a><a class="tchip" href="/pt-br/install-latest-rust-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/rust-logo.webp" alt="Logotipo do Rust" width="24" height="24" loading="lazy" decoding="async">Rust</a><a class="tchip" href="/pt-br/install-latest-spotifast-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/spotifast-logo.webp" alt="Logotipo do Spotifast" width="24" height="24" loading="lazy" decoding="async">Spotifast</a><a class="tchip" href="/pt-br/install-latest-starship-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/starship-logo.webp" alt="Logotipo do Starship" width="24" height="24" loading="lazy" decoding="async">Starship</a><a class="tchip" href="/pt-br/install-latest-superfile-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/superfile-logo.webp" alt="Logotipo do superfile" width="30" height="24" loading="lazy" decoding="async">superfile</a><a class="tchip" href="/pt-br/install-latest-television-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/television-logo.webp" alt="Logotipo do Television" width="29" height="24" loading="lazy" decoding="async">Television</a><a class="tchip" href="/pt-br/install-latest-termusic-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/termusic-logo.webp" alt="Logotipo do Termusic" width="24" height="24" loading="lazy" decoding="async">Termusic</a><a class="tchip" href="/pt-br/install-latest-tigerbeetle-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/tigerbeetle-logo.webp" alt="Logotipo do TigerBeetle" width="24" height="24" loading="lazy" decoding="async">TigerBeetle</a><a class="tchip" href="/pt-br/install-latest-tmux-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/tmux-logo.webp" alt="Logotipo do tmux" width="92" height="24" loading="lazy" decoding="async">tmux</a><a class="tchip" href="/pt-br/install-latest-tree-sitter-cli-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/tree-sitter-cli-logo.webp" alt="Logotipo do tree-sitter-cli" width="24" height="24" loading="lazy" decoding="async">tree-sitter-cli</a><a class="tchip" href="/pt-br/install-latest-uncloud-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/uncloud-logo.webp" alt="Logotipo do Uncloud" width="24" height="24" loading="lazy" decoding="async">Uncloud</a><a class="tchip" href="/pt-br/install-latest-unregistry-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/unregistry-logo.webp" alt="Logotipo do Unregistry" width="96" height="24" loading="lazy" decoding="async">Unregistry</a><a class="tchip" href="/pt-br/install-latest-uv-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/uv-logo.webp" alt="Logotipo do uv" width="24" height="24" loading="lazy" decoding="async">uv</a><a class="tchip" href="/pt-br/install-latest-workmux-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/workmux-logo.webp" alt="Logotipo do workmux" width="34" height="24" loading="lazy" decoding="async">workmux</a><a class="tchip" href="/pt-br/install-latest-yazi-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/yazi-logo.webp" alt="Logotipo do Yazi" width="24" height="24" loading="lazy" decoding="async">Yazi</a><a class="tchip" href="/pt-br/install-latest-yt-dlp-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/yt-dlp-logo.webp" alt="Logotipo do yt-dlp" width="24" height="24" loading="lazy" decoding="async">yt-dlp</a><a class="tchip" href="/pt-br/install-latest-zapzap-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zapzap-logo.webp" alt="Logotipo do ZapZap" width="24" height="24" loading="lazy" decoding="async">ZapZap</a><a class="tchip" href="/pt-br/install-latest-zed-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zed-logo.webp" alt="Logotipo do Zed" width="24" height="24" loading="lazy" decoding="async">Zed</a><a class="tchip" href="/pt-br/install-latest-zellij-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zellij-logo.webp" alt="Logotipo do Zellij" width="21" height="24" loading="lazy" decoding="async">Zellij</a><a class="tchip" href="/pt-br/install-latest-zig-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zig-logo.webp" alt="Logotipo do Zig" width="26" height="24" loading="lazy" decoding="async">Zig</a><a class="tchip" href="/pt-br/install-latest-zls-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zls-logo.webp" alt="Logotipo do ZLS" width="82" height="24" loading="lazy" decoding="async">ZLS</a><a class="tchip" href="/pt-br/install-latest-zoxide-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zoxide-logo.webp" alt="Logotipo do zoxide" width="22" height="24" loading="lazy" decoding="async">zoxide</a><a class="tchip" href="/pt-br/install-latest-atuin-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/atuin-logo.webp" alt="Logotipo do Atuin" width="27" height="24" loading="lazy" decoding="async">Atuin</a><a class="tchip" href="/pt-br/install-latest-btm-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/btm-logo.webp" alt="Logotipo do bottom" width="31" height="24" loading="lazy" decoding="async">bottom</a><a class="tchip" href="/pt-br/install-latest-bun-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/bun-logo.webp" alt="Logotipo do Bun" width="28" height="24" loading="lazy" decoding="async">Bun</a><a class="tchip" href="/pt-br/install-latest-cliamp-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/cliamp-logo.webp" alt="Logotipo do cliamp" width="24" height="24" loading="lazy" decoding="async">cliamp</a><a class="tchip" href="/pt-br/install-latest-deno-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/deno-logo.webp" alt="Logotipo do Deno" width="24" height="24" loading="lazy" decoding="async">Deno</a><a class="tchip" href="/pt-br/install-latest-difftastic-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/difftastic-logo.webp" alt="Logotipo do difftastic" width="103" height="24" loading="lazy" decoding="async">difftastic</a><a class="tchip" href="/pt-br/install-latest-duckdb-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/duckdb-logo.webp" alt="Logotipo do DuckDB" width="24" height="24" loading="lazy" decoding="async">DuckDB</a><a class="tchip" href="/pt-br/install-latest-eza-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/eza-logo.webp" alt="Logotipo do eza" width="24" height="24" loading="lazy" decoding="async">eza</a><a class="tchip" href="/pt-br/install-latest-fastfetch-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/fastfetch-logo.webp" alt="Logotipo do Fastfetch" width="24" height="24" loading="lazy" decoding="async">Fastfetch</a><a class="tchip" href="/pt-br/install-latest-fish-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/fish-logo.webp" alt="Logotipo do fish" width="29" height="24" loading="lazy" decoding="async">fish</a><a class="tchip" href="/pt-br/install-latest-forgejo-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/forgejo-logo.webp" alt="Logotipo do Forgejo" width="16" height="24" loading="lazy" decoding="async">Forgejo</a><a class="tchip" href="/pt-br/install-latest-forgejo-runner-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/forgejo-runner-logo.webp" alt="Logotipo do Forgejo Runner" width="16" height="24" loading="lazy" decoding="async">Forgejo Runner</a><a class="tchip" href="/pt-br/install-latest-fzf-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/fzf-logo.webp" alt="Logotipo do fzf" width="45" height="24" loading="lazy" decoding="async">fzf</a><a class="tchip" href="/pt-br/install-latest-garage-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/garage-logo.webp" alt="Logotipo do Garage" width="24" height="24" loading="lazy" decoding="async">Garage</a><a class="tchip" href="/pt-br/install-latest-ghostty-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/ghostty-logo.webp" alt="Logotipo do Ghostty" width="24" height="24" loading="lazy" decoding="async">Ghostty</a><a class="tchip" href="/pt-br/install-latest-gitui-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/gitui-logo.webp" alt="Logotipo do GitUI" width="24" height="24" loading="lazy" decoding="async">GitUI</a><a class="tchip" href="/pt-br/install-latest-gpu-screen-recorder-cli-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/gpu-screen-recorder-cli-logo.webp" alt="Logotipo do GPU Screen Recorder" width="24" height="24" loading="lazy" decoding="async">GPU Screen Recorder</a><a class="tchip" href="/pt-br/install-latest-headscale-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/headscale-logo.webp" alt="Logotipo do Headscale" width="74" height="24" loading="lazy" decoding="async">Headscale</a><a class="tchip" href="/pt-br/install-latest-helix-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/helix-logo.webp" alt="Logotipo do Helix" width="15" height="24" loading="lazy" decoding="async">Helix</a><a class="tchip" href="/pt-br/install-latest-herdr-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/herdr-logo.webp" alt="Logotipo do herdr" width="24" height="24" loading="lazy" decoding="async">herdr</a><a class="tchip" href="/pt-br/install-latest-jujutsu-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/jujutsu-logo.webp" alt="Logotipo do Jujutsu" width="24" height="24" loading="lazy" decoding="async">Jujutsu</a><a class="tchip" href="/pt-br/install-latest-just-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/just-logo.webp" alt="Logotipo do just" width="24" height="24" loading="lazy" decoding="async">just</a><a class="tchip" href="/pt-br/install-latest-k9s-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/k9s-logo.webp" alt="Logotipo do k9s" width="48" height="24" loading="lazy" decoding="async">k9s</a><a class="tchip" href="/pt-br/install-latest-lazydocker-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/lazydocker-logo.webp" alt="Logotipo do lazydocker" width="42" height="24" loading="lazy" decoding="async">lazydocker</a><a class="tchip" href="/pt-br/install-latest-lazygit-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/lazygit-logo.webp" alt="Logotipo do lazygit" width="24" height="24" loading="lazy" decoding="async">lazygit</a><a class="tchip" href="/pt-br/install-latest-lowfi-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/lowfi-logo.webp" alt="Logotipo do lowfi" width="28" height="24" loading="lazy" decoding="async">lowfi</a><a class="tchip" href="/pt-br/install-latest-neovim-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/neovim-logo.webp" alt="Logotipo do Neovim" width="20" height="24" loading="lazy" decoding="async">Neovim</a><a class="tchip" href="/pt-br/install-latest-nushell-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/nushell-logo.webp" alt="Logotipo do Nushell" width="24" height="24" loading="lazy" decoding="async">Nushell</a><a class="tchip" href="/pt-br/install-latest-oh-my-posh-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/oh-my-posh-logo.webp" alt="Logotipo do Oh My Posh" width="37" height="24" loading="lazy" decoding="async">Oh My Posh</a><a class="tchip" href="/pt-br/install-latest-rclone-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/rclone-logo.webp" alt="Logotipo do rclone" width="25" height="24" loading="lazy" decoding="async">rclone</a><a class="tchip" href="/pt-br/install-latest-restic-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/restic-logo.webp" alt="Logotipo do restic" width="24" height="24" loading="lazy" decoding="async">restic</a><a class="tchip" href="/pt-br/install-latest-ruff-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/ruff-logo.webp" alt="Logotipo do Ruff" width="24" height="24" loading="lazy" decoding="async">Ruff</a><a class="tchip" href="/pt-br/install-latest-rumdl-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/rumdl-logo.webp" alt="Logotipo do rumdl" width="38" height="24" loading="lazy" decoding="async">rumdl</a><a class="tchip" href="/pt-br/install-latest-rust-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/rust-logo.webp" alt="Logotipo do Rust" width="24" height="24" loading="lazy" decoding="async">Rust</a><a class="tchip" href="/pt-br/install-latest-spotifast-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/spotifast-logo.webp" alt="Logotipo do Spotifast" width="24" height="24" loading="lazy" decoding="async">Spotifast</a><a class="tchip" href="/pt-br/install-latest-starship-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/starship-logo.webp" alt="Logotipo do Starship" width="24" height="24" loading="lazy" decoding="async">Starship</a><a class="tchip" href="/pt-br/install-latest-superfile-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/superfile-logo.webp" alt="Logotipo do superfile" width="30" height="24" loading="lazy" decoding="async">superfile</a><a class="tchip" href="/pt-br/install-latest-television-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/television-logo.webp" alt="Logotipo do Television" width="29" height="24" loading="lazy" decoding="async">Television</a><a class="tchip" href="/pt-br/install-latest-termusic-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/termusic-logo.webp" alt="Logotipo do Termusic" width="24" height="24" loading="lazy" decoding="async">Termusic</a><a class="tchip" href="/pt-br/install-latest-tigerbeetle-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/tigerbeetle-logo.webp" alt="Logotipo do TigerBeetle" width="24" height="24" loading="lazy" decoding="async">TigerBeetle</a><a class="tchip" href="/pt-br/install-latest-tmux-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/tmux-logo.webp" alt="Logotipo do tmux" width="92" height="24" loading="lazy" decoding="async">tmux</a><a class="tchip" href="/pt-br/install-latest-tree-sitter-cli-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/tree-sitter-cli-logo.webp" alt="Logotipo do tree-sitter-cli" width="24" height="24" loading="lazy" decoding="async">tree-sitter-cli</a><a class="tchip" href="/pt-br/install-latest-uncloud-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/uncloud-logo.webp" alt="Logotipo do Uncloud" width="24" height="24" loading="lazy" decoding="async">Uncloud</a><a class="tchip" href="/pt-br/install-latest-unregistry-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/unregistry-logo.webp" alt="Logotipo do Unregistry" width="96" height="24" loading="lazy" decoding="async">Unregistry</a><a class="tchip" href="/pt-br/install-latest-uv-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/uv-logo.webp" alt="Logotipo do uv" width="24" height="24" loading="lazy" decoding="async">uv</a><a class="tchip" href="/pt-br/install-latest-workmux-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/workmux-logo.webp" alt="Logotipo do workmux" width="34" height="24" loading="lazy" decoding="async">workmux</a><a class="tchip" href="/pt-br/install-latest-yazi-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/yazi-logo.webp" alt="Logotipo do Yazi" width="24" height="24" loading="lazy" decoding="async">Yazi</a><a class="tchip" href="/pt-br/install-latest-yt-dlp-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/yt-dlp-logo.webp" alt="Logotipo do yt-dlp" width="24" height="24" loading="lazy" decoding="async">yt-dlp</a><a class="tchip" href="/pt-br/install-latest-zapzap-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zapzap-logo.webp" alt="Logotipo do ZapZap" width="24" height="24" loading="lazy" decoding="async">ZapZap</a><a class="tchip" href="/pt-br/install-latest-zed-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zed-logo.webp" alt="Logotipo do Zed" width="24" height="24" loading="lazy" decoding="async">Zed</a><a class="tchip" href="/pt-br/install-latest-zellij-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zellij-logo.webp" alt="Logotipo do Zellij" width="21" height="24" loading="lazy" decoding="async">Zellij</a><a class="tchip" href="/pt-br/install-latest-zig-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zig-logo.webp" alt="Logotipo do Zig" width="26" height="24" loading="lazy" decoding="async">Zig</a><a class="tchip" href="/pt-br/install-latest-zls-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zls-logo.webp" alt="Logotipo do ZLS" width="82" height="24" loading="lazy" decoding="async">ZLS</a><a class="tchip" href="/pt-br/install-latest-zoxide-in-debian.html" aria-hidden="true" tabindex="-1"><img class="tchip-logo" src="/assets/img/tools/zoxide-logo.webp" alt="Logotipo do zoxide" width="22" height="24" loading="lazy" decoding="async">zoxide</a></div>
     </div>
   </div>
+
+  <section class="section section-center" id="tools">
+    <h2 class="section-title reveal reveal-d1"><span class="section-tag">O catálogo</span>Uma única fonte para as ferramentas <strong>que sua distribuição não mantém atualizadas</strong></h2>
+    <p class="section-body reveal reveal-d2">Cada uma é um pacote Debian de verdade: dependências declaradas, autocompletar instalado e remoção limpa com <code class="inline-code">apt remove</code>.</p>
+    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-terminal" aria-controls="panel-terminal" aria-selected="true" tabindex="0"><span aria-hidden="true">👻</span> Terminais</button><button type="button" class="tab" role="tab" id="tab-editors" aria-controls="panel-editors" aria-selected="false" tabindex="-1"><span aria-hidden="true">✍️</span> Editores e IDEs</button><button type="button" class="tab" role="tab" id="tab-runtimes" aria-controls="panel-runtimes" aria-selected="false" tabindex="-1"><span aria-hidden="true">⚡</span> Runtimes e linguagens</button><button type="button" class="tab" role="tab" id="tab-git" aria-controls="panel-git" aria-selected="false" tabindex="-1"><span aria-hidden="true">🌿</span> Git</button><button type="button" class="tab" role="tab" id="tab-devops" aria-controls="panel-devops" aria-selected="false" tabindex="-1"><span aria-hidden="true">🚢</span> DevOps</button></div>
+    <div class="tab-panels"><div class="tab-panel active" id="panel-terminal" role="tabpanel" aria-labelledby="tab-terminal"><div class="tab-copy"><h3>Terminais e multiplexadores</h3><p>Terminais acelerados por GPU e os multiplexadores que vivem dentro deles, cada versão empacotada para o apt.</p><div class="tchips"><a class="tchip" href="/pt-br/install-latest-ghostty-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/ghostty-logo.webp" alt="Logotipo do Ghostty" width="22" height="22" loading="lazy" decoding="async">Ghostty</a><a class="tchip" href="/pt-br/install-latest-kitty-in-debian.html"><span class="tchip-dot" aria-hidden="true"></span>kitty</a><a class="tchip" href="/pt-br/install-latest-tmux-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/tmux-logo.webp" alt="Logotipo do tmux" width="84" height="22" loading="lazy" decoding="async">tmux</a><a class="tchip" href="/pt-br/install-latest-zellij-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zellij-logo.webp" alt="Logotipo do Zellij" width="19" height="22" loading="lazy" decoding="async">Zellij</a><a class="tchip" href="/pt-br/install-latest-herdr-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/herdr-logo.webp" alt="Logotipo do herdr" width="22" height="22" loading="lazy" decoding="async">herdr</a></div><a class="arrow-link" href="/terminal-for-debian-ubuntu.html">Ver a categoria →</a></div><div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><pre class="term-body"><span class="tp">$</span> sudo apt install ghostty kitty tmux zellij
+<span class="td">Reading package lists... Done</span>
+<span class="td">Setting up</span> ghostty (<span class="tg">1.4.0-2~trixie</span>) ...
+<span class="td">Setting up</span> kitty (<span class="tg">0.51.1-1~griffo</span>) ...
+<span class="td">Setting up</span> tmux (<span class="tg">3.8a-1~griffo</span>) ...
+<span class="td">Setting up</span> zellij (<span class="tg">0.46.1-1~griffo</span>) ...
+<span class="tp">$</span> <span class="tcur"></span></pre></div></div><div class="tab-panel" id="panel-editors" role="tabpanel" aria-labelledby="tab-editors"><div class="tab-copy"><h3>Editores e IDEs</h3><p>Um Neovim atual num Ubuntu LTS, o Zed na semana do lançamento, o Helix e suas ferramentas de linguagem.</p><div class="tchips"><a class="tchip" href="/pt-br/install-latest-neovim-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/neovim-logo.webp" alt="Logotipo do Neovim" width="18" height="22" loading="lazy" decoding="async">Neovim</a><a class="tchip" href="/pt-br/install-latest-zed-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zed-logo.webp" alt="Logotipo do Zed" width="22" height="22" loading="lazy" decoding="async">Zed</a><a class="tchip" href="/pt-br/install-latest-helix-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/helix-logo.webp" alt="Logotipo do Helix" width="14" height="22" loading="lazy" decoding="async">Helix</a><a class="tchip" href="/pt-br/install-latest-openidea-in-debian.html"><span class="tchip-dot" aria-hidden="true"></span>OpenIDEA</a><a class="tchip" href="/pt-br/install-latest-tree-sitter-cli-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/tree-sitter-cli-logo.webp" alt="Logotipo do tree-sitter-cli" width="22" height="22" loading="lazy" decoding="async">tree-sitter-cli</a></div><a class="arrow-link" href="/editors-for-debian-ubuntu.html">Ver a categoria →</a></div><div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><pre class="term-body"><span class="tp">$</span> sudo apt install neovim zed helix open-idea
+<span class="td">Reading package lists... Done</span>
+<span class="td">Setting up</span> neovim (<span class="tg">0.12.7-1~griffo</span>) ...
+<span class="td">Setting up</span> zed (<span class="tg">1.32.0-1~griffo</span>) ...
+<span class="td">Setting up</span> helix (<span class="tg">25.07.1-4~griffo</span>) ...
+<span class="td">Setting up</span> open-idea (<span class="tg">0.1.59-1~griffo</span>) ...
+<span class="tp">$</span> <span class="tcur"></span></pre></div></div><div class="tab-panel" id="panel-runtimes" role="tabpanel" aria-labelledby="tab-runtimes"><div class="tab-copy"><h3>Runtimes e ferramentas de linguagem</h3><p>uv e Ruff para Python, Bun e Deno para JavaScript, Zig e Rust stable: toolchains que mudam todo mês, mantidas atualizadas pelo apt.</p><div class="tchips"><a class="tchip" href="/pt-br/install-latest-uv-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/uv-logo.webp" alt="Logotipo do uv" width="22" height="22" loading="lazy" decoding="async">uv</a><a class="tchip" href="/pt-br/install-latest-ruff-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/ruff-logo.webp" alt="Logotipo do Ruff" width="22" height="22" loading="lazy" decoding="async">Ruff</a><a class="tchip" href="/pt-br/install-latest-bun-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/bun-logo.webp" alt="Logotipo do Bun" width="25" height="22" loading="lazy" decoding="async">Bun</a><a class="tchip" href="/pt-br/install-latest-deno-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/deno-logo.webp" alt="Logotipo do Deno" width="22" height="22" loading="lazy" decoding="async">Deno</a><a class="tchip" href="/pt-br/install-latest-zig-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/zig-logo.webp" alt="Logotipo do Zig" width="24" height="22" loading="lazy" decoding="async">Zig</a><a class="tchip" href="/pt-br/install-latest-rust-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/rust-logo.webp" alt="Logotipo do Rust" width="22" height="22" loading="lazy" decoding="async">Rust</a></div><a class="arrow-link" href="/runtimes-for-debian-ubuntu.html">Ver a categoria →</a></div><div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><pre class="term-body"><span class="tp">$</span> sudo apt install uv ruff bun deno
+<span class="td">Reading package lists... Done</span>
+<span class="td">Setting up</span> uv (<span class="tg">0.13.14-1~griffo</span>) ...
+<span class="td">Setting up</span> ruff (<span class="tg">0.17.7-1~griffo</span>) ...
+<span class="td">Setting up</span> bun (<span class="tg">1.4.5-1~griffo</span>) ...
+<span class="td">Setting up</span> deno (<span class="tg">2.9.9-1~griffo</span>) ...
+<span class="tp">$</span> <span class="tcur"></span></pre></div></div><div class="tab-panel" id="panel-git" role="tabpanel" aria-labelledby="tab-git"><div class="tab-copy"><h3>Git, só que melhor</h3><p>Interfaces de terminal, diffs mais inteligentes e controle de versão de nova geração: lazygit, delta, difftastic e Jujutsu.</p><div class="tchips"><a class="tchip" href="/pt-br/install-latest-lazygit-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/lazygit-logo.webp" alt="Logotipo do lazygit" width="22" height="22" loading="lazy" decoding="async">lazygit</a><a class="tchip" href="/pt-br/install-latest-git-delta-in-debian.html"><span class="tchip-dot" aria-hidden="true"></span>delta</a><a class="tchip" href="/pt-br/install-latest-difftastic-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/difftastic-logo.webp" alt="Logotipo do difftastic" width="94" height="22" loading="lazy" decoding="async">difftastic</a><a class="tchip" href="/pt-br/install-latest-gitui-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/gitui-logo.webp" alt="Logotipo do GitUI" width="22" height="22" loading="lazy" decoding="async">GitUI</a><a class="tchip" href="/pt-br/install-latest-jujutsu-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/jujutsu-logo.webp" alt="Logotipo do Jujutsu" width="22" height="22" loading="lazy" decoding="async">Jujutsu</a></div><a class="arrow-link" href="/git-for-debian-ubuntu.html">Ver a categoria →</a></div><div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><pre class="term-body"><span class="tp">$</span> sudo apt install lazygit git-delta difftastic gitui
+<span class="td">Reading package lists... Done</span>
+<span class="td">Setting up</span> lazygit (<span class="tg">0.67.0-1~griffo</span>) ...
+<span class="td">Setting up</span> git-delta (<span class="tg">0.23.0-1~griffo</span>) ...
+<span class="td">Setting up</span> difftastic (<span class="tg">0.72.0-1~griffo</span>) ...
+<span class="td">Setting up</span> gitui (<span class="tg">0.28.1-3~griffo</span>) ...
+<span class="tp">$</span> <span class="tcur"></span></pre></div></div><div class="tab-panel" id="panel-devops" role="tabpanel" aria-labelledby="tab-devops"><div class="tab-copy"><h3>DevOps e infraestrutura</h3><p>TUIs para Kubernetes e Docker, um proxy de depuração HTTPS e ferramentas de YAML, a mesma versão em cada servidor.</p><div class="tchips"><a class="tchip" href="/pt-br/install-latest-k9s-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/k9s-logo.webp" alt="Logotipo do k9s" width="44" height="22" loading="lazy" decoding="async">k9s</a><a class="tchip" href="/pt-br/install-latest-lazydocker-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/lazydocker-logo.webp" alt="Logotipo do lazydocker" width="39" height="22" loading="lazy" decoding="async">lazydocker</a><a class="tchip" href="/pt-br/install-latest-mitmproxy-in-debian.html"><span class="tchip-dot" aria-hidden="true"></span>mitmproxy</a><a class="tchip" href="/pt-br/install-latest-yq-in-debian.html"><span class="tchip-dot" aria-hidden="true"></span>yq</a><a class="tchip" href="/pt-br/install-latest-restic-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/restic-logo.webp" alt="Logotipo do restic" width="22" height="22" loading="lazy" decoding="async">restic</a><a class="tchip" href="/pt-br/install-latest-rclone-in-debian.html"><img class="tchip-logo" src="/assets/img/tools/rclone-logo.webp" alt="Logotipo do rclone" width="23" height="22" loading="lazy" decoding="async">rclone</a></div><a class="arrow-link" href="/devops-for-debian-ubuntu.html">Ver a categoria →</a></div><div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><pre class="term-body"><span class="tp">$</span> sudo apt install k9s lazydocker mitmproxy yq
+<span class="td">Reading package lists... Done</span>
+<span class="td">Setting up</span> k9s (<span class="tg">0.60.0-1~griffo</span>) ...
+<span class="td">Setting up</span> lazydocker (<span class="tg">0.25.2-4~griffo</span>) ...
+<span class="td">Setting up</span> mitmproxy (<span class="tg">12.3.1-1~griffo</span>) ...
+<span class="td">Setting up</span> yq (<span class="tg">4.54.3-1~griffo</span>) ...
+<span class="tp">$</span> <span class="tcur"></span></pre></div></div></div>
+  </section>
 
   <div class="silk-divider reveal"></div>
 
@@ -2384,6 +2293,11 @@ https://deb.griffo.io/apt/dists/noble/main/source/Sources</code></pre></div>    
     </div>
   </section>
 
+  <section class="section section-center" id="who">
+    <h2 class="section-title reveal reveal-d1"><span class="section-tag">Para quem</span>Feito para quem <strong>vive no terminal</strong></h2>
+    <div class="persona-grid"><a class="persona t-pink reveal reveal-d1" href="/editors-for-debian-ubuntu.html"><span class="persona-ico" aria-hidden="true">💻</span><h3>Seu notebook</h3><p>Neovim, Zed ou Ghostty atualizados num Debian estável ou Ubuntu LTS, sem abrir mão da base estável.</p><span class="persona-go">Editores e IDEs &rarr;</span></a><a class="persona t-mint reveal reveal-d2" href="/storage-for-debian-ubuntu.html"><span class="persona-ico" aria-hidden="true">🏠</span><h3>Seu homelab</h3><p>O mesmo conjunto de ferramentas em cada máquina, de servidores Debian a desktops Pop!_OS, atualizado junto com o sistema.</p><span class="persona-go">Armazenamento e backup &rarr;</span></a><a class="persona t-sky reveal reveal-d3" href="/devops-for-debian-ubuntu.html"><span class="persona-ico" aria-hidden="true">🚢</span><h3>Servidores e CI</h3><p>Fixe versões, gere imagens, rode Ansible. Uma fonte do apt em vez de uma dúzia de scripts de instalação.</p><span class="persona-go">DevOps &rarr;</span></a><a class="persona t-peach reveal reveal-d1" href="/runtimes-for-debian-ubuntu.html"><span class="persona-ico" aria-hidden="true">⚡</span><h3>Toolchains de linguagens</h3><p>uv, Bun, Deno, Zig e Rust stable, na versão atual em cada máquina.</p><span class="persona-go">Runtimes e linguagens &rarr;</span></a></div>
+  </section>
+
   <div class="silk-divider reveal"></div>
 
   <div class="silk-divider reveal"></div>
@@ -2601,7 +2515,21 @@ https://deb.griffo.io/apt/dists/noble/main/source/Sources</code></pre></div>    
     </div>
   </div>
 
-  <div class="pricing-grid">
+  <div class="pricing-grid pricing-grid-three">
+    <!-- v2: the free mirror as the first card. No data-amount (there is no
+         price to localise) and no Stripe link, so site.js's checkout
+         tracking never sees it. -->
+    <div class="pricing-card pricing-card-free reveal reveal-d1">
+      <div class="pricing-tier">Mirror gratuito</div>
+      <div class="pricing-price">
+        <span class="price-value">€0</span>
+        <span class="price-period">para sempre</span>
+      </div>
+      <p class="pricing-note">Além disso, cada .deb grátis no GitHub.</p>
+      <p class="pricing-desc">Sem conta e sem cartão: uma faixa mais lenta para uma seleção de ferramentas.</p>
+      <ul class="pricing-features"><li>No máximo dois meses atrás do upstream</li><li>Correções de segurança na hora</li><li>Disponível pelo extrepo do Debian</li><li>A mesma chave de assinatura do mirror principal</li></ul>
+      <a href="/free.html" class="btn-secondary">Usar o mirror gratuito</a>
+    </div>
     <div class="pricing-card reveal reveal-d2">
       <div class="pricing-tier">Anual</div>
       <div class="pricing-price">
@@ -2631,6 +2559,10 @@ https://deb.griffo.io/apt/dists/noble/main/source/Sources</code></pre></div>    
   <p class="pricing-access reveal">Quer saber o que acontece depois do pagamento? <a href="/pt-br/how-subscriptions-work.html">Como a assinatura funciona</a> explica antes da compra: credenciais por e-mail, como o <code class="inline-code">apt</code> se autentica, máquinas ilimitadas e exatamente como funcionam renovação, cancelamento e reembolso.</p>
   <p class="pricing-terms reveal"><span class="pricing-star" aria-hidden="true">*</span> Ao assinar, você aceita os <a href="/terms.html">Termos e Condições</a> vinculados no rodapé desta página.</p>
   <p class="pricing-foot reveal">Todos os preços incluem impostos quando aplicável. Os preços são exibidos na sua moeda local quando houver suporte; caso contrário, em dólares americanos.</p>
+  <div class="compare reveal">
+      <h3 class="compare-title">Quatro jeitos de ter uma ferramenta atual</h3>
+      <div class="compare-scroll"><table class="compare-table"><thead><tr><th scope="col"><span class="visually-hidden">Comparativo</span></th><th scope="col" class="us">deb.griffo.io</th><th scope="col">Arquivo da distro</th><th scope="col">Instaladores curl | sh</th><th scope="col">Snap / Flatpak</th></tr></thead><tbody><tr><th scope="row">Versão atual do upstream</th><td class="us">Em horas</td><td>Congelada por versão</td><td>Sim</td><td>Geralmente</td></tr><tr><th scope="row">Atualizado pelo <code class="inline-code">apt upgrade</code></th><td class="us">Sim</td><td>Sim</td><td>Não, uma por uma</td><td>Atualizador próprio</td></tr><tr><th scope="row">Pacotes assinados</th><td class="us">GPG, uma chave</td><td>Sim</td><td>Raramente</td><td>Sim</td></tr><tr><th scope="row">Funciona do jeito que está em Ansible e Dockerfiles</th><td class="us">Sim</td><td>Sim</td><td>Exige scripts</td><td>Exige snapd ou um runtime</td></tr><tr><th scope="row">Remoção limpa</th><td class="us"><code class="inline-code">apt remove</code></td><td><code class="inline-code">apt remove</code></td><td>Na mão</td><td>Sim</td></tr></tbody></table></div>
+    </div>
 </section>
 
 
@@ -2689,22 +2621,44 @@ https://deb.griffo.io/apt/dists/noble/main/source/Sources</code></pre></div>    
 
 </main>
 <footer class="site-footer">
-  <!-- The links used to be pipe-separated inside the copyright sentence, which
-       on a phone wrapped into a ladder of stray "|" characters at the start of
-       every line. They are their own row now, separated by space, which is a
-       separator a line break cannot strand. -->
-  <p class="footer-links">
-    <a href="https://github.com/dariogriffo">GitHub</a>
-    <a href="/free.html">Repositório gratuito</a>
-    <a href="/how-packages-are-built.html">Como os pacotes são construídos</a>
-    <a href="/supported-architectures.html">Arquiteturas</a>
-    <a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a>
-    <a href="/terms.html">Termos e Condições</a>
-    <a href="/pt-br/privacy.html">Privacidade</a>
-  </p>
-  <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
-  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
-  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/pt-br/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Ferramentas de desenvolvimento atualizadas para Debian e Ubuntu, empacotadas, assinadas e entregues pelo apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Ferramentas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminais</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Ferramentas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes e linguagens</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Armazenamento e backup</a></li><li><a href="/media-for-debian-ubuntu.html">Mídia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Saiba mais</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Como os pacotes são construídos</a></li>
+        <li><a href="/supported-architectures.html">Arquiteturas</a></li>
+        <li><a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projeto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositório gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Termos e Condições</a></li>
+        <li><a href="/pt-br/privacy.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Alternar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
 </footer>
 
 <script type="application/ld+json">{

@@ -30,6 +30,13 @@
     var v = localStorage.getItem('deb-griffo-install-variant');
     if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
   } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
 })();
 </script>
 <title>deb-free.griffo.io, free apt packages for Debian & Ubuntu</title>
@@ -72,8 +79,8 @@
 <div class="atmosphere"></div>
 <nav class="top-nav" id="topNav">
   <a href="/" class="nav-brand">
-    <img src="/assets/img/logo.webp" alt="deb-free.griffo.io logo" width="26" height="26">
-    deb-free.griffo.io
+    <img src="/assets/img/logo.webp" alt="deb-free.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb-free<span>.griffo.io</span></span>
   </a>
   <ul class="nav-links">
     <li><a href="/#packages">Packages</a></li>
@@ -2192,22 +2199,44 @@ https://deb-free.griffo.io/apt/dists/noble/main/source/Sources</code></pre></div
 </main>
 
 <footer class="site-footer">
-  <!-- The links used to be pipe-separated inside the copyright sentence, which
-       on a phone wrapped into a ladder of stray "|" characters at the start of
-       every line. They are their own row now, separated by space, which is a
-       separator a line break cannot strand. -->
-  <p class="footer-links">
-    <a href="https://github.com/dariogriffo">GitHub</a>
-    <a href="https://deb.griffo.io/free.html">Free repository</a>
-    <a href="https://deb.griffo.io/how-packages-are-built.html">How packages are built</a>
-    <a href="https://deb.griffo.io/supported-architectures.html">Architectures</a>
-    <a href="https://deb.griffo.io/how-subscriptions-work.html">How access works</a>
-    <a href="https://deb.griffo.io/terms.html">Terms &amp; Conditions</a>
-    <a href="https://deb.griffo.io/privacy.html">Privacy</a>
-  </p>
-  <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
-  <p>deb-free.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
-  <p>deb-free.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb-free.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb-free<span>.griffo.io</span></span></a>
+      <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="https://deb.griffo.io/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="https://deb.griffo.io/editors-for-debian-ubuntu.html">Editors & IDEs</a></li><li><a href="https://deb.griffo.io/shell-tools-for-debian-ubuntu.html">Shell tools</a></li><li><a href="https://deb.griffo.io/runtimes-for-debian-ubuntu.html">Runtimes & languages</a></li><li><a href="https://deb.griffo.io/git-for-debian-ubuntu.html">Git</a></li><li><a href="https://deb.griffo.io/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="https://deb.griffo.io/storage-for-debian-ubuntu.html">Storage & backup</a></li><li><a href="https://deb.griffo.io/media-for-debian-ubuntu.html">Media</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Learn</p>
+      <ul>
+        <li><a href="https://deb.griffo.io/how-packages-are-built.html">How packages are built</a></li>
+        <li><a href="https://deb.griffo.io/supported-architectures.html">Architectures</a></li>
+        <li><a href="https://deb.griffo.io/how-subscriptions-work.html">How access works</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Project</p>
+      <ul class="footer-links">
+        <li><a href="https://deb.griffo.io/free.html">Free repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="https://deb.griffo.io/terms.html">Terms &amp; Conditions</a></li>
+        <li><a href="https://deb.griffo.io/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Toggle theme</button>
+  </div>
+  <p class="foot-disclaimer">deb-free.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb-free.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
 </footer>
 
 <script type="application/ld+json">

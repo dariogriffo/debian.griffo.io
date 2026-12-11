@@ -30,6 +30,13 @@
     var v = localStorage.getItem('deb-griffo-install-variant');
     if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
   } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
 })();
 </script>
 <title>プライバシーポリシー：アクセス解析、Cookie、あなたのデータ | deb.griffo.io</title>
@@ -82,16 +89,16 @@
 <div class="atmosphere"></div>
 <nav class="top-nav" id="topNav">
   <a href="/ja/" class="nav-brand">
-    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="26" height="26">
-    deb.griffo.io
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
   </a>
   <ul class="nav-links">
-    <li><a href="/ja/#packages">パッケージ</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">ツール<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">作業</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>ターミナル</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>エディタと IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>シェルツール</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">開発</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>ランタイムと言語</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">その他</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>ストレージとバックアップ</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>メディア</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ja/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全 77 ツール</b><small>カタログ全体</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>まずは無料で</b><small>無料ミラーはアカウント不要。アップストリームから最大2か月遅れで、セキュリティ修正は即時に配信されます。</small><span class="mega-card-go">無料ミラーを使う →</span></a></div></li>
     <li><a href="/ja/#install">インストール</a></li>
     <li><a href="/ja/#versions">バージョン</a></li>
-    <li><a href="/ja/#source">ソース</a></li>
     <li><a href="/ja/#reviews">レビュー</a></li>
     <li><a href="/ja/#pricing">料金</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">リソース<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ja/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>仕組み</b><small>署名、ソース、ビルドの流れ</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>パッケージのビルド方法</b><small>公開ビルドスクリプト、CI ログ、ソースパッケージ</small></span></a><a class="mega-item" href="/ja/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>アクセスの仕組み</b><small>認証情報、更新、解約、返金</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>アーキテクチャ</b><small>どのツールがどの CPU 向けか</small></span></a><a class="mega-item" href="/ja/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt が 401 を返しますか？</b><small>意味と3つの解決策</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>パッケージリポジトリと議論</small></span></a></div></li>
     <li><a href="/ja/#faq">FAQ</a></li>
   </ul>
   <div class="nav-actions">
@@ -128,6 +135,7 @@
       <a href="/ja/#reviews" class="mobile-menu-link" data-index="05">レビュー</a>
       <a href="/ja/#pricing" class="mobile-menu-link" data-index="06">料金</a>
       <a href="/ja/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">ツール</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 ターミナル</a><a href="/editors-for-debian-ubuntu.html">✍️ エディタと IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 シェルツール</a><a href="/runtimes-for-debian-ubuntu.html">⚡ ランタイムと言語</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ ストレージとバックアップ</a><a href="/media-for-debian-ubuntu.html">🎧 メディア</a></div><p class="mobile-menu-h">リソース</p><div class="mobile-menu-grid"><a href="/ja/#packages">📦 全 77 ツール</a><a href="/ja/#source">🔍 仕組み</a><a href="/how-packages-are-built.html">🛠️ パッケージのビルド方法</a><a href="/ja/how-subscriptions-work.html">🔑 アクセスの仕組み</a></div></div>
     </div>
     <!-- .nav-cta is hidden below 900px because it will not fit beside the
          brand; without this the phone had no route to pricing at all. -->
@@ -301,22 +309,44 @@
     </div>
 </div>
 <footer class="site-footer">
-  <!-- The links used to be pipe-separated inside the copyright sentence, which
-       on a phone wrapped into a ladder of stray "|" characters at the start of
-       every line. They are their own row now, separated by space, which is a
-       separator a line break cannot strand. -->
-  <p class="footer-links">
-    <a href="https://github.com/dariogriffo">GitHub</a>
-    <a href="/free.html">無料リポジトリ</a>
-    <a href="/how-packages-are-built.html">パッケージのビルド方法</a>
-    <a href="/supported-architectures.html">アーキテクチャ</a>
-    <a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a>
-    <a href="/terms.html">利用規約</a>
-    <a href="/ja/privacy.html">プライバシーポリシー</a>
-  </p>
-  <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
-  <p>deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
-  <p>deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ja/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Debian と Ubuntu 向けの最新開発ツール。パッケージ化・署名され、apt で届きます。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">ツール</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">ターミナル</a></li><li><a href="/editors-for-debian-ubuntu.html">エディタと IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">シェルツール</a></li><li><a href="/runtimes-for-debian-ubuntu.html">ランタイムと言語</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">ストレージとバックアップ</a></li><li><a href="/media-for-debian-ubuntu.html">メディア</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">詳しく</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">パッケージのビルド方法</a></li>
+        <li><a href="/supported-architectures.html">アーキテクチャ</a></li>
+        <li><a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">プロジェクト</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">無料リポジトリ</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">利用規約</a></li>
+        <li><a href="/ja/privacy.html">プライバシーポリシー</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>テーマ切替</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
 </footer>
 
 
