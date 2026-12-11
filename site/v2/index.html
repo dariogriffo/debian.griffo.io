@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deb.griffo.io v2 preview: fresh dev tools via apt</title>
+<meta name="description" content="Preview of the new deb.griffo.io homepage: 77 modern developer tools for Debian and Ubuntu, rebuilt within hours of each upstream release and signed.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/img/favicon.ico">
+<link rel="preload" href="/assets/fonts/Montserrat-Bold.latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Montserrat";src:url(/assets/fonts/Montserrat-Regular.latin.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/assets/fonts/Montserrat-Medium.latin.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/assets/fonts/Montserrat-SemiBold.latin.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/assets/fonts/Montserrat-Bold.latin.woff2) format("woff2");font-weight:700 800;font-display:swap}
+
+:root{
+  --bg:#FBF9F7; --surface:#FFFFFF; --ink:#16131B; --ink-2:#4A4552; --ink-3:#7A7482;
+  --line:#ECE7E2; --line-2:#E0D9D2;
+  --brand:#D70A53; --brand-ink:#B00845; --brand-soft:#FFE8F0; --orange:#E95420; --orange-soft:#FFEFE6;
+  --mint:#E9F7EE; --mint-ink:#1F7A45; --lav:#F1EEFF; --lav-ink:#5B45C9; --sky:#E8F3FF; --sky-ink:#1E5FA8; --sun:#FFF6DC;
+  --term:#14121A; --term-2:#1E1B26; --term-ink:#E8E4F0; --term-dim:#8E879C; --term-green:#7EE2A0; --term-pink:#FF7BA8; --term-amber:#FFC24B;
+  --star:#F5A524;
+  --shadow:0 1px 2px rgba(22,19,27,.04),0 8px 24px rgba(22,19,27,.06);
+  --shadow-lg:0 2px 6px rgba(22,19,27,.05),0 24px 60px rgba(22,19,27,.10);
+  --r:20px; --r-sm:12px; --pill:999px;
+  --mono:"DejaVu Sans Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F0E13; --surface:#18161E; --ink:#F2EFF6; --ink-2:#C4BECD; --ink-3:#8E879C;
+  --line:#26232E; --line-2:#332F3C;
+  --brand:#FF3D7F; --brand-ink:#FF7BA8; --brand-soft:#2A1520; --orange:#FF7A45; --orange-soft:#2A1A12;
+  --mint:#12241A; --mint-ink:#7EE2A0; --lav:#1C1830; --lav-ink:#B2A4FF; --sky:#122030; --sky-ink:#8CC2FF; --sun:#29230F;
+  --term:#0B0A0F; --term-2:#15131B;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 6px rgba(0,0,0,.3),0 24px 60px rgba(0,0,0,.5);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F0E13; --surface:#18161E; --ink:#F2EFF6; --ink-2:#C4BECD; --ink-3:#8E879C;
+  --line:#26232E; --line-2:#332F3C;
+  --brand:#FF3D7F; --brand-ink:#FF7BA8; --brand-soft:#2A1520; --orange:#FF7A45; --orange-soft:#2A1A12;
+  --mint:#12241A; --mint-ink:#7EE2A0; --lav:#1C1830; --lav-ink:#B2A4FF; --sky:#122030; --sky-ink:#8CC2FF; --sun:#29230F;
+  --term:#0B0A0F; --term-2:#15131B;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 6px rgba(0,0,0,.3),0 24px 60px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Montserrat",system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+code,kbd{font-family:var(--mono);font-size:.9em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(30px,4vw,46px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+.eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:14px}
+.lead{font-size:18px;color:var(--ink-2);max-width:640px}
+section{padding:96px 0}
+@media (max-width:640px){section{padding:64px 0}}
+.center{text-align:center}.center .lead{margin-left:auto;margin-right:auto}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:13px 22px;border-radius:var(--pill);text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(215,10,83,.28)}
+.btn-primary:hover{background:var(--brand-ink);box-shadow:0 10px 26px rgba(215,10,83,.34)}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line-2)}
+.btn-ghost:hover{border-color:var(--ink-3)}
+.btn-sm{padding:9px 16px;font-size:14px}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+
+/* preview ribbon */
+.preview{background:var(--ink);color:var(--bg);font-size:13px;text-align:center;padding:8px 16px}
+.preview a{color:var(--bg);font-weight:700}
+
+/* announcement */
+.announce{background:linear-gradient(90deg,var(--brand-soft),var(--orange-soft));font-size:14px;text-align:center;padding:10px 16px;color:var(--ink)}
+.announce b{color:var(--brand)}
+.announce a{font-weight:700;text-underline-offset:3px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.nav.scrolled{border-bottom-color:var(--line)}
+.nav-in{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none;letter-spacing:-.02em}
+.logo img{width:32px;height:32px;border-radius:8px}
+.logo .wm span{color:var(--brand)}
+.menu{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.menu>li{position:relative}
+.menu>li>a,.menu>li>button{display:flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:15px;color:var(--ink-2);background:none;border:0;padding:10px 14px;border-radius:var(--pill);cursor:pointer;text-decoration:none}
+.menu>li>a:hover,.menu>li>button:hover,.menu>li.open>button{color:var(--ink);background:var(--surface)}
+.chev{width:10px;height:10px;transition:transform .2s}
+.menu>li.open .chev{transform:rotate(180deg)}
+.nav-cta{margin-left:auto;display:flex;align-items:center;gap:10px}
+.nav-cta .login{font-weight:600;font-size:15px;color:var(--ink-2);text-decoration:none;padding:8px 10px}
+.mega{position:absolute;top:calc(100% + 10px);left:-20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:22px;display:none;width:min(820px,90vw)}
+.menu>li.open .mega{display:grid;animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mega-tools{grid-template-columns:repeat(3,1fr) 230px;gap:8px 18px}
+.mega h4{margin:4px 10px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.mega a.mi{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:var(--r-sm);text-decoration:none}
+.mega a.mi:hover{background:var(--bg)}
+.mi .ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.mi b{display:block;font-size:14.5px}
+.mi small{display:block;color:var(--ink-3);font-size:13px;line-height:1.4}
+.mega-card{grid-row:span 3;background:linear-gradient(160deg,var(--brand-soft),var(--orange-soft));border-radius:var(--r-sm);padding:18px;display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.mega-card b{font-size:16px}
+.mega-card small{color:var(--ink-2);font-size:13.5px;line-height:1.5}
+.mega-card .go{margin-top:auto;font-weight:700;color:var(--brand);font-size:14px}
+.mega-res{grid-template-columns:1fr 1fr;width:min(560px,90vw)}
+.burger{display:none;margin-left:auto;background:none;border:1px solid var(--line-2);border-radius:10px;width:42px;height:42px;cursor:pointer;color:var(--ink)}
+.mobile{display:none}
+@media (max-width:980px){
+  .menu,.nav-cta{display:none}
+  .burger{display:grid;place-items:center}
+  .mobile.open{display:block;border-top:1px solid var(--line);padding:12px 0 20px}
+  .mobile a{display:block;padding:12px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+  .mobile .btn{display:flex;justify-content:center;margin-top:14px;border-bottom:0}
+}
+
+/* hero */
+.hero{padding:72px 0 40px;position:relative}
+.hero::before{content:"";position:absolute;inset:-80px 0 auto 0;height:620px;background:radial-gradient(600px 300px at 15% 20%,var(--brand-soft),transparent 70%),radial-gradient(520px 300px at 85% 10%,var(--orange-soft),transparent 70%);z-index:-1;pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.02fr 1fr;gap:56px;align-items:center}
+@media (max-width:980px){.hero-grid{grid-template-columns:1fr;gap:40px}}
+.badge-row{display:inline-flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--pill);padding:6px 14px 6px 6px;font-size:13.5px;font-weight:600;color:var(--ink-2);box-shadow:var(--shadow);margin-bottom:22px;text-decoration:none}
+.badge-row .stack{display:flex}
+.badge-row .stack img{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);margin-left:-8px}
+.badge-row .stack img:first-child{margin-left:0}
+.stars{color:var(--star);letter-spacing:1px}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:800;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{margin:22px 0 30px;font-size:19px}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero-note{margin-top:18px;font-size:14px;color:var(--ink-3)}
+.hero-note a{color:var(--ink-2)}
+.distros{display:flex;gap:18px;align-items:center;margin-top:28px;font-size:13.5px;color:var(--ink-3);flex-wrap:wrap}
+.distros img{width:22px;height:22px}
+.distros span{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink-2)}
+
+/* terminal */
+.term{background:var(--term);color:var(--term-ink);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden;font-family:var(--mono);font-size:13.5px;line-height:1.65;border:1px solid rgba(255,255,255,.06)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--term-2)}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:#3A3645}
+.term-bar i:nth-child(1){background:#FF5F57}.term-bar i:nth-child(2){background:#FEBC2E}.term-bar i:nth-child(3){background:#28C840}
+.term-bar span{margin-left:10px;font-size:12px;color:var(--term-dim);font-family:"Montserrat",sans-serif;font-weight:600}
+.term-body{padding:18px 20px 22px;min-height:330px;white-space:pre-wrap;word-break:break-word}
+.term .p{color:var(--term-pink)}.term .d{color:var(--term-dim)}.term .g{color:var(--term-green)}.term .a{color:var(--term-amber)}
+.cursor{display:inline-block;width:8px;height:16px;background:var(--term-ink);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero-visual{position:relative}
+.float{position:absolute;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);padding:12px 14px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center}
+.float small{display:block;color:var(--ink-3);font-weight:500}
+.float .dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px}
+.f1{left:-28px;bottom:-26px}.f2{right:-18px;top:-22px}
+@media (max-width:640px){.f1{left:8px;bottom:-30px}.f2{display:none}.term{font-size:11.5px}.term-body{padding:14px 14px 18px;min-height:0}.badge-row{font-size:12.5px}}
+
+/* proof strip */
+.proof{padding:56px 0 24px}
+.proof p{text-align:center;color:var(--ink-3);font-weight:600;font-size:15px;margin:0 0 26px}
+.proof p b{color:var(--ink)}
+.marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.marquee-track{display:flex;gap:14px;width:max-content;animation:scroll 60s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 16px 10px 10px;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.chip img{width:28px;height:28px;object-fit:contain;border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+@media (max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;text-align:left}
+.stat b{display:block;font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.stat span{color:var(--ink-3);font-weight:600;font-size:14px}
+
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:36px 0 34px}
+.tab{font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:var(--pill);border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink-2);cursor:pointer;display:flex;gap:8px;align-items:center}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{display:none;grid-template-columns:1fr 1.15fr;gap:40px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:40px;box-shadow:var(--shadow)}
+.panel.active{display:grid;animation:pop .25s ease}
+@media (max-width:900px){.panel{grid-template-columns:1fr;padding:24px}}
+.panel h3{font-size:28px;font-weight:800;margin-bottom:12px}
+.panel p{color:var(--ink-2);margin:0 0 22px}
+.tool-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.tool-list a{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-weight:700;font-size:14px}
+.tool-list a:hover{border-color:var(--brand)}
+.tool-list img{width:22px;height:22px;object-fit:contain}
+.tool-list .em{width:22px;text-align:center}
+.arrow-link{font-weight:700;color:var(--brand);text-decoration:none}
+.arrow-link:hover{text-decoration:underline;text-underline-offset:4px}
+.panel .term-body{min-height:260px}
+
+/* features */
+.features{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:56px}
+@media (max-width:900px){.feat-grid{grid-template-columns:1fr}.feat-visual{display:none}}
+.feat-item{padding:28px 0 28px 24px;border-left:3px solid var(--line);transition:border-color .3s,opacity .3s;opacity:.55}
+.feat-item.on{border-left-color:var(--brand);opacity:1}
+@media (max-width:900px){.feat-item{opacity:1}}
+.feat-item .num{font-size:14px;font-weight:800;color:var(--brand);letter-spacing:.06em}
+.feat-item h3{font-size:24px;margin:6px 0 10px}
+.feat-item p{color:var(--ink-2);margin:0}
+.feat-item code{background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+.feat-visual{position:sticky;top:110px;align-self:start}
+.fv{display:none;border-radius:28px;padding:28px;min-height:380px;animation:pop .3s ease}
+.fv.on{display:block}
+.fv .term-body{min-height:250px}
+.bg-pink{background:var(--brand-soft)}.bg-peach{background:var(--orange-soft)}.bg-mint{background:var(--mint)}.bg-lav{background:var(--lav)}.bg-sky{background:var(--sky)}.bg-sun{background:var(--sun)}
+.fv-card{background:var(--surface);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-top:14px}
+.fv-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.fv-row:last-child{border-bottom:0}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:var(--pill)}
+.pill.ok{background:var(--mint);color:var(--mint-ink)}.pill.old{background:var(--orange-soft);color:var(--orange)}.pill.none{background:var(--bg);color:var(--ink-3)}
+.arch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.arch-grid span{background:var(--surface);border-radius:12px;padding:14px 6px;text-align:center;font-family:var(--mono);font-size:13px;font-weight:700;box-shadow:var(--shadow)}
+
+/* personas */
+.persona-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:48px}
+@media (max-width:980px){.persona-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.persona-grid{grid-template-columns:1fr}}
+.persona{border-radius:var(--r);padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;text-decoration:none;transition:transform .2s}
+.persona:hover{transform:translateY(-4px)}
+.persona .big{font-size:40px}
+.persona h3{font-size:21px}
+.persona p{margin:0;color:var(--ink-2);font-size:15px}
+.persona .go{margin-top:auto;font-weight:700;font-size:14px}
+
+/* reviews */
+.rating-head{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.score{font-size:44px;font-weight:800;letter-spacing:-.03em}
+.rating-head .stars{font-size:22px}
+.rating-head small{color:var(--ink-3);font-weight:600;font-size:14px}
+.rev-grid{columns:3 320px;column-gap:18px;margin-top:48px}
+.rev{break-inside:avoid;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin-bottom:18px;box-shadow:var(--shadow)}
+.rev .stars{font-size:15px}
+.rev h3{font-size:17px;margin:10px 0 8px}
+.rev p{margin:0 0 18px;color:var(--ink-2);font-size:15px;overflow-wrap:anywhere}
+.who{display:flex;align-items:center;gap:12px;font-size:14px}
+.who img,.who .anon{width:40px;height:40px;border-radius:50%;flex:none}
+.who .anon{display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);font-size:18px}
+.who b{display:block}
+.who small{color:var(--ink-3);font-size:12.5px;line-height:1.4;display:block}
+.who a{text-decoration:none}
+.verified{color:var(--mint-ink);font-weight:700}
+
+/* pricing */
+.pricing{background:linear-gradient(180deg,var(--bg),var(--brand-soft) 140%)}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:52px;align-items:stretch}
+@media (max-width:900px){.price-grid{grid-template-columns:1fr}}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:32px;display:flex;flex-direction:column;position:relative}
+.plan.hot{border:2px solid var(--brand);box-shadow:0 20px 50px rgba(215,10,83,.14)}
+.plan .tag{position:absolute;top:-13px;left:32px;background:var(--brand);color:#fff;font-size:12px;font-weight:800;padding:5px 12px;border-radius:var(--pill);letter-spacing:.04em}
+.plan h3{font-size:20px}
+.plan .desc{color:var(--ink-3);font-size:14.5px;margin:6px 0 18px;min-height:44px}
+.amount{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.amount b{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.amount span{color:var(--ink-3);font-weight:600}
+.plan .note{font-size:13.5px;color:var(--ink-3);margin-bottom:22px}
+.plan ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:10px;font-size:15px}
+.plan li{display:flex;gap:10px}
+.plan li::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;background:var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='%231F7A45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;margin-top:2px}
+.plan .btn{margin-top:auto;justify-content:center}
+.price-foot{text-align:center;color:var(--ink-3);font-size:14px;margin-top:28px}
+.price-foot a{color:var(--ink-2)}
+
+/* compare */
+.compare{margin-top:72px;background:var(--surface);border:1px solid var(--line);border-radius:28px;overflow:hidden}
+.compare-scroll{overflow-x:auto}
+.compare table{width:100%;border-collapse:collapse;min-width:640px;font-size:15px}
+.compare th,.compare td{padding:16px 20px;text-align:left;border-bottom:1px solid var(--line)}
+.compare thead th{background:var(--bg);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.compare thead th.us{color:var(--brand)}
+.compare td.us{background:color-mix(in srgb,var(--brand-soft) 45%,transparent);font-weight:700}
+.compare tr:last-child td{border-bottom:0}
+
+/* faq */
+.faq-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:56px}
+@media (max-width:900px){.faq-grid{grid-template-columns:1fr;gap:28px}}
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center;font-weight:700;font-size:18px;padding:20px 0}
+summary::-webkit-details-marker{display:none}
+summary .plus{flex:none;width:32px;height:32px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;transition:transform .2s;font-size:18px;color:var(--ink-2)}
+details[open] summary .plus{transform:rotate(45deg);background:var(--brand);color:#fff;border-color:var(--brand)}
+details p{margin:0 0 22px;color:var(--ink-2);max-width:680px}
+details code{background:var(--surface);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+
+/* closing */
+.closing{padding:40px 0 96px}
+.closing-card{position:relative;overflow:hidden;border-radius:36px;background:var(--term);color:#fff;padding:80px 40px;text-align:center}
+.closing-card::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 260px at 20% 0%,rgba(215,10,83,.55),transparent 70%),radial-gradient(500px 260px at 80% 100%,rgba(233,84,32,.45),transparent 70%)}
+.closing-card>*{position:relative}
+.closing-card h2{color:#fff;font-size:clamp(32px,4.6vw,54px)}
+.closing-card p{color:#D8D2E2;font-size:18px;max-width:560px;margin:18px auto 32px}
+.closing-card .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.closing-card code{display:inline-block;margin-top:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:10px 16px;border-radius:12px;color:#fff}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:64px 0 40px;font-size:14.5px}
+.foot-grid{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:32px}
+@media (max-width:900px){.foot-grid{grid-template-columns:1fr 1fr}}
+footer h4{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0 0 14px}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+footer a{text-decoration:none;color:var(--ink-2)}
+footer a:hover{color:var(--brand)}
+.foot-about p{color:var(--ink-3);max-width:300px}
+.foot-bottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;padding-top:24px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13.5px}
+.theme-btn{font:inherit;font-weight:600;font-size:13px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink-2);padding:6px 12px;border-radius:var(--pill);cursor:pointer}
+
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.marquee-track{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="preview">You're looking at a design preview of the new homepage. <a href="/">Back to the current site</a></div>
+
+<div class="announce">
+  <b>New:</b> OpenIDEA 0.1.58, an IntelliJ-style IDE written in Rust, is now one <code>apt install</code> away.
+  <a href="/install-latest-openidea-in-debian.html">See the guide →</a>
+</div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <div class="nav-in">
+      <a class="logo" href="/v2/"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32"><span class="wm">deb<span>.</span>griffo.io</span></a>
+      <ul class="menu">
+        <li>
+          <button aria-expanded="false" aria-controls="mega-tools">Tools <svg class="chev" viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <div class="mega mega-tools" id="mega-tools">
+            <div>
+              <h4>Work</h4>
+              <a class="mi" href="/terminal-for-debian-ubuntu.html"><span class="ico bg-pink">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a>
+              <a class="mi" href="/editors-for-debian-ubuntu.html"><span class="ico bg-lav">✍️</span><span><b>Editors &amp; IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a>
+              <a class="mi" href="/shell-tools-for-debian-ubuntu.html"><span class="ico bg-mint">🐚</span><span><b>Shell tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a>
+            </div>
+            <div>
+              <h4>Build</h4>
+              <a class="mi" href="/runtimes-for-debian-ubuntu.html"><span class="ico bg-peach">⚡</span><span><b>Runtimes &amp; languages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a>
+              <a class="mi" href="/git-for-debian-ubuntu.html"><span class="ico bg-sky">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a>
+              <a class="mi" href="/devops-for-debian-ubuntu.html"><span class="ico bg-sun">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a>
+            </div>
+            <div>
+              <h4>Everything else</h4>
+              <a class="mi" href="/storage-for-debian-ubuntu.html"><span class="ico bg-mint">🗄️</span><span><b>Storage &amp; backup</b><small>restic, rclone, DuckDB</small></span></a>
+              <a class="mi" href="/media-for-debian-ubuntu.html"><span class="ico bg-pink">🎧</span><span><b>Media</b><small>yt-dlp, GPU Screen Recorder</small></span></a>
+              <a class="mi" href="/#packages"><span class="ico bg-lav">📦</span><span><b>All 77 tools</b><small>The full catalogue</small></span></a>
+            </div>
+            <a class="mega-card" href="/free.html">
+              <span style="font-size:26px">🆓</span>
+              <b>Try it free first</b>
+              <small>The free mirror needs no account. It runs at most two months behind upstream, and security fixes ship immediately.</small>
+              <span class="go">Use the free mirror →</span>
+            </a>
+          </div>
+        </li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#reviews">Reviews</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li>
+          <button aria-expanded="false" aria-controls="mega-res">Resources <svg class="chev" viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <div class="mega mega-res" id="mega-res">
+            <a class="mi" href="/how-packages-are-built.html"><span class="ico bg-mint">🔍</span><span><b>How packages are built</b><small>Public build scripts, CI logs and source packages</small></span></a>
+            <a class="mi" href="/how-subscriptions-work.html"><span class="ico bg-pink">🔑</span><span><b>How subscriptions work</b><small>Credentials, renewal, cancellation, refunds</small></span></a>
+            <a class="mi" href="/deb822-sources-debian-13.html"><span class="ico bg-sky">📄</span><span><b>deb822 sources on Debian 13</b><small>The modern sources format</small></span></a>
+            <a class="mi" href="/debian-13-package-versions-vs-upstream.html"><span class="ico bg-peach">📊</span><span><b>Debian 13 vs upstream</b><small>How far behind the archive is</small></span></a>
+            <a class="mi" href="/apt-gpg-key-error.html"><span class="ico bg-sun">🛠️</span><span><b>Fix apt GPG key errors</b><small>NO_PUBKEY and friends</small></span></a>
+            <a class="mi" href="https://github.com/dariogriffo/debian.griffo.io"><span class="ico bg-lav">🐙</span><span><b>GitHub</b><small>Packaging repos and discussions</small></span></a>
+          </div>
+        </li>
+      </ul>
+      <div class="nav-cta">
+        <a class="login" href="/free.html">Free mirror</a>
+        <a class="btn btn-primary btn-sm" href="#pricing">Subscribe</a>
+      </div>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="mobile" id="mobile">
+      <a href="#tools">Tools</a><a href="#how">How it works</a><a href="#reviews">Reviews</a><a href="#pricing">Pricing</a><a href="/free.html">Free mirror</a><a href="/how-packages-are-built.html">How packages are built</a>
+      <a class="btn btn-primary" href="#pricing">Subscribe</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <a class="badge-row" href="#reviews">
+        <span class="stack">
+          <img src="/assets/img/reviewers/bitboxer.webp" alt="Reviewer Bodo Tasche" width="26" height="26">
+          <img src="/assets/img/reviewers/pillarsdotnet.webp" alt="Reviewer Bob Vincent" width="26" height="26">
+          <img src="/assets/img/reviewers/Ciges.webp" alt="Reviewer José Manuel Ciges Regueiro" width="26" height="26">
+          <img src="/assets/img/reviewers/24mu13.webp" alt="Reviewer Samuel" width="26" height="26">
+        </span>
+        <span class="stars">★★★★★</span> 4.9 from 12 subscriber reviews
+      </a>
+      <h1>The dev tools you love, <em>fresh in apt</em>.</h1>
+      <p class="lead">Debian and Ubuntu freeze versions for years. deb.griffo.io packages 77 modern tools, rebuilds each one within hours of its upstream release, signs it, and delivers it through the <code>apt upgrade</code> you already run.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#pricing">Subscribe for €15/year</a>
+        <a class="btn btn-ghost" href="/free.html">Start with the free mirror</a>
+      </div>
+      <p class="hero-note">Every .deb is also free on <a href="https://github.com/dariogriffo">GitHub</a>. The subscription pays for the automation that keeps them current.</p>
+      <div class="distros">
+        <span><img src="/assets/img/debian-logo.webp" alt="Debian logo" width="22" height="22">Debian 12, 13, 14, sid</span>
+        <span><img src="/assets/img/ubuntu-logo.webp" alt="Ubuntu logo" width="22" height="22">Ubuntu 22.04 to 26.10</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="term" aria-label="Terminal showing apt upgrading developer tools">
+        <div class="term-bar"><i></i><i></i><i></i><span>~ apt upgrade</span></div>
+        <div class="term-body" id="heroTerm"></div>
+      </div>
+      <div class="float f2"><span class="dot bg-mint">⚡</span><span>k9s 0.60.0<small>in apt 1 hour after upstream</small></span></div>
+      <div class="float f1"><span class="dot bg-pink">🔏</span><span>Signed &amp; reproducible<small>public build logs</small></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="proof" aria-label="What's in the repository">
+  <div class="wrap">
+    <p><b>250 subscribers</b> keep their tools current with deb.griffo.io. A few of the 77 tools:</p>
+  </div>
+  <div class="marquee">
+    <div class="marquee-track" id="marquee"></div>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat reveal"><b>77</b><span>tools packaged</span></div>
+      <div class="stat reveal"><b>156</b><span>releases shipped in the last 30 days</span></div>
+      <div class="stat reveal"><b>9</b><span>Debian &amp; Ubuntu releases</span></div>
+      <div class="stat reveal"><b>~5 h</b><span>median from upstream release to <code>apt</code></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="tools">
+  <div class="wrap center">
+    <span class="eyebrow">The catalogue</span>
+    <h2>One source for the tools<br>your distro doesn't keep current.</h2>
+    <p class="lead">Each one is a real Debian package: dependencies declared, man pages and completions installed, removed cleanly by <code>apt remove</code>.</p>
+  </div>
+  <div class="wrap">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panels"></div>
+  </div>
+</section>
+
+<section class="features" id="how">
+  <div class="wrap">
+    <div class="center">
+      <span class="eyebrow">How it works</span>
+      <h2>Built like Debian packages.<br>Updated like upstream.</h2>
+    </div>
+    <div class="feat-grid">
+      <div id="featList">
+        <div class="feat-item" data-v="0"><span class="num">01</span><h3>Released upstream, in apt within hours</h3><p>A watcher polls every upstream project. When a tag lands, CI builds the package for each suite and architecture and publishes it. Last month that happened 156 times.</p></div>
+        <div class="feat-item" data-v="1"><span class="num">02</span><h3>Ahead of the official archive</h3><p>Ubuntu 24.04 ships Neovim 0.9.5. Debian 13 has no Ghostty, uv or Zig at all. Here they're all at the current release, on every supported suite.</p></div>
+        <div class="feat-item" data-v="2"><span class="num">03</span><h3>Signed, and traceable to source</h3><p>Every package is GPG-signed. Each tool has a public packaging repo with its build script, Debian source package and CI logs, so you can see exactly what went into the <code>.deb</code>.</p></div>
+        <div class="feat-item" data-v="3"><span class="num">04</span><h3>Nine releases, many architectures</h3><p>Debian 12 to sid and Ubuntu 22.04 to 26.10. amd64 and arm64 everywhere upstream allows, and armhf, riscv64 and more where it ships them.</p></div>
+        <div class="feat-item" data-v="4"><span class="num">05</span><h3>Just apt. Nothing new to learn.</h3><p>No snaps, no curl-pipe-sh, no binaries in <code>~/.local/bin</code> that nothing updates. Ansible, cloud-init and Dockerfiles work unchanged. Use it on as many machines as you like.</p></div>
+        <div class="feat-item" data-v="5"><span class="num">06</span><h3>Free mirror and free .debs</h3><p>Not ready to pay? The free mirror needs no account and runs at most two months behind, with security fixes immediately. It's also in Debian's <code>extrepo</code>.</p></div>
+      </div>
+      <div class="feat-visual" aria-hidden="true">
+        <div class="fv bg-pink" data-v="0">
+          <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>publish log</span></div>
+<div class="term-body"><span class="d">2026-12-04 19:56</span>  <span class="g">✓</span> uv          0.13.13
+<span class="d">2026-12-05 13:30</span>  <span class="g">✓</span> rumdl       0.3.11
+<span class="d">2026-12-05 16:05</span>  <span class="g">✓</span> zig         0.17.1
+<span class="d">2026-12-05 17:38</span>  <span class="g">✓</span> open-idea   0.1.57
+<span class="d">2026-12-06 02:56</span>  <span class="g">✓</span> yt-dlp      2026.12.06
+<span class="d">2026-12-06 18:27</span>  <span class="g">✓</span> k9s         0.60.0
+<span class="d">2026-12-06 21:33</span>  <span class="g">✓</span> starship    1.28.0
+<span class="d">2026-12-07 03:45</span>  <span class="g">✓</span> open-idea   0.1.58
+<span class="d">9 suites × arch, signed, published</span></div></div>
+        </div>
+        <div class="fv bg-peach" data-v="1">
+          <h3 style="margin-bottom:4px">Ubuntu 24.04, today</h3>
+          <div class="fv-card">
+            <div class="fv-row"><span>Neovim</span><span><span class="pill old">archive 0.9.5</span> <span class="pill ok">here 0.12.7</span></span></div>
+            <div class="fv-row"><span>Ghostty</span><span><span class="pill none">not in archive</span> <span class="pill ok">here 1.4.0*</span></span></div>
+            <div class="fv-row"><span>uv</span><span><span class="pill none">not in archive</span> <span class="pill ok">here 0.13.14</span></span></div>
+            <div class="fv-row"><span>Zig</span><span><span class="pill none">not in archive</span> <span class="pill ok">here 0.17.1</span></span></div>
+            <div class="fv-row"><span>k9s</span><span><span class="pill none">not in archive</span> <span class="pill ok">here 0.60.0</span></span></div>
+          </div>
+          <p style="font-size:12.5px;color:var(--ink-3);margin:10px 4px 0">* Ghostty needs Ubuntu 25.10+ or Debian 13+.</p>
+        </div>
+        <div class="fv bg-mint" data-v="2">
+          <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>verify</span></div>
+<div class="term-body"><span class="p">$</span> apt-cache policy ghostty
+ghostty:
+  Installed: <span class="g">1.4.0-2~trixie</span>
+  Candidate: 1.4.0-2~trixie
+  500 https://deb.griffo.io/apt trixie/main
+<span class="p">$</span> gpg --show-keys /etc/apt/keyrings/deb.griffo.io.gpg
+      <span class="a">EA0F 721D 231F DD3A 0A17  B9AC 7808 B4DD 62C4 1256</span>
+<span class="p">$</span> <span class="d"># build script, source package and CI logs:</span>
+<span class="p">$</span> <span class="d"># github.com/dariogriffo/ghostty-debian</span></div></div>
+        </div>
+        <div class="fv bg-lav" data-v="3">
+          <h3>Debian</h3>
+          <div class="arch-grid"><span>bookworm</span><span>trixie</span><span>forky</span><span>sid</span></div>
+          <h3 style="margin-top:22px">Ubuntu</h3>
+          <div class="arch-grid"><span>jammy</span><span>noble</span><span>questing</span><span>resolute</span><span>stonking</span></div>
+          <h3 style="margin-top:22px">Architectures</h3>
+          <div class="arch-grid"><span>amd64</span><span>arm64</span><span>armhf</span><span>riscv64</span></div>
+        </div>
+        <div class="fv bg-sky" data-v="4">
+          <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>Dockerfile</span></div>
+<div class="term-body"><span class="a">FROM</span> debian:trixie
+<span class="a">COPY</span> deb.griffo.io.gpg /etc/apt/keyrings/
+<span class="a">COPY</span> griffo.sources /etc/apt/sources.list.d/
+<span class="a">RUN</span> --mount=type=secret,id=aptauth,target=/etc/apt/auth.conf.d/griffo.conf \
+    apt-get update &amp;&amp; \
+    apt-get install -y <span class="g">uv ruff just yq</span>
+<span class="d"># same in Ansible: apt: name=[uv, ruff, just, yq]</span></div></div>
+        </div>
+        <div class="fv bg-sun" data-v="5">
+          <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>free mirror</span></div>
+<div class="term-body"><span class="p">$</span> sudo apt install extrepo
+<span class="p">$</span> sudo extrepo enable griffo-free
+<span class="p">$</span> sudo apt update
+<span class="p">$</span> sudo apt install ghostty zed
+<span class="g">No account. No card. No catch.</span>
+<span class="d">Upgrade to the main mirror any time:</span>
+<span class="d">same packages, same key, hours instead of weeks.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap center">
+    <span class="eyebrow">Who it's for</span>
+    <h2>Built for people who live in a terminal.</h2>
+  </div>
+  <div class="wrap persona-grid">
+    <a class="persona bg-pink reveal" href="/editors-for-debian-ubuntu.html"><span class="big">💻</span><h3>Your laptop</h3><p>Current Neovim, Zed or Ghostty on a stable Debian or Ubuntu LTS, without giving up the stable base.</p><span class="go">Editors &amp; terminals →</span></a>
+    <a class="persona bg-mint reveal" href="/storage-for-debian-ubuntu.html"><span class="big">🏠</span><h3>Your homelab</h3><p>The same toolset on every box, from Debian servers to Pop!_OS desktops, updated with the rest of the system.</p><span class="go">Storage &amp; backup →</span></a>
+    <a class="persona bg-sky reveal" href="/devops-for-debian-ubuntu.html"><span class="big">🚢</span><h3>Servers &amp; CI</h3><p>Pin versions, bake images, run Ansible. One apt source instead of a dozen install scripts.</p><span class="go">DevOps tools →</span></a>
+    <a class="persona bg-peach reveal" href="/runtimes-for-debian-ubuntu.html"><span class="big">⚡</span><h3>Language toolchains</h3><p>uv, Bun, Deno, Zig and Rust stable, at the current release on every machine.</p><span class="go">Runtimes →</span></a>
+  </div>
+</section>
+
+<section id="reviews" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap center">
+    <span class="eyebrow">Reviews</span>
+    <h2>Subscribers, in their own words.</h2>
+    <div class="rating-head"><span class="score">4.9</span><span><span class="stars">★★★★★</span><br><small>12 reviews · <a href="https://github.com/dariogriffo/debian.griffo.io/discussions">read them on GitHub</a></small></span></div>
+  </div>
+  <div class="wrap">
+    <div class="rev-grid">
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>Amazing stuff, works flawlessly</h3>
+        <p>I mean, I could build all the stuff locally; I also could download the release builds...but I am a freelancer. I know what my hour costs. Paying for this is a no-brainer. Of course I also donate to Debian and Gnome. This rounds off my OS experience really well and also deserves to be paid &lt;3.</p>
+        <div class="who"><img src="/assets/img/reviewers/bitboxer.webp" alt="Bodo Tasche" width="40" height="40"><span><a href="https://github.com/dariogriffo/debian.griffo.io/discussions/29"><b>Bodo Tasche</b></a><small>Debian testing, neovim and ripgrep</small></span></div>
+      </article>
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>$15/year is a no-brainer.</h3>
+        <p>Tracks upstream well, and I don't have to think about it again. That's the pitch! Seriously, though, this is pretty convenient and it's a great way to discover and keep up with other tools and utilities that I should probably be using. It's nice to have every machine in my home lab (Debian, Ubuntu, and derivatives like PopOS!) all running similar tooling; I use this as part of my build script.</p>
+        <div class="who"><span class="anon">👤</span><span><b>Anonymous</b><small>Debian 13 Trixie, uv and ripgrep · <span class="verified">✓ verified subscriber</span></small></span></div>
+      </article>
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>Convenience at a nominal price</h3>
+        <p>Integrated with my https://github.com/pillarsdotnet/kubuntu_bootstrap_ansible playbooks; working well so far.</p>
+        <div class="who"><img src="/assets/img/reviewers/pillarsdotnet.webp" alt="Bob Vincent" width="40" height="40"><span><a href="https://github.com/dariogriffo/debian.griffo.io/discussions/30"><b>Bob Vincent</b></a><small>Ubuntu 26.04 Resolute and 26.10 Stonking, uv</small></span></div>
+      </article>
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>Very useful to install Deno on Debian 13</h3>
+        <p>It worked as expected. Now I have Deno running on my Debian 13 laptop and I will use this repo to install also in one server. Deno is a Javascript engine used for web development. I discovered also ZapZap (a clone of whatsapp desktop client for Linux) and I an using it. Everything worked as expected. Congratulations.</p>
+        <div class="who"><img src="/assets/img/reviewers/Ciges.webp" alt="José Manuel Ciges Regueiro" width="40" height="40"><span><a href="https://github.com/dariogriffo/debian.griffo.io/discussions/19"><b>José Manuel Ciges Regueiro</b></a><small>Debian 13, Deno and ZapZap</small></span></div>
+      </article>
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>great service for keeping the whole system clean and up-to-dated</h3>
+        <p>Great job helping me to keep secured my tools and automatically up-to-dated. Also appreciated the easy to use, especially by integrating extrepo for Debian as well. As long the price will stay cheap, makes absolutely sense to pay for tools which do not provide proper packages. In general though, I would suggest to document here and encourage/leverage maintainers for respective distributions (i.e. Debian, Ubuntu, etc.); it's counter-intuitive but it's for the good of community and does not affect the value of your work here.</p>
+        <div class="who"><img src="/assets/img/reviewers/24mu13.webp" alt="Samuel" width="40" height="40"><span><a href="https://github.com/dariogriffo/debian.griffo.io/discussions/39"><b>Samuel</b></a><small>Debian 13 Trixie, uv, bun, k9s and spotifast</small></span></div>
+      </article>
+      <article class="rev">
+        <span class="stars">★★★★★</span><h3>Exactly as advertised</h3>
+        <p>I think it's valuable work, fill the gap that Vibe coded integrations are going to continue to miss for a while. I'm glad you decided to do lifetime membership, as it prevents simple forks and allows you to monetize it so that you can continue to support it. I was thinking about doing it when I found your repository ; not sure I would do anything differently.</p>
+        <div class="who"><img src="/assets/img/reviewers/ianbmacdonald.webp" alt="Ian B MacDonald" width="40" height="40"><span><a href="https://github.com/dariogriffo/debian.griffo.io/discussions/31"><b>Ian B MacDonald</b></a><small>Debian and Ubuntu latest stable, uv, pnpm and more</small></span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing">
+  <div class="wrap center">
+    <span class="eyebrow">Pricing</span>
+    <h2>Pay once a year, or never again.</h2>
+    <p class="lead">It's not a licence for the software: every tool is open source and every .deb stays free. The subscription pays for the machinery that builds, signs and serves each release.</p>
+  </div>
+  <div class="wrap">
+    <div class="price-grid">
+      <div class="plan reveal">
+        <h3>Free mirror</h3>
+        <p class="desc">No account. A slower lane for a subset of tools.</p>
+        <div class="amount"><b>€0</b><span>forever</span></div>
+        <p class="note">Plus every .deb free on GitHub, updated by hand.</p>
+        <ul><li>At most two months behind upstream</li><li>Security fixes immediately</li><li>Available through Debian's extrepo</li><li>Same signing key as the main mirror</li></ul>
+        <a class="btn btn-ghost" href="/free.html">Use the free mirror</a>
+      </div>
+      <div class="plan hot reveal">
+        <span class="tag">RECOMMENDED</span>
+        <h3>Yearly</h3>
+        <p class="desc">The automation that keeps every tool current, billed once a year.</p>
+        <div class="amount"><b>€15</b><span>per year</span></div>
+        <p class="note">Renews annually. Cancel any time.</p>
+        <ul><li>Every tool in the repository</li><li>New upstream releases within hours</li><li>All 9 Debian &amp; Ubuntu releases</li><li>Unlimited machines</li><li>Source packages included</li></ul>
+        <a class="btn btn-primary" href="https://buy.stripe.com/fZubJ0fJT7Ojepq8qienS08">Subscribe</a>
+      </div>
+      <div class="plan reveal">
+        <h3>Lifetime</h3>
+        <p class="desc">Pay once, for as long as the repository runs. No renewal, ever.</p>
+        <div class="amount"><b>€150</b><span>one payment</span></div>
+        <p class="note">Pays for itself after 10 years.</p>
+        <ul><li>Everything in Yearly</li><li>Every future tool added</li><li>Immune to price changes</li><li>Directly funds the infrastructure</li></ul>
+        <a class="btn btn-ghost" href="https://buy.stripe.com/eVqfZg41b9WrepqfSKenS0b">Get lifetime</a>
+      </div>
+    </div>
+    <p class="price-foot">Prices include VAT where applicable, shown in your local currency where supported. By subscribing you accept the <a href="/terms.html">Terms &amp; Conditions</a>. <a href="/how-subscriptions-work.html">How the subscription works →</a></p>
+
+    <div class="compare reveal">
+      <div class="compare-scroll">
+        <table>
+          <thead><tr><th>Getting a current tool</th><th class="us">deb.griffo.io</th><th>Distro archive</th><th>curl | sh installers</th><th>Snap / Flatpak</th></tr></thead>
+          <tbody>
+            <tr><td>Current upstream version</td><td class="us">Within hours</td><td>Frozen per release</td><td>Yes</td><td>Usually</td></tr>
+            <tr><td>Updated by <code>apt upgrade</code></td><td class="us">Yes</td><td>Yes</td><td>No, per tool</td><td>Separate updater</td></tr>
+            <tr><td>Signed packages</td><td class="us">GPG, one key</td><td>Yes</td><td>Rarely</td><td>Yes</td></tr>
+            <tr><td>Works in Ansible / Dockerfiles as is</td><td class="us">Yes</td><td>Yes</td><td>Scripted</td><td>Needs snapd / runtime</td></tr>
+            <tr><td>Clean removal</td><td class="us"><code>apt remove</code></td><td><code>apt remove</code></td><td>By hand</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq-grid">
+    <div>
+      <span class="eyebrow">FAQ</span>
+      <h2>Questions, answered.</h2>
+      <p class="lead" style="margin-top:16px">Something else? Ask in <a href="https://github.com/dariogriffo/debian.griffo.io/discussions">GitHub Discussions</a>.</p>
+    </div>
+    <div>
+      <details open><summary>Is this an official Debian or Ubuntu repository?<span class="plus">+</span></summary><p>No. It's an independent, unofficial repository run by one maintainer, Dario Griffo. The packages follow Debian conventions and install alongside the official archive without replacing your base system.</p></details>
+      <details><summary>Why pay for packaging free software?<span class="plus">+</span></summary><p>You're not paying for the software. Every tool is open source and every .deb is free on GitHub. The subscription pays for the build machines, signing, bandwidth and the time it takes to ship 150-odd releases a month across 9 suites, so you don't have to.</p></details>
+      <details><summary>What happens if I stop paying?<span class="plus">+</span></summary><p>Everything you installed keeps working: packages never expire or check a licence. You simply stop receiving updates from the main mirror. You can switch to the free mirror or the GitHub .debs at any time.</p></details>
+      <details><summary>How many machines can I use it on?<span class="plus">+</span></summary><p>Unlimited. All your machines use the same credentials, which apt reads from <code>/etc/apt/auth.conf.d/</code>.</p></details>
+      <details><summary>Can I check what's inside a package?<span class="plus">+</span></summary><p>Yes. Each tool has a public packaging repository on GitHub with the build script, the Debian source package and the CI logs for every release. <a href="/how-packages-are-built.html">How packages are built</a> walks through it.</p></details>
+      <details><summary>Which releases and architectures are supported?<span class="plus">+</span></summary><p>Debian 12 (bookworm), 13 (trixie), 14 (forky) and sid; Ubuntu 22.04, 24.04, 25.10, 26.04 and 26.10. amd64 and arm64 for nearly everything, plus armhf, riscv64 and others where upstream supports them. Each tool's page lists its exact coverage.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <div class="closing-card">
+      <h2>Stop babysitting install scripts.</h2>
+      <p>Add one apt source and get every new release of the tools you use, signed and on time.</p>
+      <div class="hero-ctas" style="justify-content:center">
+        <a class="btn btn-primary" href="#pricing">Subscribe for €15/year</a>
+        <a class="btn btn-ghost" href="/free.html">Try the free mirror</a>
+      </div>
+      <code>sudo extrepo enable griffo-free</code>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-about">
+        <a class="logo" href="/v2/"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32"><span class="wm">deb<span>.</span>griffo.io</span></a>
+        <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+      </div>
+      <div><h4>Tools</h4><ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editors</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li></ul></div>
+      <div><h4>Popular</h4><ul><li><a href="/install-latest-ghostty-in-debian.html">Ghostty on Debian</a></li><li><a href="/install-latest-uv-in-debian.html">uv on Debian</a></li><li><a href="/install-latest-neovim-in-ubuntu.html">Neovim on Ubuntu</a></li><li><a href="/install-latest-yazi-in-debian.html">Yazi on Debian</a></li><li><a href="/install-latest-zig-in-debian.html">Zig on Debian</a></li></ul></div>
+      <div><h4>Learn</h4><ul><li><a href="/how-packages-are-built.html">How packages are built</a></li><li><a href="/how-subscriptions-work.html">How subscriptions work</a></li><li><a href="/supported-architectures.html">Architectures</a></li><li><a href="/apt-gpg-key-error.html">apt GPG errors</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="/free.html">Free mirror</a></li><li><a href="https://github.com/dariogriffo/debian.griffo.io">GitHub</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html">Privacy</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Dario Griffo. Not affiliated with Debian or Canonical.</span>
+      <button class="theme-btn" id="themeBtn">Toggle theme</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* nav: shadow on scroll, mega menus, mobile */
+  var nav=document.getElementById('nav');
+  addEventListener('scroll',function(){nav.classList.toggle('scrolled',scrollY>8)},{passive:true});
+  var items=[].slice.call(document.querySelectorAll('.menu>li'));
+  items.forEach(function(li){
+    var b=li.querySelector('button'); if(!b) return;
+    var t;
+    function open(v){items.forEach(function(o){if(o!==li){o.classList.remove('open');var ob=o.querySelector('button');ob&&ob.setAttribute('aria-expanded','false')}});li.classList.toggle('open',v);b.setAttribute('aria-expanded',v?'true':'false')}
+    b.addEventListener('click',function(e){e.stopPropagation();open(!li.classList.contains('open'))});
+    li.addEventListener('mouseenter',function(){clearTimeout(t);if(matchMedia('(hover:hover)').matches)open(true)});
+    li.addEventListener('mouseleave',function(){t=setTimeout(function(){open(false)},160)});
+  });
+  document.addEventListener('click',function(){items.forEach(function(li){li.classList.remove('open')})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')items.forEach(function(li){li.classList.remove('open')})});
+  var burger=document.getElementById('burger'),mob=document.getElementById('mobile');
+  burger.addEventListener('click',function(){var o=mob.classList.toggle('open');burger.setAttribute('aria-expanded',o)});
+  mob.addEventListener('click',function(e){if(e.target.tagName==='A'){mob.classList.remove('open')}});
+
+  /* theme toggle */
+  var root=document.documentElement;
+  try{var saved=localStorage.getItem('v2-theme');if(saved)root.setAttribute('data-theme',saved)}catch(e){}
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);
+    try{localStorage.setItem('v2-theme',next)}catch(e){}
+  });
+
+  /* hero terminal */
+  var lines=[
+    ['p','$ ','','sudo apt update'],
+    ['o','','','<d>Get:1 https://deb.griffo.io/apt trixie InRelease</d>'],
+    ['o','','','<g>4 packages can be upgraded:</g>'],
+    ['o','','','ghostty      <d>1.3.1-6</d>  →  <g>1.4.0-2</g>'],
+    ['o','','','neovim       <d>0.12.6-1</d> →  <g>0.12.7-1</g>'],
+    ['o','','','uv           <d>0.13.13-1</d> → <g>0.13.14-1</g>'],
+    ['o','','','zig-stable   <d>0.17.0-1</d> →  <g>0.17.1-1</g>'],
+    ['p','$ ','','sudo apt upgrade -y'],
+    ['o','','','<d>Setting up</d> ghostty (1.4.0-2~trixie) ...'],
+    ['o','','','<d>Setting up</d> neovim (0.12.7-1~griffo) ...'],
+    ['o','','','<d>Setting up</d> uv (0.13.14-1~griffo) ...'],
+    ['o','','','<d>Setting up</d> zig-stable (0.17.1-1~griffo) ...'],
+    ['o','','','<g>✓ 4 tools upgraded. Nothing else to do.</g>']
+  ];
+  function fmt(s){return s.replace(/&&/g,'&amp;&amp;').replace(/<g>/g,'<span class="g">').replace(/<d>/g,'<span class="d">').replace(/<\/[gd]>/g,'</span>')}
+  var ht=document.getElementById('heroTerm');
+  function renderAll(){ht.innerHTML=lines.map(function(l){return (l[0]==='p'?'<span class="p">$</span> ':'')+fmt(l[3])}).join('\n')+'\n<span class="p">$</span> <span class="cursor"></span>'}
+  if(reduce){renderAll()}else{
+    var i=0;
+    (function step(){
+      if(i>=lines.length){ht.innerHTML+='<span class="p">$</span> <span class="cursor"></span>';setTimeout(function(){ht.innerHTML='';i=0;step()},6000);return}
+      var l=lines[i];
+      if(l[0]==='p'){
+        var txt=l[3],k=0,pre=ht.innerHTML+'<span class="p">$</span> ';
+        (function type(){ht.innerHTML=pre+fmt(txt.slice(0,k))+'<span class="cursor"></span>';if(k++<txt.length)setTimeout(type,28);else{ht.innerHTML=pre+fmt(txt)+'\n';i++;setTimeout(step,420)}})();
+      }else{ht.innerHTML+=fmt(l[3])+'\n';i++;setTimeout(step,i===2?500:160)}
+    })();
+  }
+
+  /* marquee */
+  var logos=[['ghostty','Ghostty'],['neovim','Neovim'],['uv','uv'],['zed','Zed'],['bun','Bun'],['zig','Zig'],['yazi','Yazi'],['lazygit','lazygit'],['k9s','k9s'],['deno','Deno'],['fzf','fzf'],['starship','Starship'],['atuin','Atuin'],['zellij','Zellij'],['ruff','Ruff'],['tmux','tmux'],['helix','Helix'],['fish','fish'],['rust','Rust'],['zoxide','zoxide'],['restic','restic'],['rclone','rclone'],['yt-dlp','yt-dlp'],['duckdb','DuckDB'],['jujutsu','Jujutsu'],['lazydocker','lazydocker'],['nushell','Nushell'],['fastfetch','Fastfetch'],['television','Television'],['difftastic','difftastic']];
+  var slug={rust:'rust'};
+  var mq=document.getElementById('marquee');
+  var html=logos.map(function(x){return '<a class="chip" href="/install-latest-'+x[0]+'-in-debian.html"><img src="/assets/img/tools/'+x[0]+'-logo.webp" alt="'+x[1]+' logo" width="28" height="28" loading="lazy">'+x[1]+'</a>'}).join('');
+  mq.innerHTML=html+html.replace(/<a /g,'<a aria-hidden="true" tabindex="-1" ');
+
+  /* tabs */
+  var T=[
+    {id:'term',label:'👻 Terminals',title:'Terminals and multiplexers',text:'GPU-accelerated terminals and the multiplexers that live inside them. Ghostty is not in Debian at all; here it ships for Debian 13+ and Ubuntu 25.10+ on release day.',hub:'/terminal-for-debian-ubuntu.html',
+     tools:[['ghostty','Ghostty',1],['kitty','kitty',0,'🐱'],['tmux','tmux',1],['zellij','Zellij',1],['herdr','herdr',1]],
+     cmd:'sudo apt install ghostty zellij tmux',out:[['ghostty','1.4.0-2~trixie'],['zellij','0.46.1-1~griffo'],['tmux','3.8-1~griffo']]},
+    {id:'ed',label:'✍️ Editors',title:'Editors and IDEs',text:'Current Neovim on Ubuntu LTS, Zed the week it ships, Helix, and OpenIDEA, a new IntelliJ-style IDE written in Rust.',hub:'/editors-for-debian-ubuntu.html',
+     tools:[['neovim','Neovim',1],['zed','Zed',1],['helix','Helix',1],['openidea','OpenIDEA',0,'💡'],['tree-sitter-cli','tree-sitter',1]],
+     cmd:'sudo apt install neovim zed helix',out:[['neovim','0.12.7-1~griffo'],['zed','1.32.0-1~griffo'],['helix','25.07.1-4~griffo']]},
+    {id:'rt',label:'⚡ Python & JS',title:'Runtimes and language tooling',text:'uv and Ruff for Python, Bun and Deno for JavaScript, Zig and Rust stable. Toolchains that move monthly, kept current by apt.',hub:'/runtimes-for-debian-ubuntu.html',
+     tools:[['uv','uv',1],['ruff','Ruff',1],['bun','Bun',1],['deno','Deno',1],['zig','Zig',1],['rust','Rust',1]],
+     cmd:'sudo apt install uv ruff bun deno',out:[['uv','0.13.14-1~griffo'],['ruff','0.17.7-1~griffo'],['bun','1.4.5-1~griffo'],['deno','2.9.9-1~griffo']]},
+    {id:'git',label:'🌿 Git',title:'Git, done better',text:'TUIs, smarter diffs and next-generation version control: lazygit, delta, difftastic, GitUI and Jujutsu.',hub:'/git-for-debian-ubuntu.html',
+     tools:[['lazygit','lazygit',1],['git-delta','delta',0,'🔺'],['difftastic','difftastic',1],['gitui','GitUI',1],['jujutsu','Jujutsu',1]],
+     cmd:'sudo apt install lazygit git-delta jujutsu',out:[['lazygit','0.67.0-1~griffo'],['git-delta','0.23.0-1~griffo'],['jujutsu','0.48.0-1~griffo']]},
+    {id:'ops',label:'🚢 DevOps',title:'DevOps and infrastructure',text:'Kubernetes and Docker TUIs, an HTTPS debugging proxy, YAML wrangling and backups, the same version on every server.',hub:'/devops-for-debian-ubuntu.html',
+     tools:[['k9s','k9s',1],['lazydocker','lazydocker',1],['mitmproxy','mitmproxy',0,'🕵️'],['yq','yq',0,'📄'],['restic','restic',1],['rclone','rclone',1]],
+     cmd:'sudo apt install k9s lazydocker yq restic',out:[['k9s','0.60.0-1~griffo'],['lazydocker','0.25.2-4~griffo'],['yq','4.54.3-1~griffo'],['restic','0.20.0-3~griffo']]}
+  ];
+  var tabs=document.getElementById('tabs'),panels=document.getElementById('panels');
+  T.forEach(function(t,n){
+    var b=document.createElement('button');b.className='tab';b.role='tab';b.id='tab-'+t.id;b.setAttribute('aria-controls','panel-'+t.id);b.setAttribute('aria-selected',n===0?'true':'false');b.textContent=t.label;tabs.appendChild(b);
+    var tl=t.tools.map(function(x){return '<a href="/install-latest-'+x[0]+'-in-debian.html">'+(x[2]?'<img src="/assets/img/tools/'+x[0]+'-logo.webp" alt="'+x[1]+' logo" width="22" height="22" loading="lazy">':'<span class="em">'+x[3]+'</span>')+x[1]+'</a>'}).join('');
+    var o='<span class="p">$</span> '+t.cmd+'\n<span class="d">Reading package lists... Done</span>\n'+t.out.map(function(x){return '<span class="d">Setting up</span> '+x[0]+' (<span class="g">'+x[1]+'</span>) ...'}).join('\n')+'\n<span class="p">$</span> <span class="cursor"></span>';
+    var p=document.createElement('div');p.className='panel'+(n===0?' active':'');p.id='panel-'+t.id;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','tab-'+t.id);
+    p.innerHTML='<div><h3>'+t.title+'</h3><p>'+t.text+'</p><div class="tool-list">'+tl+'</div><a class="arrow-link" href="'+t.hub+'">See all '+t.title.toLowerCase().split(' ')[0]+' →</a></div><div class="term"><div class="term-bar"><i></i><i></i><i></i><span>debian 13 · trixie</span></div><div class="term-body">'+o+'</div></div>';
+    panels.appendChild(p);
+    b.addEventListener('click',function(){[].forEach.call(tabs.children,function(x){x.setAttribute('aria-selected','false')});[].forEach.call(panels.children,function(x){x.classList.remove('active')});b.setAttribute('aria-selected','true');p.classList.add('active')});
+  });
+  tabs.addEventListener('keydown',function(e){var bs=[].slice.call(tabs.children),i=bs.indexOf(document.activeElement);if(i<0)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var j=(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[j].focus();bs[j].click()}});
+
+  /* scroll-linked features */
+  var fi=[].slice.call(document.querySelectorAll('.feat-item')),fv=[].slice.call(document.querySelectorAll('.fv'));
+  function setF(v){fi.forEach(function(x){x.classList.toggle('on',x.dataset.v===v)});fv.forEach(function(x){x.classList.toggle('on',x.dataset.v===v)})}
+  setF('0');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)setF(e.target.dataset.v)})},{rootMargin:'-45% 0px -45% 0px'});
+    fi.forEach(function(x){io.observe(x)});
+    var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+    document.querySelectorAll('.reveal').forEach(function(x){ro.observe(x)});
+  }else{document.querySelectorAll('.reveal').forEach(function(x){x.classList.add('in')})}
+})();
+</script>
+</body>
+</html>
