@@ -2424,8 +2424,13 @@ a[href^="x-apple-data-detectors:"], a[href^="maps:"], a[href^="http://maps.apple
 @media (max-width: 900px) { .pricing-grid.pricing-grid-three { grid-template-columns: 1fr; max-width: 520px; } }
 .pricing-card-free .price-value { color: var(--slate-light); }
 #pricing { position: relative; }
+/* Full-bleed tint: exactly one viewport wide and centred, never wider. The
+   old inset: 0 -50vw stuck out half a screen each side; desktop clipped it,
+   but mobile Chrome widened the layout viewport to fit it and pushed the
+   nav's globe and hamburger off-screen. */
 #pricing::before {
-  content: ''; position: absolute; inset: 0 -50vw; z-index: -1;
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw;
+  transform: translateX(-50%); z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--brand-soft) 60%, transparent));
 }
 
@@ -2491,3 +2496,11 @@ a[href^="x-apple-data-detectors:"], a[href^="maps:"], a[href^="http://maps.apple
 @media (max-width: 700px) {
   .pricing-why-grid { grid-template-columns: 1fr; gap: 14px; }
 }
+
+/* Long compound words (German "Entwicklertools,") outgrow a 320px phone at
+   hero size; let headings hyphenate in the page's language rather than widen
+   the layout viewport. */
+h1, h2 { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+/* minmax(0, …) so a long German footer label wraps instead of widening a
+   320px phone by a pixel. */
+@media (max-width: 900px) { .foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .foot-col a { overflow-wrap: anywhere; } }
