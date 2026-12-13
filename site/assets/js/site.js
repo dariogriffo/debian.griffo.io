@@ -97,13 +97,32 @@
       if (trialDialogWorks && link.hasAttribute('data-trial')) { return; }
       var hash = sameDocumentHash(link);
       if (!hash) { return; }
-      if (hash === '#') {
-        e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); closeMobileMenu(); return;
-      }
-      var target = document.querySelector(hash);
-      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); closeMobileMenu(); }
+      var target = hash === '#' ? null : document.querySelector(hash);
+      if (hash !== '#' && !target) { return; }
+      e.preventDefault();
+      // Unlock the page first: the open mobile menu sets overflow:hidden on
+      // the body, and a real phone cancels a smooth scroll started while the
+      // viewport is locked.
+      closeMobileMenu();
+      requestAnimationFrame(function () { scrollToTarget(target); });
     });
   });
+  function targetTop(target) {
+    if (!target) { return 0; }
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    return Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - pad);
+  }
+  function scrollToTarget(target) {
+    var start = window.pageYOffset;
+    var top = targetTop(target);
+    window.scrollTo({ top: top, behavior: 'smooth' });
+    // If the browser dropped the smooth scroll, jump there instead.
+    setTimeout(function () {
+      if (Math.abs(window.pageYOffset - start) < 2 && Math.abs(top - start) > 2) {
+        window.scrollTo({ top: targetTop(target), behavior: 'instant' });
+      }
+    }, 350);
+  }
 
   // ── Reveal on scroll ──
   var reveals = document.querySelectorAll('.reveal');
