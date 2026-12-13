@@ -289,14 +289,13 @@
   // The generator renders the promo only inside its window; this keeps a page
   // that was loaded earlier honest: it counts the days down, and at the end
   // instant it removes the ribbon and puts the regular prices back.
-  var promo = document.querySelector('[data-promo-end]');
-  if (promo) {
-    var end = Date.parse(promo.dataset.promoEnd);
-    var count = promo.querySelector('.promo-count');
+  var promos = document.querySelectorAll('[data-promo-end]');
+  if (promos.length) {
+    var end = Date.parse(promos[0].dataset.promoEnd);
     var tick = function () {
       var left = end - Date.now();
       if (!(left > 0)) {
-        promo.remove();
+        promos.forEach(function (el) { el.remove(); });
         document.querySelectorAll('.price-was').forEach(function (el) {
           var cur = el.nextElementSibling;
           if (cur && cur.dataset.amount) {
@@ -305,14 +304,17 @@
           }
           el.remove();
         });
-        document.querySelectorAll('.promo-badge').forEach(function (el) { el.remove(); });
+        document.querySelectorAll('.promo-badge, .promo-banner').forEach(function (el) { el.remove(); });
         return;
       }
       var days = Math.ceil(left / 86400000);
-      if (count) {
-        count.textContent = days <= 1 ? promo.dataset.promoLast
-          : promo.dataset.promoLeft.replace('{n}', days);
-      }
+      promos.forEach(function (el) {
+        var count = el.querySelector('.promo-count');
+        if (count) {
+          count.textContent = days <= 1 ? el.dataset.promoLast
+            : el.dataset.promoLeft.replace('{n}', days);
+        }
+      });
       setTimeout(tick, Math.min(left + 50, 3600000));
     };
     tick();
