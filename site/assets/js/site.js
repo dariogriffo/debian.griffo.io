@@ -285,6 +285,39 @@
       .catch(function () { /* keep whatever the markup shipped with */ });
   }
 
+  // ── Christmas promotion countdown ──
+  // The generator renders the promo only inside its window; this keeps a page
+  // that was loaded earlier honest: it counts the days down, and at the end
+  // instant it removes the ribbon and puts the regular prices back.
+  var promo = document.querySelector('[data-promo-end]');
+  if (promo) {
+    var end = Date.parse(promo.dataset.promoEnd);
+    var count = promo.querySelector('.promo-count');
+    var tick = function () {
+      var left = end - Date.now();
+      if (!(left > 0)) {
+        promo.remove();
+        document.querySelectorAll('.price-was').forEach(function (el) {
+          var cur = el.nextElementSibling;
+          if (cur && cur.dataset.amount) {
+            cur.dataset.amount = el.dataset.amount;
+            cur.textContent = el.textContent;
+          }
+          el.remove();
+        });
+        document.querySelectorAll('.promo-badge').forEach(function (el) { el.remove(); });
+        return;
+      }
+      var days = Math.ceil(left / 86400000);
+      if (count) {
+        count.textContent = days <= 1 ? promo.dataset.promoLast
+          : promo.dataset.promoLeft.replace('{n}', days);
+      }
+      setTimeout(tick, Math.min(left + 50, 3600000));
+    };
+    tick();
+  }
+
   // ── Long lists, folded ──
   // The version table and the package grid each list every tool, which is
   // most of the page's height. Script folds them to a preview with a button
