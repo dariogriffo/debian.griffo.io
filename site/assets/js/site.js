@@ -305,6 +305,11 @@
           el.remove();
         });
         document.querySelectorAll('.promo-badge, .promo-banner').forEach(function (el) { el.remove(); });
+        // checkout goes back to the regular payment links
+        document.querySelectorAll('a[data-regular-href]').forEach(function (a) {
+          a.href = a.dataset.regularHref;
+          a.removeAttribute('data-regular-href');
+        });
         return;
       }
       var days = Math.ceil(left / 86400000);
