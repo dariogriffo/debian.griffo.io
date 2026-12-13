@@ -2504,3 +2504,53 @@ h1, h2 { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 /* minmax(0, …) so a long German footer label wraps instead of widening a
    320px phone by a pixel. */
 @media (max-width: 900px) { .foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .foot-col a { overflow-wrap: anywhere; } }
+
+/* ── Christmas 2026 promotion ──
+   Rendered only inside the PROMO window (sitegen/layout.py); site.js removes
+   it at the end instant for a page loaded before then. Festive but restrained:
+   a deep green band with the brand cerise, not a page of tinsel. */
+:root { --xmas-green: #0f5132; --xmas-green-2: #146c43; --xmas-gold: #f2c14e; }
+.promo-ribbon {
+  position: relative; overflow: hidden;
+  max-width: 760px; margin: 32px auto 0; padding: 18px 24px 18px 64px;
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 18px; align-items: center;
+  text-align: left; color: #fff; border-radius: 20px;
+  background: linear-gradient(120deg, var(--xmas-green) 0%, var(--xmas-green-2) 55%, var(--debian) 140%);
+  box-shadow: 0 14px 40px -18px rgba(15, 81, 50, 0.7);
+}
+.promo-ribbon::after { /* a light dusting of snow, pure CSS */
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+  background-image: radial-gradient(#fff 1px, transparent 1.6px), radial-gradient(#fff 1px, transparent 1.6px);
+  background-size: 46px 46px, 31px 31px; background-position: 0 0, 17px 11px;
+  mask-image: linear-gradient(90deg, transparent, #000 60%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%);
+}
+.promo-snow { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); font-size: 26px; line-height: 1; }
+.promo-tag {
+  grid-column: 1; justify-self: start;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--xmas-gold);
+}
+.promo-title { grid-column: 1; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+.promo-sub { grid-column: 1; font-size: 13px; opacity: 0.88; line-height: 1.5; }
+.promo-count {
+  grid-column: 2; grid-row: 1 / span 3; position: relative; z-index: 1;
+  padding: 10px 16px; border-radius: 14px; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28);
+  font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums;
+}
+.promo-count:empty { display: none; }
+.price-was {
+  font-size: 26px; font-weight: 600; color: var(--slate-warm); letter-spacing: -0.02em;
+  text-decoration-thickness: 2px; text-decoration-color: var(--debian);
+  margin-right: 10px; align-self: center;
+}
+.pricing-grid-promo .price-value { color: var(--debian); }
+.pricing-badge.promo-badge { background: var(--xmas-green-2); color: #fff; }
+.pricing-grid-promo .pricing-card { position: relative; }
+.promo-banner strong { color: inherit; }
+@media (max-width: 560px) {
+  .promo-ribbon { grid-template-columns: 1fr; padding: 18px 20px 18px 56px; }
+  .promo-count { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; padding: 7px 12px; font-size: 13px; }
+  .promo-snow { left: 18px; top: 26px; transform: none; font-size: 22px; }
+}
