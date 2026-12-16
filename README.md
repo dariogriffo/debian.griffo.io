@@ -73,6 +73,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [preload-ng](https://github.com/firelzrd/preload-ng) - Adaptive readahead daemon: learns which programs you run and loads their binaries and libraries into memory ahead of time so they start faster; installing enables and starts the preload-ng service and replaces the classic preload package; weekly snapshots of upstream's master branch (command: preload-ng)
 - [OpenIDEA](https://openidea.sh) - The IDE you know, rebuilt in Rust: an IntelliJ IDEA-style IDE (keymap, tool windows, search everywhere) as a fast native Tauri app with editor, code insight, debugger, Git, terminal, database and HTTP clients for 60+ languages; not affiliated with JetBrains; package open-idea, upgrades upstream's own .deb in place (command: openidea)
 - [Show Me The Key](https://github.com/AlynxZhou/showmethekey) - Shows the keys you type on screen, for screencasts and streams: a screenkey alternative that works on Wayland and X11 by reading input through libinput; compiled from upstream's source releases, GTK4/libadwaita app with a root backend started via pkexec; not built for bookworm or jammy (needs libadwaita 1.4+) (desktop app, commands: showmethekey-gtk, showmethekey-cli)
+- [Rusty Teams](https://github.com/danieldaeschle/rusty-teams) - Unofficial native Microsoft Teams client written in Rust (GPUI): chats, channels, meetings and calls with video and screen sharing, notifications and a tray icon; signs in through a Teams web page in your Chromium- or Firefox-based browser; not affiliated with Microsoft; amd64 only (desktop app, command: teams)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -145,6 +146,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [preload-ng-debian](https://github.com/dariogriffo/preload-ng-debian) - preload-ng, adaptive readahead daemon for faster app launches (weekly snapshots)
 - [openidea-debian](https://github.com/dariogriffo/openidea-debian) - OpenIDEA, IntelliJ IDEA-style IDE rebuilt in Rust (package open-idea)
 - [showmethekey-debian](https://github.com/dariogriffo/showmethekey-debian) - Show Me The Key, on-screen keystroke display for Wayland and X11
+- [rusty-teams-debian](https://github.com/dariogriffo/rusty-teams-debian) - Rusty Teams, native Microsoft Teams client (unofficial)
 
 ## 🐧 Supported Debian Distributions
 
@@ -237,6 +239,7 @@ sudo apt install -y showmethekey        # Show the keys you type on screen, Wayl
 sudo apt install -y handy               # Offline speech-to-text desktop app
 sudo apt install -y zapfast             # Native WhatsApp desktop client (unofficial)
 sudo apt install -y halloy              # Modern IRC client with a native GUI (amd64)
+sudo apt install -y rusty-teams         # Native Microsoft Teams client, unofficial (amd64, command: teams)
 
 # Container & Cloud Tools
 sudo apt install -y unregistry   # Container registry
@@ -275,7 +278,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams
 ```
 
 ## ⚠️ Important Information
