@@ -36,7 +36,12 @@
 
   // Events carry no utm: the report attributes them to the visitor's landing
   // that day.
-  window.ttics = function (event) { send(beacon(event)); };
+  // A checkout click names its plan (yearly, lifetime, company_yearly, company_lifetime).
+  window.ttics = function (event, plan) {
+    var body = beacon(event);
+    if (plan) body.pl = plan;
+    send(body);
+  };
 
   var params = new URLSearchParams(location.search), utm = {}, hasUtm = false;
   ['source', 'medium', 'campaign', 'content', 'term'].forEach(function (k) {

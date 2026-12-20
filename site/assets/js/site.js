@@ -387,8 +387,16 @@
   // window.gtag comes from the loader in layout.html, window.ttics from
   // /assets/js/ttics.js; either is absent when blocked, and the link works
   // regardless.
+  // Which plan each payment link sells: the offer link and the regular one both.
+  var PLAN_BY_LINK = {
+    'eVq5kC2X72tZ0yAbCuenS0d': 'yearly', 'fZubJ0fJT7Ojepq8qienS08': 'yearly',
+    '3cI6oG1T3d8DdlmayqenS0c': 'lifetime', 'eVqfZg41b9WrepqfSKenS0b': 'lifetime',
+    '6oUbJ0dBL9WrgxybCuenS0f': 'company_yearly', '00w28qapzc4zepqfSKenS0e': 'company_yearly',
+    'cNi6oG9lvgkP812eOGenS0g': 'company_lifetime', 'dRmcN49lv5Gb8124a2enS0h': 'company_lifetime'
+  };
   document.querySelectorAll('a[href^="https://buy.stripe.com/"]').forEach(function (link) {
     link.addEventListener('click', function () {
+      var linkId = link.href.replace('https://buy.stripe.com/', '').split(/[?#]/)[0];
       var card = link.closest('.pricing-card');
       var price = card && card.querySelector('.price-value[data-amount]');
       var tier = card && card.querySelector('.pricing-tier');
@@ -399,7 +407,7 @@
           items: [{ item_name: tier ? tier.textContent.trim() : link.href }]
         });
       }
-      if (typeof window.ttics === 'function') { window.ttics('begin_checkout'); }
+      if (typeof window.ttics === 'function') { window.ttics('begin_checkout', PLAN_BY_LINK[linkId]); }
     });
   });
 
