@@ -233,6 +233,7 @@ sudo apt install -y mitmproxy       # Intercepting HTTP proxy (mitmproxy, mitmdu
 
 # Media & Entertainment
 sudo apt install -y lowfi               # Lofi music player
+sudo apt install -y lowfi-mpris         # Lofi music player with MPRIS media controls (instead of lowfi)
 sudo apt install -y termusic            # Terminal music player
 sudo apt install -y cliamp              # Winamp-style terminal music player
 sudo apt install -y spotifast          # Native Spotify client
