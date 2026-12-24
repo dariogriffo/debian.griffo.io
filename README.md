@@ -81,6 +81,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [llmfit](https://github.com/AlexsJones/llmfit) - Find out which local LLMs your hardware can run, and how well
 - [ast-grep](https://github.com/ast-grep/ast-grep) - Search, lint and rewrite code by its syntax tree (command: ast-grep; the sg alias is left out)
 - [kubeconform](https://github.com/yannh/kubeconform) - Fast Kubernetes manifest validator, including Custom Resources
+- [kubelogin (Azure)](https://github.com/Azure/kubelogin) - Sign in to AKS and Entra ID Kubernetes clusters from kubectl
 - [ctlptl](https://github.com/tilt-dev/ctlptl) - Create and delete local Kubernetes clusters from a YAML file
 - [stern](https://github.com/stern/stern) - Tail logs from many Kubernetes pods and containers at once
 - [minikube](https://github.com/kubernetes/minikube) - Run a local Kubernetes cluster in a container or a VM
@@ -189,6 +190,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [llmfit-debian](https://github.com/dariogriffo/llmfit-debian) - llmfit, local LLM hardware fit
 - [ast-grep-debian](https://github.com/dariogriffo/ast-grep-debian) - ast-grep, structural code search
 - [kubeconform-debian](https://github.com/dariogriffo/kubeconform-debian) - kubeconform, Kubernetes manifest validator
+- [kubelogin-debian](https://github.com/dariogriffo/kubelogin-debian) - kubelogin, Azure's kubectl login plugin
 - [ctlptl-debian](https://github.com/dariogriffo/ctlptl-debian) - ctlptl, local Kubernetes clusters
 - [stern-debian](https://github.com/dariogriffo/stern-debian) - stern, multi-pod log tailing
 - [minikube-debian](https://github.com/dariogriffo/minikube-debian) - minikube, local Kubernetes
@@ -310,6 +312,7 @@ sudo apt install -y ast-grep        # Structural code search and rewrite
 sudo apt install -y opencode-cli    # OpenCode AI coding agent for the terminal (command: opencode-cli)
 sudo apt install -y opencode        # OpenCode desktop app
 sudo apt install -y kubeconform     # Kubernetes manifest validator
+sudo apt install -y kubelogin       # Entra ID login for kubectl (AKS)
 sudo apt install -y ctlptl          # Local Kubernetes clusters from YAML
 sudo apt install -y stern           # Tail logs from many Kubernetes pods
 sudo apt install -y minikube        # Local Kubernetes clusters
@@ -385,7 +388,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin
 ```
 
 ## ⚠️ Important Information
