@@ -76,6 +76,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Rusty Teams](https://github.com/danieldaeschle/rusty-teams) - Unofficial native Microsoft Teams client written in Rust (GPUI): chats, channels, meetings and calls with video and screen sharing, notifications and a tray icon; signs in through a Teams web page in your Chromium- or Firefox-based browser; not affiliated with Microsoft; amd64 only (desktop app, command: teams)
 - [maki](https://maki.sh) - AI coding agent for the terminal: a native Rust TUI with immediate startup, 60 FPS rendering and low memory use, extendable with neovim-like Lua plugins; works with Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek, OpenRouter, Copilot, Ollama, llama.cpp and more, with an ACP server and MCP support; compiled from upstream's source with its self-updater off, updates come through apt (command: maki)
 - [codex](https://github.com/openai/codex) - OpenAI's coding agent for the terminal (bubblewrap sandbox)
+- [llmfit](https://github.com/AlexsJones/llmfit) - Find out which local LLMs your hardware can run, and how well
 - [ast-grep](https://github.com/ast-grep/ast-grep) - Search, lint and rewrite code by its syntax tree (command: ast-grep; the sg alias is left out)
 - [kubeconform](https://github.com/yannh/kubeconform) - Fast Kubernetes manifest validator, including Custom Resources
 - [Flux CD](https://github.com/fluxcd/flux2) - The Flux CD command line for GitOps on Kubernetes
@@ -165,6 +166,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [rusty-teams-debian](https://github.com/dariogriffo/rusty-teams-debian) - Rusty Teams, native Microsoft Teams client (unofficial)
 - [maki-debian](https://github.com/dariogriffo/maki-debian) - maki, AI coding agent for the terminal
 - [codex-debian](https://github.com/dariogriffo/codex-debian) - codex, OpenAI's terminal coding agent
+- [llmfit-debian](https://github.com/dariogriffo/llmfit-debian) - llmfit, local LLM hardware fit
 - [ast-grep-debian](https://github.com/dariogriffo/ast-grep-debian) - ast-grep, structural code search
 - [kubeconform-debian](https://github.com/dariogriffo/kubeconform-debian) - kubeconform, Kubernetes manifest validator
 - [flux-debian](https://github.com/dariogriffo/flux-debian) - flux, the Flux CD CLI
@@ -263,6 +265,7 @@ sudo apt install -y rumdl           # Markdown linter and formatter
 sudo apt install -y tree-sitter-cli # Tree-sitter parser tooling (command: tree-sitter)
 sudo apt install -y mitmproxy       # Intercepting HTTP proxy (mitmproxy, mitmdump, mitmweb)
 sudo apt install -y codex           # OpenAI's coding agent for the terminal
+sudo apt install -y llmfit          # Which local LLMs fit your hardware
 sudo apt install -y ast-grep        # Structural code search and rewrite
 sudo apt install -y opencode-cli    # OpenCode AI coding agent for the terminal (command: opencode-cli)
 sudo apt install -y opencode        # OpenCode desktop app
@@ -328,7 +331,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit
 ```
 
 ## ⚠️ Important Information
