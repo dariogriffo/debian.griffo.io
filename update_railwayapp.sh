@@ -7,6 +7,9 @@ ARCHITECTURES="amd64,arm64,armhf,i386"
 find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 
 ./download_deb_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
+
+# No Ubuntu i386, as for the other i386 packages here.
+ARCHITECTURES="amd64,arm64,armhf"
 ./download_ubuntu_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
 
 cd ${PWD}
