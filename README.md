@@ -94,6 +94,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [pnpm](https://github.com/pnpm/pnpm) - Fast, disk-space-efficient package manager for Node.js (standalone build, no Node needed)
 - [fnm](https://github.com/Schniz/fnm) - Fast and simple Node.js version manager
 - [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
+- [aws-vault](https://github.com/ByteNess/aws-vault) - Keep AWS keys in your OS keyring and run commands with short-lived credentials (maintained ByteNess fork)
 - [Supabase CLI](https://github.com/supabase/cli) - Run Supabase locally, manage Postgres migrations and deploy Edge Functions
 - [Railway CLI](https://github.com/railwayapp/cli) - Deploy and manage your Railway projects from the terminal (package: railwayapp, command: railway)
 - [chezmoi](https://github.com/twpayne/chezmoi) - Manage your dotfiles across many machines from one git repository
@@ -192,6 +193,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [pnpm-debian](https://github.com/dariogriffo/pnpm-debian) - pnpm, Node.js package manager (standalone)
 - [fnm-debian](https://github.com/dariogriffo/fnm-debian) - fnm, Node.js version manager
 - [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
+- [aws-vault-debian](https://github.com/dariogriffo/aws-vault-debian) - aws-vault, AWS credentials in your keyring
 - [supabase-debian](https://github.com/dariogriffo/supabase-debian) - supabase, the Supabase CLI
 - [railway-debian](https://github.com/dariogriffo/railway-debian) - railwayapp, the Railway CLI
 - [chezmoi-debian](https://github.com/dariogriffo/chezmoi-debian) - chezmoi, dotfile manager
@@ -295,6 +297,7 @@ sudo apt install -y terragrunt      # OpenTofu/Terraform orchestrator
 sudo apt install -y flux            # Flux CD, GitOps for Kubernetes
 sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
 sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
+sudo apt install -y aws-vault       # AWS credentials in your keyring
 sudo apt install -y supabase        # Supabase CLI
 sudo apt install -y railwayapp      # Railway CLI (command: railway)
 sudo apt install -y awscli          # AWS CLI v2, replaces the distro awscli (command: aws)
@@ -355,7 +358,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault
 ```
 
 ## ⚠️ Important Information
