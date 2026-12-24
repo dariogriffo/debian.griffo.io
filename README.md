@@ -79,6 +79,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [llmfit](https://github.com/AlexsJones/llmfit) - Find out which local LLMs your hardware can run, and how well
 - [ast-grep](https://github.com/ast-grep/ast-grep) - Search, lint and rewrite code by its syntax tree (command: ast-grep; the sg alias is left out)
 - [kubeconform](https://github.com/yannh/kubeconform) - Fast Kubernetes manifest validator, including Custom Resources
+- [Terragrunt](https://github.com/gruntwork-io/terragrunt) - Orchestrate OpenTofu and Terraform across many modules and environments
 - [Flux CD](https://github.com/fluxcd/flux2) - The Flux CD command line for GitOps on Kubernetes
 - [k3d](https://github.com/k3d-io/k3d) - Run k3s Kubernetes clusters inside Docker containers
 - [actionlint](https://github.com/rhysd/actionlint) - Static checker for GitHub Actions workflow files
@@ -169,6 +170,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [llmfit-debian](https://github.com/dariogriffo/llmfit-debian) - llmfit, local LLM hardware fit
 - [ast-grep-debian](https://github.com/dariogriffo/ast-grep-debian) - ast-grep, structural code search
 - [kubeconform-debian](https://github.com/dariogriffo/kubeconform-debian) - kubeconform, Kubernetes manifest validator
+- [terragrunt-debian](https://github.com/dariogriffo/terragrunt-debian) - terragrunt, OpenTofu/Terraform orchestrator
 - [flux-debian](https://github.com/dariogriffo/flux-debian) - flux, the Flux CD CLI
 - [k3d-debian](https://github.com/dariogriffo/k3d-debian) - k3d, k3s clusters in Docker
 - [actionlint-debian](https://github.com/dariogriffo/actionlint-debian) - actionlint, GitHub Actions workflow linter
@@ -270,6 +272,7 @@ sudo apt install -y ast-grep        # Structural code search and rewrite
 sudo apt install -y opencode-cli    # OpenCode AI coding agent for the terminal (command: opencode-cli)
 sudo apt install -y opencode        # OpenCode desktop app
 sudo apt install -y kubeconform     # Kubernetes manifest validator
+sudo apt install -y terragrunt      # OpenTofu/Terraform orchestrator
 sudo apt install -y flux            # Flux CD, GitOps for Kubernetes
 sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
 sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
@@ -331,7 +334,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt
 ```
 
 ## ⚠️ Important Information
