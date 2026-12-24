@@ -88,6 +88,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Flux CD](https://github.com/fluxcd/flux2) - The Flux CD command line for GitOps on Kubernetes
 - [k3d](https://github.com/k3d-io/k3d) - Run k3s Kubernetes clusters inside Docker containers
 - [actionlint](https://github.com/rhysd/actionlint) - Static checker for GitHub Actions workflow files
+- [hadolint](https://github.com/hadolint/hadolint) - Lint Dockerfiles and the shell code inside their RUN lines
 - [zizmor](https://github.com/zizmorcore/zizmor) - Find security problems in your GitHub Actions workflows
 - [typos](https://github.com/crate-ci/typos) - Source code spell checker that finds and fixes typos in code
 - [Vale](https://github.com/vale-cli/vale) - Prose linter: lint docs against a style guide, from the terminal or CI
@@ -191,6 +192,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [flux-debian](https://github.com/dariogriffo/flux-debian) - flux, the Flux CD CLI
 - [k3d-debian](https://github.com/dariogriffo/k3d-debian) - k3d, k3s clusters in Docker
 - [actionlint-debian](https://github.com/dariogriffo/actionlint-debian) - actionlint, GitHub Actions workflow linter
+- [hadolint-debian](https://github.com/dariogriffo/hadolint-debian) - hadolint, Dockerfile linter
 - [zizmor-debian](https://github.com/dariogriffo/zizmor-debian) - zizmor, GitHub Actions security linter
 - [typos-debian](https://github.com/dariogriffo/typos-debian) - typos, source code spell checker
 - [vale-debian](https://github.com/dariogriffo/vale-debian) - vale, prose linter
@@ -313,6 +315,7 @@ sudo apt install -y supabase        # Supabase CLI
 sudo apt install -y railwayapp      # Railway CLI (command: railway)
 sudo apt install -y awscli          # AWS CLI v2, replaces the distro awscli (command: aws)
 sudo apt install -y actionlint      # GitHub Actions workflow linter
+sudo apt install -y hadolint        # Dockerfile linter
 sudo apt install -y zizmor          # GitHub Actions security linter
 sudo apt install -y typos           # Source code spell checker
 sudo apt install -y vale            # Prose linter for docs
@@ -370,7 +373,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint
 ```
 
 ## ⚠️ Important Information
