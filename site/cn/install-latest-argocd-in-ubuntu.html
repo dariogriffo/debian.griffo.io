@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 Argo CD CLI</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Argo CD CLI 3.6.7，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。Argo CD 的官方命令行客户端。">
+<meta name="keywords" content="argocd ubuntu, 安装 argocd, argo cd cli, argocd 命令行, argocd apt, argocd login, argocd app sync, gitops, kubernetes 持续交付, ubuntu 软件包, jammy, noble, questing, resolute, stonking, apt argocd">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 Argo CD CLI">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Argo CD CLI 3.6.7，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。Argo CD 的官方命令行客户端。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 Argo CD CLI">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Argo CD CLI 3.6.7，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。Argo CD 的官方命令行客户端。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-argocd-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-argocd-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 99 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-argocd-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 99 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>99 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：99 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🐙 在 Ubuntu 上安装最新版 Argo CD CLI</h1>
+        <p class="subtitle">Argo CD 的命令行客户端，Kubernetes 的 GitOps 交付工具</p>
+        <div class="version-badge">最新版本：3.6.7 · 更新于 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">3.6.7 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-argocd-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-argocd-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-argocd-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-argocd-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-argocd-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 Argo CD CLI？</h2>
+        <p>Argo CD CLI，也就是 <code>argocd</code>，是 <strong>Argo CD 的官方命令行客户端</strong>。Argo CD 是面向 Kubernetes 的声明式 GitOps 持续交付工具，它运行在你的集群里，让应用始终保持 Git 仓库所描述的状态；而 CLI 让你可以在终端或脚本里操控它。它可以用密码或 SSO 登录 Argo CD 服务器，然后创建、同步、比对、回滚和删除应用与 ApplicationSet，并管理项目、仓库、仓库凭据、集群、证书、GPG 密钥和账户。加上 <code>--core</code> 时，它会直接与 Kubernetes API 通信，不经过 API 服务器。这个软件包只包含 CLI：Argo CD 的服务端组件以上游的容器镜像运行在 Kubernetes 中。Argo CD 是 CNCF 项目，采用 Apache-2.0 许可证。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> Argo CD 的新版本会带来修复、安全补丁和新命令，CLI 最好跟着你升级的服务器一起更新。两个发行版的官方仓库都没有打包 Argo CD，没有这个仓库，CLI 就只能手动下载二进制文件，而且每次发布都要重来一遍。在这里，一条普通的 <code>apt upgrade</code> 就能让它保持最新，无论是你的工作机，还是运行流水线的机器。
+        </div>
+
+        <h3>⚡ Argo CD CLI 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔐 随心登录</h4>
+                <p><code>argocd login</code> 支持用户名和密码、通过身份提供商的 <code>--sso</code>，或客户端证书；<code>argocd context</code> 可以在已登录的服务器之间切换。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔄 同步、比对、回滚</h4>
+                <p><code>app sync</code> 应用目标状态，<code>app diff</code> 显示将要发生的变化，有变化时以状态 1 退出，<code>app history</code> 配合 <code>app rollback</code> 可以回到之前的部署。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧩 ApplicationSet 与项目</h4>
+                <p><code>argocd appset create</code> 接受一个或多个 ApplicationSet 文件，加上 <code>--dry-run</code> 可以先看会生成哪些应用；<code>argocd proj</code> 管理约束这些应用的项目。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔌 仓库与集群</h4>
+                <p><code>repo add</code> 支持 HTTPS 或 SSH，<code>repocreds</code> 管理凭据模板，<code>cluster add</code> 从 kubeconfig 的某个上下文添加集群，<code>cert</code> 和 <code>gpg</code> 管理 known hosts 与提交签名校验密钥。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>☸️ Core 模式</h4>
+                <p><code>--core</code> 绕过 API 服务器，通过你的 kubeconfig 工作，适合没有 API 服务器的安装；此时 <code>argocd admin dashboard</code> 可以在本地启动 Web UI。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🤖 为脚本而生</h4>
+                <p>通过 <code>--auth-token</code> 或 <code>ARGOCD_AUTH_TOKEN</code> 提供认证令牌，用 <code>-o</code> 输出 JSON 或 YAML，<code>app wait</code> 会一直等到应用同步完成且状态健康。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 99 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 99 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。Argo CD CLI 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 Argo CD CLI</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 argocd</span>
+sudo apt install argocd
+
+<span class="comment"># 验证安装</span>
+dpkg -s argocd | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 argocd</span>
+apt install argocd
+
+<span class="comment"># 验证安装</span>
+dpkg -s argocd | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：登录你的 Argo CD 服务器</h3>
+            <div class="code-block"><pre><code><span class="comment"># 用用户名和密码登录（argocd 会提示输入）</span>
+argocd login argocd.example.com
+
+<span class="comment"># 或者通过身份提供商，在浏览器中登录</span>
+argocd login argocd.example.com --sso
+
+<span class="comment"># 全新安装？从集群中读取初始 admin 密码</span>
+<span class="comment">#（通过你的 kubeconfig），登录后再修改它</span>
+argocd admin initial-password -n argocd
+argocd account update-password</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>应用：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 列出应用，并查看其中一个的详情</span>
+argocd app list
+argocd app get guestbook
+
+<span class="comment"># 从 Git 仓库创建应用，同步并等待完成</span>
+argocd app create guestbook \
+  --repo https://github.com/argoproj/argocd-example-apps.git \
+  --path guestbook \
+  --dest-server https://kubernetes.default.svc \
+  --dest-namespace default
+argocd app sync guestbook
+argocd app wait guestbook</code></pre></div>
+
+        <p><strong>检查与回滚：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 会有什么变化？实际状态与目标状态不同时退出状态为 1</span>
+argocd app diff guestbook
+
+<span class="comment"># 查看部署历史，然后回滚到之前的某个历史 ID</span>
+<span class="comment">#（启用了自动同步的应用需要先关闭自动同步）</span>
+argocd app history guestbook
+argocd app rollback guestbook 2</code></pre></div>
+
+        <p><strong>仓库、集群与版本：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 通过 SSH 注册一个私有仓库</span>
+argocd repo add git@git.example.com:team/deploy.git \
+  --ssh-private-key-path ~/.ssh/id_ed25519
+
+<span class="comment"># 从 kubeconfig 的某个上下文添加集群</span>
+argocd cluster add my-cluster-context
+
+<span class="comment"># 查看已安装的版本以及可用的最新版本</span>
+argocd version --client
+apt policy argocd</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>argocd 是一个客户端：它需要一套可以对话的 Argo CD 安装，在此基础上，终端和流水线能去的地方它都能去：</p>
+            <ul>
+                <li><strong>Argo CD 本身：</strong> API 服务器、repo server 和 application controller 以上游的容器镜像运行在 Kubernetes 中，通过上游的清单或 Argo 项目的 Helm chart 安装；这个软件包不包含它们</li>
+                <li><strong>CI 流水线：</strong> 用 <code>--auth-token</code> 或 <code>ARGOCD_AUTH_TOKEN</code> 免交互登录，用 <code>app diff</code> 的退出码和 <code>app wait</code> 把关部署</li>
+                <li><strong>SSO：</strong> <code>argocd login --sso</code> 通过软件包建议安装的 xdg-utils 打开默认浏览器，并在本地 8085 端口等待回调；<code>--sso-launch-browser=false</code> 可以阻止它打开浏览器</li>
+                <li><strong>代理：</strong> 当 Argo CD 服务器位于不支持 HTTP/2 的代理之后时，使用 <code>--grpc-web</code></li>
+                <li><strong>Kubernetes 访问：</strong> <code>--core</code> 和 <code>argocd admin</code> 命令直接使用你的 kubeconfig；<code>--kube-context</code> 用来选择上下文</li>
+                <li><strong>Shell 补全：</strong> 安装了 bash、zsh 和 fish 补全；Ubuntu 的 fish-common 自带一个较旧的 <code>argocd.fish</code>，而本软件包放在 <code>vendor_completions.d</code> 中的版本优先生效</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 没有打包 Argo CD，在全新系统上 <code>apt install argocd</code> 会失败</li>
+                <li><strong>上游下载：</strong>从 GitHub 发布页下载单个二进制文件，手动加上可执行权限并复制到 PATH 中，之后每次发布都要再来一遍</li>
+                <li><strong>从源码构建：</strong>需要 Go 工具链和仓库的检出，得到的二进制文件 apt 一无所知</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong> Debian 和 Ubuntu 的官方仓库都没有 Argo CD；这个仓库打包的是上游官方发布的二进制文件，逐字节一致，并已按上游公布的校验和验证</li>
+            <li>✅ <strong>处处同名：</strong> 软件包叫 <code>argocd</code>，命令也叫 <code>argocd</code>：<code>sudo apt install argocd</code>，然后运行 <code>argocd</code></li>
+            <li>✅ <strong>只有一个小依赖：</strong> 静态链接的 Go 二进制，只需要 <code>ca-certificates</code>，用于与 Argo CD 服务器和 Kubernetes 的 TLS 连接；<code>argocd login --sso</code> 建议安装 <code>xdg-utils</code></li>
+            <li>✅ <strong>完整的软件包：</strong> <code>/usr/bin/argocd</code> 以及 bash、zsh 和 fish 补全；下载体积较大，约 80 MB，安装后约占 265 MB，因为上游发布的二进制没有 strip，软件包原样保留</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>四种架构：</strong> 在所有支持的版本上提供 amd64、arm64、ppc64el 和 s390x；没有 i386、armel、armhf、riscv64 或 loong64 构建，因为上游没有为它们发布 Linux 二进制文件</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/argocd-debian" target="_blank" rel="noopener">🐙 argocd-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-kubeconform-in-ubuntu.html">kubeconform</a> - 在 Argo CD 同步之前校验 GitOps 仓库里的清单</li>
+            <li><a href="/install-latest-k9s-in-ubuntu.html">k9s</a> - 用终端界面查看 Argo CD 部署的工作负载</li>
+            <li><a href="/install-latest-yq-in-ubuntu.html">yq</a> - 查询和编辑构成你的应用的 YAML</li>
+            <li><a href="/install-latest-lazygit-in-ubuntu.html">lazygit</a> - git 的终端界面，用来提交 Argo CD 会拾取的改动</li>
+            <li><a href="/install-latest-just-in-ubuntu.html">just</a> - 命令运行器，把登录、diff 和 sync 等日常操作写成简短的 recipe</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 运维 Argo CD 的平台工程师和 DevOps 工程师、更愿意在终端而不是 Web UI 里同步和比对的开发者、通过 Argo CD 部署的 CI 流水线，以及在 ppc64el 或 s390x 上、想用和大家一样的 CLI 的团队。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 本仓库最近发布</h2>
+<ul class="release-list">
+<li><code>3.6.7</code>: 2026-12-24</li>
+</ul>
+<h2>❓ 常见问题</h2>
+<details><summary>Argo CD CLI 在官方 Ubuntu 软件源中吗？</summary><p>不在, 官方 Ubuntu 源没有打包 Argo CD CLI。本仓库目前是唯一的 apt 来源，提供 Argo CD CLI 3.6.7。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 Argo CD CLI？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install argocd。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Argo CD CLI 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Ubuntu 源没有打包 Argo CD CLI。本仓库目前是唯一的 apt 来源，提供 Argo CD CLI 3.6.7。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 Argo CD CLI？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install argocd。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Argo CD CLI on Ubuntu",
+ "description": "Complete guide to installing the latest Argo CD CLI, the argocd command-line client for Argo CD, on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Argo CD CLI",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "The official command-line client for Argo CD, the declarative GitOps continuous delivery tool for Kubernetes: log in to an Argo CD server, sync, diff and roll back applications, and manage ApplicationSets, projects, repositories and clusters, with bash, zsh and fish completions",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-argocd-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
