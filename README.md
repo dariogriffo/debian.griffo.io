@@ -92,7 +92,9 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [golangci-lint](https://github.com/golangci/golangci-lint) - Fast linters runner for Go (needs a Go toolchain installed)
 - [rtk](https://github.com/rtk-ai/rtk) - Compresses command output before it reaches your AI coding agent; package rtk-oss, the Apache-2.0 edition (command: rtk)
 - [pnpm](https://github.com/pnpm/pnpm) - Fast, disk-space-efficient package manager for Node.js (standalone build, no Node needed)
+- [fnm](https://github.com/Schniz/fnm) - Fast and simple Node.js version manager
 - [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
+- [Supabase CLI](https://github.com/supabase/cli) - Run Supabase locally, manage Postgres migrations and deploy Edge Functions
 - [Railway CLI](https://github.com/railwayapp/cli) - Deploy and manage your Railway projects from the terminal (package: railwayapp, command: railway)
 - [chezmoi](https://github.com/twpayne/chezmoi) - Manage your dotfiles across many machines from one git repository
 - [AWS CLI v2](https://github.com/aws/aws-cli) - AWS's official signed CLI build; package awscli, upgrades the distro awscli in place (commands: aws, aws_completer)
@@ -188,7 +190,9 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [golangci-lint-debian](https://github.com/dariogriffo/golangci-lint-debian) - golangci-lint, Go linters runner
 - [rtk-debian](https://github.com/dariogriffo/rtk-debian) - rtk, token-saving output filter for AI coding agents (package rtk-oss)
 - [pnpm-debian](https://github.com/dariogriffo/pnpm-debian) - pnpm, Node.js package manager (standalone)
+- [fnm-debian](https://github.com/dariogriffo/fnm-debian) - fnm, Node.js version manager
 - [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
+- [supabase-debian](https://github.com/dariogriffo/supabase-debian) - supabase, the Supabase CLI
 - [railway-debian](https://github.com/dariogriffo/railway-debian) - railwayapp, the Railway CLI
 - [chezmoi-debian](https://github.com/dariogriffo/chezmoi-debian) - chezmoi, dotfile manager
 - [awscli-debian](https://github.com/dariogriffo/awscli-debian) - AWS CLI v2 (package awscli)
@@ -269,6 +273,7 @@ sudo apt install -y herdr-core      # Terminals for coding agents that stay aliv
 sudo apt install -y maki            # AI coding agent for the terminal, Lua plugins
 sudo apt install -y uv              # Fast Python package manager
 sudo apt install -y pnpm            # Fast Node.js package manager (pn, pnpx, pnx)
+sudo apt install -y fnm             # Node.js version manager
 sudo apt install -y gitui           # Terminal UI for git
 sudo apt install -y difftastic      # Structural diff (command: difft)
 sudo apt install -y git-delta       # Syntax-highlighting pager for git (command: delta)
@@ -290,6 +295,7 @@ sudo apt install -y terragrunt      # OpenTofu/Terraform orchestrator
 sudo apt install -y flux            # Flux CD, GitOps for Kubernetes
 sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
 sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
+sudo apt install -y supabase        # Supabase CLI
 sudo apt install -y railwayapp      # Railway CLI (command: railway)
 sudo apt install -y awscli          # AWS CLI v2, replaces the distro awscli (command: aws)
 sudo apt install -y actionlint      # GitHub Actions workflow linter
@@ -349,7 +355,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm
 ```
 
 ## ⚠️ Important Information
