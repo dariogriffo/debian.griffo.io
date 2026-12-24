@@ -80,6 +80,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [actionlint](https://github.com/rhysd/actionlint) - Static checker for GitHub Actions workflow files
 - [rtk](https://github.com/rtk-ai/rtk) - Compresses command output before it reaches your AI coding agent; package rtk-oss, the Apache-2.0 edition (command: rtk)
 - [pnpm](https://github.com/pnpm/pnpm) - Fast, disk-space-efficient package manager for Node.js (standalone build, no Node needed)
+- [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -159,6 +160,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [actionlint-debian](https://github.com/dariogriffo/actionlint-debian) - actionlint, GitHub Actions workflow linter
 - [rtk-debian](https://github.com/dariogriffo/rtk-debian) - rtk, token-saving output filter for AI coding agents (package rtk-oss)
 - [pnpm-debian](https://github.com/dariogriffo/pnpm-debian) - pnpm, Node.js package manager (standalone)
+- [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
 
 ## 🐧 Supported Debian Distributions
 
@@ -243,6 +245,7 @@ sudo apt install -y tree-sitter-cli # Tree-sitter parser tooling (command: tree-
 sudo apt install -y mitmproxy       # Intercepting HTTP proxy (mitmproxy, mitmdump, mitmweb)
 sudo apt install -y codex           # OpenAI's coding agent for the terminal
 sudo apt install -y kubeconform     # Kubernetes manifest validator
+sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
 sudo apt install -y actionlint      # GitHub Actions workflow linter
 sudo apt install -y rtk-oss         # Cuts AI agent tokens spent on command output (command: rtk)
 
@@ -297,7 +300,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl
 ```
 
 ## ⚠️ Important Information
