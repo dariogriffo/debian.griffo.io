@@ -29,6 +29,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Bun](https://bun.sh/) - Fast all-in-one JavaScript runtime
 - [TigerBeetle](https://tigerbeetle.com/) - Distributed financial transactions database
 - [Helix](https://helix-editor.com/) - Post-modern modal text editor
+- [Typst](https://github.com/typst/typst) - Markup-based typesetting for papers, reports and slides, a modern alternative to LaTeX
 - [Forgejo Runner](https://forgejo.org/docs/latest/admin/actions/) - CI/CD runner for Forgejo Actions
 - [Headscale](https://headscale.net/) - Self-hosted implementation of the Tailscale control server
 - [Garage](https://garagehq.deuxfleurs.fr/) - Self-hosted S3-compatible object storage
@@ -140,6 +141,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [bun-debian](https://github.com/dariogriffo/bun-debian) - JavaScript runtime
 - [tigerbeetle-debian](https://github.com/dariogriffo/tigerbeetle-debian) - Financial database
 - [helix-debian](https://github.com/dariogriffo/helix-debian) - Modal text editor
+- [typst-debian](https://github.com/dariogriffo/typst-debian) - typst, typesetting
 - [forgejo-runner-debian](https://github.com/dariogriffo/forgejo-runner-debian) - Forgejo Actions runner
 - [headscale-debian](https://github.com/dariogriffo/headscale-debian) - Tailscale control server
 - [garage-debian](https://github.com/dariogriffo/garage-debian) - S3-compatible object storage
@@ -376,6 +378,7 @@ sudo apt install -y tigerbeetle  # Financial transactions database
 
 # AI, Infrastructure & Ops Tools
 sudo apt install -y helix           # Post-modern modal text editor
+sudo apt install -y typst           # Markup-based typesetting (LaTeX alternative)
 sudo apt install -y fresh-editor    # Terminal IDE and text editor (command: fresh)
 sudo apt install -y open-idea       # IntelliJ IDEA-style IDE rebuilt in Rust (command: openidea)
 sudo apt install -y forgejo-runner  # CI/CD runner for Forgejo Actions
@@ -394,7 +397,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst
 ```
 
 ## ⚠️ Important Information
