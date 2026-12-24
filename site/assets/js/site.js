@@ -370,6 +370,50 @@
     box.insertAdjacentElement('afterend', more);
   });
 
+  // ── Search the version table ──
+  // A filter box above the table (script-only, so it never shows where it
+  // could not work). Typing shows every matching row, folded or not; clearing
+  // it puts the fold back unless the reader had already expanded the list.
+  document.querySelectorAll('[data-search]').forEach(function (box) {
+    var rows = box.querySelectorAll('tbody tr');
+    if (!rows.length) { return; }
+    var keys = Array.prototype.map.call(rows, function (tr) {
+      var a = tr.querySelector('td a');
+      return ((a ? a.textContent + ' ' + a.getAttribute('href') : tr.textContent) || '')
+        .toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g, ' ');
+    });
+    var wrap = document.createElement('div');
+    wrap.className = 'tool-search';
+    var input = document.createElement('input');
+    input.type = 'search';
+    input.placeholder = box.dataset.search;
+    input.setAttribute('aria-label', box.dataset.search.replace(/[.\u2026]+$/, ''));
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    wrap.appendChild(input);
+    var empty = document.createElement('p');
+    empty.className = 'tool-search-empty';
+    empty.hidden = true;
+    box.insertAdjacentElement('beforebegin', wrap);
+    box.insertAdjacentElement('afterend', empty);
+    var folded = box.classList.contains('is-folded');
+    input.addEventListener('input', function () {
+      var q = input.value.toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g, ' ').trim();
+      var toggle = box.parentNode.querySelector('.fold-toggle');
+      if (toggle === null) { folded = false; }
+      var shown = 0;
+      Array.prototype.forEach.call(rows, function (tr, i) {
+        var hit = !q || q.split(' ').every(function (w) { return keys[i].indexOf(w) !== -1; });
+        tr.hidden = !hit;
+        if (hit) { shown++; }
+      });
+      box.classList.toggle('is-folded', folded && !q);
+      if (toggle) { toggle.hidden = !!q; }
+      empty.hidden = !q || shown > 0;
+      empty.textContent = box.dataset.searchEmpty + ' \u201c' + input.value.trim() + '\u201d';
+    });
+  });
+
   // ── "Under the hood" opens on its own anchor ──
   // The section is a collapsed <details>, so a nav link or a search result
   // landing on #source would otherwise arrive at a closed box.
