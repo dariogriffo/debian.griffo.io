@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Railway CLI unter Ubuntu per apt installieren</title>
+<meta name="description" content="Railway CLI 5.91.2 per apt auf Jammy, Noble, Questing, Resolute und Stonking, nicht in den Ubuntu-Archiven. Paket railwayapp.">
+<meta name="keywords" content="railway cli ubuntu, railway cli installieren ubuntu, railwayapp, railway cli, railway.com, railway up, railway deploy, railway apt, ubuntu pakete, jammy, noble, questing, apt railwayapp">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html">
+<meta property="og:title" content="Railway CLI unter Ubuntu per apt installieren">
+<meta property="og:description" content="Railway CLI 5.91.2 per apt auf Jammy, Noble, Questing, Resolute und Stonking, nicht in den Ubuntu-Archiven. Paket railwayapp.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html">
+<meta property="twitter:title" content="Railway CLI unter Ubuntu per apt installieren">
+<meta property="twitter:description" content="Railway CLI 5.91.2 per apt auf Jammy, Noble, Questing, Resolute und Stonking, nicht in den Ubuntu-Archiven. Paket railwayapp.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-railway-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-railway-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/de/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Arbeiten</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editoren & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell-Tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Entwickeln</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & Sprachen</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Alles andere</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Speicher & Backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Medien</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/de/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Alle 99 Tools</b><small>Der ganze Katalog</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Erst kostenlos testen</b><small>Der kostenlose Mirror braucht kein Konto. Er liegt höchstens zwei Monate hinter Upstream, Sicherheitsupdates kommen sofort.</small><span class="mega-card-go">Kostenlosen Mirror nutzen →</span></a></div></li>
+    <li><a href="/de/#install">Installation</a></li>
+    <li><a href="/de/#versions">Versionen</a></li>
+    <li><a href="/de/#reviews">Bewertungen</a></li>
+    <li><a href="/de/#pricing">Preise</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressourcen<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/de/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Unter der Haube</b><small>Signatur, Quellen und Build-Pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Wie Pakete gebaut werden</b><small>Öffentliche Build-Skripte, CI-Logs und Quellpakete</small></span></a><a class="mega-item" href="/de/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>So funktioniert der Zugang</b><small>Zugangsdaten, Verlängerung, Kündigung, Erstattung</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architekturen</b><small>Welches Tool für welche CPU</small></span></a><a class="mega-item" href="/de/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt meldet 401?</b><small>Was er bedeutet und drei Lösungen</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Paketierungs-Repos und Diskussionen</small></span></a></div></li>
+    <li><a href="/de/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Sprache wählen"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Deutsch</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-railway-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/de/#pricing" class="nav-cta">Pläne ansehen</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menü umschalten" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/de/#packages" class="mobile-menu-link" data-index="01">Pakete</a>
+      <a href="/de/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/de/#versions" class="mobile-menu-link" data-index="03">Versionen</a>
+      <a href="/de/#source" class="mobile-menu-link" data-index="04">Quellcode</a>
+      <a href="/de/#reviews" class="mobile-menu-link" data-index="05">Bewertungen</a>
+      <a href="/de/#pricing" class="mobile-menu-link" data-index="06">Preise</a>
+      <a href="/de/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editoren & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell-Tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & Sprachen</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Speicher & Backup</a><a href="/media-for-debian-ubuntu.html">🎧 Medien</a></div><p class="mobile-menu-h">Ressourcen</p><div class="mobile-menu-grid"><a href="/de/#packages">📦 Alle 99 Tools</a><a href="/de/#source">🔍 Unter der Haube</a><a href="/how-packages-are-built.html">🛠️ Wie Pakete gebaut werden</a><a href="/de/how-subscriptions-work.html">🔑 So funktioniert der Zugang</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/de/#pricing" class="btn-primary">Pläne ansehen</a>
+      <p class="mobile-menu-note"><a href="/free.html">Kostenloses Repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll-Fortschritt">
+  <span class="side-label">Scrollen</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Noch {n} Tage" data-promo-last="Letzter Tag"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Weihnachts-Sale: 20 % auf alle Pläne.</strong> <span data-amount="12">€12</span> im Jahr oder <span data-amount="120">€120</span> für immer, nur bis 31. Dezember.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/de/#pricing">20 % sparen &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>99 Entwickler-Tools, immer aktuell</strong> — neue Upstream-Releases landen innerhalb von Stunden in <code>apt</code>.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord beitreten</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Der apt-Mirror erfordert ein Abo.
+      <a href="/de/#pricing">Preise ansehen</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Kostenloses Repository: 7 von 99 Tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/de/apt-401-unauthorized.html">apt meldet 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🚄 Neuestes Railway CLI unter Ubuntu installieren</h1>
+        <p class="subtitle">Deine Railway-Projekte vom Terminal aus deployen und verwalten</p>
+        <div class="version-badge">Neueste Version: 5.91.2 · aktualisiert 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Quelle</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">5.91.2 ✅</td></tr>
+<tr><td>Offizielles Ubuntu</td><td class="vc-lose">🚫 nicht paketiert</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Zurück zur Startseite</a>
+
+        <div class="notice-box"><strong>📌 Installation auf einer bestimmten Version?</strong> <a href="/install-railway-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-railway-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-railway-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-railway-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-railway-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>Was ist Railway CLI?</h2>
+        <p>Railway CLI ist <strong>die Kommandozeile für Railway</strong> (railway.com). Sie verknüpft ein lokales Verzeichnis mit einem Railway-Projekt, deployt es mit <code>railway up</code>, startet lokale Befehle mit den Umgebungsvariablen eines Services (<code>railway run</code>), streamt Build- und Deploy-Logs, öffnet Datenbank-Shells und verwaltet Umgebungen, Variablen, Domains und Volumes. Außerdem richtet sie den MCP-Server und die Skills von Railway für deine KI-Coding-Agenten ein. Das Paket heißt <code>railwayapp</code>, wie das eigene .deb von upstream; der Befehl ist <code>railway</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Warum die neueste Version zählt:</strong> Railway CLI entwickelt sich schnell: upstream hat in den neun Tagen bis zum 19. Dezember 2026 30 Releases veröffentlicht, oft mehrere an einem Tag. Weder Debian noch Ubuntu paketieren es, und beim Installationsskript, beim npm-Paket oder beim .deb von upstream bleibt das Aktualisieren an dir hängen. Hier erledigt das ein normales <code>apt upgrade</code>, auf jedem Arbeitsrechner und jedem CI-Runner.
+        </div>
+
+        <h3>⚡ Hauptfunktionen von Railway CLI</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🚀 Deploy aus jedem Verzeichnis</h4>
+                <p><code>railway up</code> lädt das aktuelle Verzeichnis hoch, baut und deployt es und streamt die Build-Logs. <code>--detach</code> kehrt sofort zurück, <code>--ci</code> hört nach dem Build auf. Beim ersten Aufruf meldet es dich an und legt das Projekt an.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔑 Service-Variablen lokal</h4>
+                <p><code>railway run</code> startet einen beliebigen lokalen Befehl mit den Variablen des verknüpften Services und der Umgebung, und <code>railway shell</code> öffnet eine Subshell mit ihnen, damit lokaler Code mit denselben Datenbanken und APIs spricht.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📜 Logs griffbereit</h4>
+                <p><code>railway logs</code> streamt die Deploy-Logs, <code>--build</code> wechselt zum Build, und <code>--lines</code>, <code>--since</code> oder <code>--until</code> holen stattdessen den Verlauf. HTTP-, Netzwerkfluss- und DNS-Logs gibt es auch.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗄️ Datenbank-Shells</h4>
+                <p><code>railway connect</code> öffnet <code>psql</code>, <code>mongosh</code>, <code>redis-cli</code> oder <code>mysql</code> für einen Datenbank-Service, und <code>--tunnel-only</code> öffnet nur den Tunnel für einen grafischen Client.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 Umgebungen, Domains, Volumes</h4>
+                <p>Umgebungen anlegen und wechseln, Variablen setzen und bearbeiten, eine Railway-Domain erzeugen oder eine eigene hinzufügen, Volumes anhängen und per SSH in einen laufenden Service, alles ohne das Dashboard zu öffnen.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🤖 Bereit für KI-Agenten</h4>
+                <p><code>railway setup agent</code> installiert die Skills von Railway und richtet seinen MCP-Server für Claude Code, Cursor, Codex, OpenCode, GitHub Copilot und weitere Agenten ein, die es auf deinem Rechner findet.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Immer vor den offiziellen Archiven:</strong> Debian und Ubuntu frieren Paketversionen beim Release ein. Dieses Repository veröffentlicht neue Upstream-Releases in der Regel innerhalb von Stunden. Ein einfaches <code>apt upgrade</code> hält dich auf der neuesten Version.
+        </div>
+
+        <h2>📦 Installation aus deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Wählen Sie, wie die Befehle ausgeführt werden"><span class="variant-toggle-label">Befehle ausführen</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">mit sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">als root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Schritt 1: Repository hinzufügen</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Ein kostenloses Repository deckt 7 von 99 Tools ab.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> braucht weder Konto noch Abo, enthält aber nur 7 der 99 Tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud und Zed. Railway CLI ist nicht dabei, daher ist das Repository oben die einzige apt-Quelle dafür; die .deb-Datei selbst bleibt auf GitHub kostenlos.</p>
+  <p class="free-lane-more"><a href="/free.html">So funktioniert das kostenlose Repository →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Schritt 2: Railway CLI installieren</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Neuestes Railway CLI installieren</span>
+<span class="comment"># Das Paket heißt railwayapp, der Befehl railway</span>
+sudo apt install railwayapp
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s railwayapp | grep Version
+railway --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Neuestes Railway CLI installieren</span>
+<span class="comment"># Das Paket heißt railwayapp, der Befehl railway</span>
+apt install railwayapp
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s railwayapp | grep Version
+railway --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Schritt 3: Der erste Start</h3>
+            <div class="code-block"><pre><code><span class="comment"># Über den Browser anmelden</span>
+railway login
+
+<span class="comment"># Auf einem Server oder per SSH stattdessen mit einem Code anmelden</span>
+railway login --browserless
+
+<span class="comment"># Prüfen, mit welchem Konto du angemeldet bist</span>
+railway whoami</code></pre></div>
+        </div>
+
+        <h3>🎯 Grundlegende Verwendungsbeispiele</h3>
+
+        <p><strong>Ein Projekt deployen:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Ein Projekt für dieses Verzeichnis anlegen oder ein bestehendes verknüpfen</span>
+railway init
+railway link
+
+<span class="comment"># Das aktuelle Verzeichnis hochladen, bauen und deployen</span>
+railway up
+
+<span class="comment"># Den Deploy starten und zurückkehren, ohne darauf zu warten</span>
+railway up --detach
+
+<span class="comment"># Projekt, Umgebung und Service, mit denen dieses Verzeichnis verknüpft ist</span>
+railway status</code></pre></div>
+
+        <p><strong>Mit einem Service arbeiten:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Einen lokalen Befehl mit den Variablen des Services starten</span>
+railway run npm start
+
+<span class="comment"># Den Deploy-Logs folgen, oder den Build-Logs</span>
+railway logs
+railway logs --build
+
+<span class="comment"># Variablen setzen und auflisten</span>
+railway variable set API_KEY=change-me
+railway variable list
+
+<span class="comment"># Eine Shell auf einem Datenbank-Service öffnen (braucht den lokalen Client, z. B. psql)</span>
+railway connect postgres
+
+<span class="comment"># Dem Service eine Railway-Domain geben</span>
+railway domain</code></pre></div>
+
+        <p><strong>Aktuell bleiben:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Railway CLI wird mit dem restlichen System aktualisiert</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy railwayapp
+
+<span class="comment"># Wieder entfernen</span>
+sudo apt remove railwayapp</code></pre><pre class="variant variant-root"><code><span class="comment"># Railway CLI wird mit dem restlichen System aktualisiert</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy railwayapp
+
+<span class="comment"># Wieder entfernen</span>
+apt remove railwayapp</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Werkzeug-Integrationen</h4>
+            <p>Die CLI spricht mit der API von Railway; auf deiner Seite zählen ein paar lokale Werkzeuge und Einstellungen:</p>
+            <ul>
+                <li><strong>Datenbank-Clients:</strong> <code>railway connect</code> startet den Client auf deinem Rechner, installiere ihn also vorher: <code>postgresql-client</code> für <code>psql</code>, <code>redis-tools</code> für <code>redis-cli</code>, einen MySQL-Client oder <code>mongosh</code> von MongoDB</li>
+                <li><strong>CI:</strong> setze <code>RAILWAY_TOKEN</code> auf ein Projekt-Token oder <code>RAILWAY_API_TOKEN</code> auf ein Konto- oder Workspace-Token statt <code>railway login</code>, und deploye mit <code>railway up --ci</code></li>
+                <li><strong>KI-Coding-Agenten:</strong> <code>railway setup agent -y</code> richtet den Railway-MCP-Server und die Skills für die erkannten Agenten ein; <code>railway mcp install --agent cursor</code> richtet einen einzelnen ein</li>
+                <li><strong>Shell-Vervollständigung:</strong> das Paket liefert keine mit; <code>railway completion bash</code> (oder <code>zsh</code>, <code>fish</code>) gibt ein Skript aus, das du in der Startdatei deiner Shell einbindest</li>
+                <li><strong>Updates:</strong> in <code>/usr/bin</code> installiert, ersetzt sich die CLI nie selbst; <code>railway upgrade</code> gibt nur Upgrade-Hinweise aus, und <code>railway autoupdate status</code> meldet "Notification only"</li>
+                <li><strong>Telemetrie:</strong> <code>railway telemetry status</code> zeigt die aktuelle Einstellung, und <code>railway telemetry disable</code> oder <code>DO_NOT_TRACK=1</code> schaltet sie ab</li>
+                <li><strong>Deine Werkzeuge:</strong> <code>railway run</code> umhüllt jeden lokalen Befehl, etwa Bun, Deno, pnpm oder uv, die alle auch über deb.griffo.io paketiert sind</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Warum deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository-Vergleich:</strong>
+            <ul>
+                <li><strong>Offizielles Ubuntu:</strong> paketiert Railway CLI nicht, <code>apt install railwayapp</code> schlägt auf einem frischen System fehl (<code>railway-gtk</code> dort ist eine nicht verwandte Fahrplan-App)</li>
+                <li><strong>Upstream-Downloads:</strong> ein curl-in-die-Shell-Skript nach <code>~/.railway/bin</code>, ein npm-Paket oder ein <code>.deb</code> von der GitHub-Release-Seite, für jedes Release erneut von Hand geholt</li>
+                <li><strong>Selbst aus dem Quelltext bauen:</strong> eine Rust-Toolchain und ein cargo-Build, für jedes Release erneut</li>
+                <li><strong>deb.griffo.io:</strong> neueste Version mit automatischen Updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Die einzige apt-Quelle:</strong> Railway CLI ist weder in den Debian- noch in den Ubuntu-Archiven; dieses Repository liefert die offizielle Release-Binärdatei von upstream unverändert</li>
+            <li>✅ <strong>Paket railwayapp, Befehl railway:</strong> <code>sudo apt install railwayapp</code>, dann <code>railway</code>; <code>railwayapp</code> ist auch der Name des eigenen .deb von upstream, hast du das installiert, übernimmt apt es ab dem nächsten Upstream-Release</li>
+            <li>✅ <strong>Keine Selbst-Updates:</strong> in <code>/usr/bin</code> installiert, gilt die CLI als Systempaket und lädt nie selbst ein neues Release herunter oder tauscht sich aus; Updates kommen über apt</li>
+            <li>✅ <strong>Vollständiges Paket:</strong> die statische musl-Binärdatei von upstream als <code>/usr/bin/railway</code>, derselbe Pfad wie beim .deb von upstream, ohne Laufzeitabhängigkeiten</li>
+            <li>✅ <strong>Automatische Updates:</strong> Pakete werden innerhalb von Stunden nach dem Upstream-Release aktualisiert</li>
+            <li>✅ <strong>Drei Architekturen:</strong> amd64, arm64 und armhf auf Ubuntu 22.04, 24.04, 25.10, 26.04 und 26.10; das i386-Paket gibt es nur für Debian, weil Ubuntu kein i386-Release hat; einen Build für armel, ppc64el, riscv64 oder s390x gibt es nicht</li>
+            <li>✅ <strong>Multi-Distribution:</strong> läuft auf Ubuntu 22.04, 24.04, 25.10, 26.04 und 26.10</li>
+            <li>✅ <strong>Einfache Wartung:</strong> Updates mit den üblichen apt-Befehlen</li>
+        </ul>
+
+        <h3>📦 Paket-Build-Repository</h3>
+        <p>Die Ubuntu-Pakete werden in diesem GitHub-Repository automatisch gebaut und gepflegt:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/railway-debian" target="_blank" rel="noopener">🚄 railway-debian</a> - Builds der neuesten Releases</li>
+        </ul>
+
+        <h3>🔗 Verwandte Pakete</h3>
+        <p>Ebenfalls verfügbar über deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-flyctl-in-ubuntu.html">flyctl</a> - Die Kommandozeile von Fly.io, für Apps auf Fly.io</li>
+            <li><a href="/install-latest-uncloud-in-ubuntu.html">Uncloud</a> - Container über deine eigenen Server verteilen, für Apps, die du lieber selbst hostest</li>
+            <li><a href="/install-latest-bun-in-ubuntu.html">Bun</a> - Eine JavaScript-Laufzeit mit Paketmanager, lokal mit <code>railway run</code> zu starten</li>
+            <li><a href="/install-latest-deno-in-ubuntu.html">Deno</a> - Eine sichere Laufzeit für JavaScript und TypeScript, gleiche Idee</li>
+            <li><a href="/install-latest-just-in-ubuntu.html">just</a> - Ein Befehlsausführer, um deine Deploy-Befehle in einer Datei zu halten</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal für:</strong> Entwickler, die vom eigenen Rechner aus auf Railway deployen, Teams, die auf jedem Arbeitsrechner und CI-Runner dieselbe CLI-Version ohne curl-Skript wollen, und alle, die einen KI-Coding-Agenten Railway-Services deployen und debuggen lassen.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ Häufig gestellte Fragen</h2>
+<details><summary>Ist Railway CLI in den offiziellen Ubuntu-Paketquellen?</summary><p>Nein, Railway CLI ist nicht in den offiziellen Ubuntu-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert Railway CLI 5.91.2.</p></details>
+<details><summary>Wie installiere ich das neueste Railway CLI unter Ubuntu?</summary><p>Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install railwayapp. Neue Releases kommen über das normale sudo apt upgrade.</p></details>
+<details><summary>Sind die Pakete signiert und wie werden sie gebaut?</summary><p>Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann.</p></details>
+<details><summary>Welche Ubuntu-Versionen werden unterstützt?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute und 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist Railway CLI in den offiziellen Ubuntu-Paketquellen?", "acceptedAnswer": {"@type": "Answer", "text": "Nein, Railway CLI ist nicht in den offiziellen Ubuntu-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert Railway CLI 5.91.2."}}, {"@type": "Question", "name": "Wie installiere ich das neueste Railway CLI unter Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install railwayapp. Neue Releases kommen über das normale sudo apt upgrade."}}, {"@type": "Question", "name": "Sind die Pakete signiert und wie werden sie gebaut?", "acceptedAnswer": {"@type": "Answer", "text": "Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann."}}, {"@type": "Question", "name": "Welche Ubuntu-Versionen werden unterstützt?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute und 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/de/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Aktuelle Entwicklerwerkzeuge für Debian und Ubuntu, paketiert, signiert und per apt ausgeliefert.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editoren & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell-Tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & Sprachen</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Speicher & Backup</a></li><li><a href="/media-for-debian-ubuntu.html">Medien</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Wissen</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Wie Pakete gebaut werden</a></li>
+        <li><a href="/supported-architectures.html">Architekturen</a></li>
+        <li><a href="/de/how-subscriptions-work.html">So funktioniert der Zugang</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projekt</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Kostenloses Repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Nutzungsbedingungen</a></li>
+        <li><a href="/de/privacy.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Alle Rechte vorbehalten.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Design wechseln</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Railway CLI on Ubuntu",
+ "description": "Complete guide to installing the latest Railway CLI (package railwayapp, command railway), the command line for deploying and managing Railway projects, on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Railway CLI",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "The Railway CLI links local code to Railway projects, deploys it with railway up, runs local commands with a service's environment variables, follows logs, opens database shells and manages environments, variables, domains and volumes. Installed as railwayapp, command railway",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html",
+  "url": "https://deb.griffo.io/de/install-latest-railway-in-ubuntu.html",
+  "inLanguage": "de"
+ },
+ "inLanguage": "de"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
