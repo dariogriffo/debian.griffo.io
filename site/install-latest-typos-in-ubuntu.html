@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Install Latest typos on Ubuntu via apt</title>
+<meta name="description" content="Get typos 1.53.0 via apt on Jammy, Noble, Questing and Resolute, not in Ubuntu's official archives. GPG-signed, rebuilt hours after each release.">
+<meta name="keywords" content="typos ubuntu, install typos ubuntu, typos apt, typos-cli, source code spell checker, spell check code, typo checker, spelling ci, ubuntu packages, jammy, noble, questing, apt typos">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/install-latest-typos-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/install-latest-typos-in-ubuntu.html">
+<meta property="og:title" content="Install Latest typos on Ubuntu via apt">
+<meta property="og:description" content="Get typos 1.53.0 via apt on Jammy, Noble, Questing and Resolute, not in Ubuntu's official archives. GPG-signed, rebuilt hours after each release.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/install-latest-typos-in-ubuntu.html">
+<meta property="twitter:title" content="Install Latest typos on Ubuntu via apt">
+<meta property="twitter:description" content="Get typos 1.53.0 via apt on Jammy, Noble, Questing and Resolute, not in Ubuntu's official archives. GPG-signed, rebuilt hours after each release.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-typos-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-typos-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Work</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editors & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Build</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & languages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Everything else</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Storage & backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Media</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>All 118 tools</b><small>The full catalogue</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Try it free first</b><small>The free mirror needs no account. It runs at most two months behind upstream, and security fixes ship immediately.</small><span class="mega-card-go">Use the free mirror →</span></a></div></li>
+    <li><a href="/#install">Install</a></li>
+    <li><a href="/#versions">Versions</a></li>
+    <li><a href="/#reviews">Reviews</a></li>
+    <li><a href="/#pricing">Pricing</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Resources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Under the hood</b><small>Signing, sources and the build pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>How packages are built</b><small>Public build scripts, CI logs and source packages</small></span></a><a class="mega-item" href="/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>How access works</b><small>Credentials, renewal, cancellation, refunds</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Which tool ships for which CPU</small></span></a><a class="mega-item" href="/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt returning 401?</b><small>What it means and the three ways forward</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Packaging repos and discussions</small></span></a></div></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Select language"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>English</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-typos-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/#pricing" class="nav-cta">See plans</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/#packages" class="mobile-menu-link" data-index="01">Packages</a>
+      <a href="/#install" class="mobile-menu-link" data-index="02">Install</a>
+      <a href="/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/#source" class="mobile-menu-link" data-index="04">Source</a>
+      <a href="/#reviews" class="mobile-menu-link" data-index="05">Reviews</a>
+      <a href="/#pricing" class="mobile-menu-link" data-index="06">Pricing</a>
+      <a href="/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editors & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & languages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Storage & backup</a><a href="/media-for-debian-ubuntu.html">🎧 Media</a></div><p class="mobile-menu-h">Resources</p><div class="mobile-menu-grid"><a href="/#packages">📦 All 118 tools</a><a href="/#source">🔍 Under the hood</a><a href="/how-packages-are-built.html">🛠️ How packages are built</a><a href="/how-subscriptions-work.html">🔑 How access works</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/#pricing" class="btn-primary">See plans</a>
+      <p class="mobile-menu-note"><a href="/free.html">Free repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll progress">
+  <span class="side-label">Scroll</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="{n} days left" data-promo-last="Last day"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Christmas sale: 20% off every plan.</strong> <span data-amount="12">€12</span> a year or <span data-amount="120">€120</span> for life, until 31 December only.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/#pricing">Get 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 developer tools, always updated</strong>, new upstream releases land in <code>apt</code> within hours.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Join the Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 The apt mirror needs a subscription.
+      <a href="/#pricing">See pricing</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Free repository: 7 of 118 tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/apt-401-unauthorized.html">apt returning 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🔤 Install Latest typos on Ubuntu</h1>
+        <p class="subtitle">Source code spell checker that finds and fixes typos in code</p>
+        <div class="version-badge">Latest version: 1.53.0 · updated 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.53.0 ✅</td></tr>
+<tr><td>Official Ubuntu</td><td class="vc-lose">🚫 not packaged</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Back to home</a>
+
+        <div class="notice-box"><strong>📌 Installing on a specific release?</strong> <a href="/install-typos-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-typos-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-typos-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-typos-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a></div>
+
+        <h2>What is typos?</h2>
+        <p>typos is a <strong>spell checker for source code</strong>. Instead of holding every word up against a dictionary of valid English, it splits identifiers at camelCase and snake_case boundaries and checks the pieces against a curated list of known misspellings, so <code>recieveBuffer</code> and <code>max_lenght</code> are caught while your project's jargon, abbreviations and short variable names are left alone. That keeps false positives low enough to run it on every pull request, and it is fast enough for a monorepo. It checks file contents and file names, prints a diff of its corrections or writes them back with <code>--write-changes</code>, and reads its settings from <code>_typos.toml</code>, <code>typos.toml</code>, <code>.typos.toml</code>, <code>Cargo.toml</code> or <code>pyproject.toml</code>. It is written in Rust under the crate-ci organisation and dual licensed MIT or Apache 2.0. Upstream's Rust crate is called <code>typos-cli</code>; the package and the command are both <code>typos</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Why Latest Versions Matter:</strong> typos updates its dictionary of misspellings every month, in a minor release, so a newer typos simply finds more. Neither Debian nor Ubuntu packages typos, so without this repository the choice is <code>cargo install typos-cli</code>, conda, or a tarball copied by hand onto every machine. Here a normal <code>apt upgrade</code> keeps it current, on your workstation and on the runners that check your pull requests.
+        </div>
+
+        <h3>⚡ Key Features of typos</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🎯 Low False Positives</h4>
+                <p>typos looks for known misspellings rather than unknown words, so it does not trip over <code>ctx</code>, <code>cfg</code>, product names or the vocabulary of your domain. Few false alarms is what makes it safe to fail a build on.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🐫 Identifier Aware</h4>
+                <p><code>recieveBuffer</code>, <code>max_lenght</code> and <code>SEPERATOR</code> are split at camelCase and snake_case boundaries before checking, so typos inside names are found as easily as typos in prose.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>✏️ Diff or Fix in Place</h4>
+                <p><code>--diff</code> shows what would change; <code>--write-changes</code> (<code>-w</code>) writes the corrections into the files and even renames a misspelled file. Words with more than one plausible correction are reported, not guessed.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ Fast Enough for Everything</h4>
+                <p>One Rust binary that walks a whole repository in parallel and honours <code>.gitignore</code>, quick enough for a pre-commit hook and a CI step on a large codebase.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧾 Output for Machines</h4>
+                <p><code>--format</code> picks <code>long</code>, <code>brief</code>, <code>json</code>, <code>sarif</code> or <code>silent</code>. The exit status is non-zero when a typo is found, which is all a CI job needs.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ Configured Per Project</h4>
+                <p>Allow a word, map a word to its correct spelling, exclude generated files or pick a locale (<code>en-us</code>, <code>en-gb</code> and more) in <code>_typos.toml</code>, or in the <code>[tool.typos]</code> section of <code>pyproject.toml</code>.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Always ahead of the official archives:</strong> Debian and Ubuntu freeze package versions when a release ships. This repository publishes new upstream releases typically within hours. A simple <code>apt upgrade</code> keeps you on the latest version.
+        </div>
+
+        <h2>📦 Installation from deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choose how to run the commands"><span class="variant-toggle-label">Run the commands</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">with sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">as root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Step 1: Add Repository</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 A free repository covers 7 of 118 tools.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> needs no account or subscription, but it carries only 7 of the 118 tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud and Zed. typos is not one of them, so the repository above is the only apt source for it; the .deb itself stays free on GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">How the free repository works →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Step 2: Install typos</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Install latest typos</span>
+sudo apt install typos
+
+<span class="comment"># Verify installation</span>
+typos --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Install latest typos</span>
+apt install typos
+
+<span class="comment"># Verify installation</span>
+typos --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Step 3: First run</h3>
+            <div class="code-block"><pre><code><span class="comment"># Check the current directory, recursively</span>
+typos
+
+<span class="comment"># One line per finding, path:line:column</span>
+typos --format brief
+
+<span class="comment"># Show the corrections as a diff, then apply them</span>
+typos --diff
+typos --write-changes</code></pre></div>
+        </div>
+
+        <h3>🎯 Basic Usage Examples</h3>
+
+        <p><strong>Checking code and text:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Only some paths</span>
+typos src/ docs/
+
+<span class="comment"># Read from stdin</span>
+echo &quot;Seperate the values&quot; | typos -
+
+<span class="comment"># Machine-readable output, one JSON object per typo</span>
+typos --format json
+
+<span class="comment"># Skip a vendored directory for this run</span>
+typos --exclude vendor/
+
+<span class="comment"># Spell for one locale: flags &quot;colour&quot; under en-us</span>
+typos --locale en-us</code></pre></div>
+
+        <p><strong>Configuring a project:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># _typos.toml at the root of the repository</span>
+cat &gt; _typos.toml &lt;&lt;&#039;EOF&#039;
+[files]
+extend-exclude = [&quot;vendor/&quot;, &quot;*.lock&quot;]
+
+[default.extend-words]
+<span class="comment"># Don&#039;t correct the surname &quot;Teh&quot;</span>
+teh = &quot;teh&quot;
+EOF
+
+<span class="comment"># Print the configuration typos actually uses</span>
+typos --dump-config -</code></pre></div>
+
+        <p><strong>In CI and before each commit:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Exits non-zero when a typo is found</span>
+typos
+
+<span class="comment"># SARIF for code scanning dashboards</span>
+typos --format sarif &gt; typos.sarif
+
+<span class="comment"># Check only the files a commit changes</span>
+git diff --name-only --cached | typos --file-list -</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Tool Integrations</h4>
+            <p>typos fits where your other linters already run:</p>
+            <ul>
+                <li><strong>git:</strong> it honours <code>.gitignore</code>, <code>.ignore</code> and hidden-file rules by default, and <code>--file-list -</code> takes the file list from <code>git diff --name-only</code> or any other command</li>
+                <li><strong>pre-commit:</strong> upstream's hooks install a copy of their own; to run the apt package instead, declare a <code>repo: local</code> hook with <code>language: system</code> and <code>entry: typos</code></li>
+                <li><strong>GitHub Actions:</strong> upstream publishes the <code>crate-ci/typos</code> action, and on a self-hosted runner with this repository configured a plain <code>run: typos</code> step does the same job</li>
+                <li><strong>Code scanning:</strong> <code>--format sarif</code> writes SARIF for dashboards that understand it, and <code>--format json</code> feeds anything else</li>
+                <li><strong>Your editor:</strong> the <code>brief</code> format prints <code>path:line:column</code>, which editors that read compiler output can jump to</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Why Choose deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository Comparison:</strong>
+            <ul>
+                <li><strong>Official Ubuntu:</strong> does not package typos, <code>apt install typos</code> fails on a stock system</li>
+                <li><strong>cargo install typos-cli:</strong> compiles typos from source with a Rust toolchain, again for every release, on every machine</li>
+                <li><strong>A release tarball:</strong> a binary copied into <code>~/.local/bin</code> by hand, current on the day you fetch it and never again, on each machine separately</li>
+                <li><strong>deb.griffo.io:</strong> latest version with automatic updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>The Only apt Source:</strong> typos is in neither the Debian nor the Ubuntu archives; this repository packages the official upstream release</li>
+            <li>✅ <strong>One Name Everywhere:</strong> upstream's crate is <code>typos-cli</code>, but the package and the command are both <code>typos</code>: <code>sudo apt install typos</code>, then <code>typos</code></li>
+            <li>✅ <strong>The Official Build:</strong> upstream's own static musl binary, repackaged unchanged, with no patches and no source build</li>
+            <li>✅ <strong>No Dependencies:</strong> the binary is statically linked, so the package depends on nothing and runs on every supported release</li>
+            <li>✅ <strong>Automatic Updates:</strong> packages updated within hours of upstream releases</li>
+            <li>✅ <strong>Two Architectures:</strong> amd64 and arm64, the Linux binaries upstream publishes; there is no i386, armel, armhf or riscv64 package</li>
+            <li>✅ <strong>Multi-Distribution:</strong> works on Ubuntu 22.04, 24.04, 25.10 and 26.04</li>
+            <li>✅ <strong>Easy Maintenance:</strong> standard apt commands for updates</li>
+        </ul>
+
+        <h3>📦 Package Build Repository</h3>
+        <p>The Ubuntu packages are automatically built and maintained in this GitHub repository:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/typos-debian" target="_blank" rel="noopener">🔤 typos-debian</a> - Latest release builds</li>
+        </ul>
+
+        <h3>🔗 Related Packages</h3>
+        <p>Also available from deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-vale-in-ubuntu.html">Vale</a> - A prose linter that checks your docs against a style guide</li>
+            <li><a href="/install-latest-rumdl-in-ubuntu.html">rumdl</a> - A fast Markdown linter and formatter, for the README typos just fixed</li>
+            <li><a href="/install-latest-actionlint-in-ubuntu.html">actionlint</a> - A static checker for the GitHub Actions workflows that run your linters</li>
+            <li><a href="/install-latest-ast-grep-in-ubuntu.html">ast-grep</a> - Structural search, lint and rewrite for code</li>
+            <li><a href="/install-latest-ruff-in-ubuntu.html">Ruff</a> - An extremely fast Python linter and code formatter</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Perfect for:</strong> maintainers who are tired of typo-fix pull requests, teams that want spelling checked in CI without a wall of false positives, anyone writing identifiers, comments and docs in English, and anyone who would rather have it updated by apt than by cargo or by hand.
+        </div>
+
+        <section style="text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; margin-top: 30px;">
+            <h2 style="color: white; margin-bottom: 20px;">💝 Support This Project</h2>
+            <p style="color: white; font-size: 1.1em; margin-bottom: 25px;">
+                If this repository saves you time and effort, please consider supporting it!
+            </p>
+
+            <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+                <a href="https://github.com/dariogriffo/debian.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #333; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);"
+                   onmouseover="this.style.background='#555'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#333'; this.style.transform='translateY(0)'">
+                    ⭐ Star on GitHub
+                </a>
+
+                <a href="https://twitter.com/intent/tweet?text=Check%20out%20deb.griffo.io%20-%20get%20the%20latest%20versions%20of%20Zig,%20Ghostty,%20lazygit,%20and%20other%20modern%20dev%20tools%20as%20Debian%20packages!&url=https://deb.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #1da1f2; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(29,161,242,0.3);"
+                   onmouseover="this.style.background='#0d8bd9'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#1da1f2'; this.style.transform='translateY(0)'">
+                    🐦 Share on Twitter
+                </a>
+            </div>
+
+
+        </section>
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<p>Just after the command? See <a href="/apt-install-typos.html">apt install typos</a>, one page covering Debian and Ubuntu.</p>
+<h2>📦 Recent releases from this repository</h2>
+<ul class="release-list">
+<li><code>1.53.0</code>: 2026-12-24</li>
+</ul>
+<h2>📚 Release-specific install guides</h2>
+<ul class="release-list">
+<li><a href="/install-typos-on-debian-12-bookworm.html">Install typos on Debian 12 “Bookworm”</a></li>
+<li><a href="/install-typos-on-debian-13-trixie.html">Install typos on Debian 13 “Trixie”</a></li>
+<li><a href="/install-typos-on-debian-14-forky.html">Install typos on Debian 14 “Forky”</a></li>
+<li><a href="/install-typos-on-debian-sid.html">Install typos on Debian Sid</a></li>
+<li><a href="/install-typos-on-ubuntu-22-04-jammy.html">Install typos on Ubuntu 22.04 LTS “Jammy Jellyfish”</a></li>
+<li><a href="/install-typos-on-ubuntu-24-04-noble.html">Install typos on Ubuntu 24.04 LTS “Noble Numbat”</a></li>
+<li><a href="/install-typos-on-ubuntu-25-10-questing.html">Install typos on Ubuntu 25.10 “Questing Quokka”</a></li>
+<li><a href="/install-typos-on-ubuntu-26-04-resolute.html">Install typos on Ubuntu 26.04 LTS “Resolute”</a></li>
+<li><a href="/install-typos-on-ubuntu-26-10-stonking.html">Install typos on Ubuntu 26.10 “Stonking Stingray”</a></li>
+</ul>
+<h2>❓ Frequently asked questions</h2>
+<details><summary>Is typos in the official Ubuntu repositories?</summary><p>No, typos is not packaged in the official Ubuntu archives. This repository is currently the only apt source, serving typos 1.53.0.</p></details>
+<details><summary>How do I install the latest typos on Ubuntu?</summary><p>Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install typos. New releases arrive through the normal sudo apt upgrade.</p></details>
+<details><summary>Are the packages signed and how are they built?</summary><p>Every package is signed with the repository&#x27;s GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect.</p></details>
+<details><summary>Which Ubuntu releases are supported?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute and 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is typos in the official Ubuntu repositories?", "acceptedAnswer": {"@type": "Answer", "text": "No, typos is not packaged in the official Ubuntu archives. This repository is currently the only apt source, serving typos 1.53.0."}}, {"@type": "Question", "name": "How do I install the latest typos on Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install typos. New releases arrive through the normal sudo apt upgrade."}}, {"@type": "Question", "name": "Are the packages signed and how are they built?", "acceptedAnswer": {"@type": "Answer", "text": "Every package is signed with the repository's GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect."}}, {"@type": "Question", "name": "Which Ubuntu releases are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute and 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editors & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & languages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Storage & backup</a></li><li><a href="/media-for-debian-ubuntu.html">Media</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Learn</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">How packages are built</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/how-subscriptions-work.html">How access works</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Project</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Free repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Toggle theme</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest typos on Ubuntu",
+ "description": "Complete guide to installing the latest typos source code spell checker on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "typos",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A source code spell checker that finds and fixes misspelled words in identifiers, comments, strings and file names, with a low false-positive rate, diff and write-back modes, and brief, JSON and SARIF output for editors and CI",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/install-latest-typos-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/install-latest-typos-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/install-latest-typos-in-ubuntu.html",
+  "url": "https://deb.griffo.io/install-latest-typos-in-ubuntu.html",
+  "inLanguage": "en"
+ },
+ "inLanguage": "en"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

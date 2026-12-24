@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Installer doctl sur Debian avec apt</title>
+<meta name="description" content="doctl 2.20.0 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta name="keywords" content="doctl debian, installer doctl debian, cli digitalocean, doctl apt, droplets digitalocean, doks kubeconfig, app platform cli, paquets debian, bookworm, trixie, sid, apt doctl">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/fr/install-latest-doctl-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/fr/install-latest-doctl-in-debian.html">
+<meta property="og:title" content="Installer doctl sur Debian avec apt">
+<meta property="og:description" content="doctl 2.20.0 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/fr/install-latest-doctl-in-debian.html">
+<meta property="twitter:title" content="Installer doctl sur Debian avec apt">
+<meta property="twitter:description" content="doctl 2.20.0 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-doctl-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/fr/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Outils<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Travail</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminaux</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Éditeurs et IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Outils shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Développement</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes et langages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Tout le reste</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Stockage et sauvegarde</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Médias</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/fr/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Les 118 outils</b><small>Le catalogue complet</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Essayez d'abord gratuitement</b><small>Le miroir gratuit ne demande aucun compte. Il a au plus deux mois de retard sur upstream, et les correctifs de sécurité arrivent immédiatement.</small><span class="mega-card-go">Utiliser le miroir gratuit →</span></a></div></li>
+    <li><a href="/fr/#install">Installation</a></li>
+    <li><a href="/fr/#versions">Versions</a></li>
+    <li><a href="/fr/#reviews">Avis</a></li>
+    <li><a href="/fr/#pricing">Tarifs</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/fr/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Sous le capot</b><small>Signature, sources et chaîne de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Comment les paquets sont construits</b><small>Scripts de build publics, logs CI et paquets source</small></span></a><a class="mega-item" href="/fr/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Comment fonctionne l'accès</b><small>Identifiants, renouvellement, résiliation, remboursements</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Quel outil pour quel processeur</small></span></a><a class="mega-item" href="/fr/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt renvoie 401 ?</b><small>Ce qu'elle signifie et les trois solutions</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Dépôts de packaging et discussions</small></span></a></div></li>
+    <li><a href="/fr/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Choisir la langue"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Français</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/fr/#pricing" class="nav-cta">Voir les offres</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Afficher le menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/fr/#packages" class="mobile-menu-link" data-index="01">Paquets</a>
+      <a href="/fr/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/fr/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/fr/#source" class="mobile-menu-link" data-index="04">Sources</a>
+      <a href="/fr/#reviews" class="mobile-menu-link" data-index="05">Avis</a>
+      <a href="/fr/#pricing" class="mobile-menu-link" data-index="06">Tarifs</a>
+      <a href="/fr/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Outils</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminaux</a><a href="/editors-for-debian-ubuntu.html">✍️ Éditeurs et IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Outils shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes et langages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Stockage et sauvegarde</a><a href="/media-for-debian-ubuntu.html">🎧 Médias</a></div><p class="mobile-menu-h">Ressources</p><div class="mobile-menu-grid"><a href="/fr/#packages">📦 Les 118 outils</a><a href="/fr/#source">🔍 Sous le capot</a><a href="/how-packages-are-built.html">🛠️ Comment les paquets sont construits</a><a href="/fr/how-subscriptions-work.html">🔑 Comment fonctionne l'accès</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/fr/#pricing" class="btn-primary">Voir les offres</a>
+      <p class="mobile-menu-note"><a href="/free.html">Dépôt gratuit</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progression du défilement">
+  <span class="side-label">Défiler</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Statut">
+  <span class="side-label">Statut</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Plus que {n} jours" data-promo-last="Dernier jour"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Soldes de Noël : −20 % sur toutes les formules.</strong> <span data-amount="12">€12</span> par an ou <span data-amount="120">€120</span> à vie, jusqu’au 31 décembre seulement.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/fr/#pricing">Profiter de −20 % &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 outils de développement, toujours à jour</strong> — chaque nouvelle version upstream arrive dans <code>apt</code> en quelques heures.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Rejoindre le Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Le miroir apt nécessite un abonnement.
+      <a href="/fr/#pricing">Voir les tarifs</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Dépôt gratuit : 7 outils sur 118</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/fr/apt-401-unauthorized.html">apt renvoie 401 ?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🌊 Installer le dernier doctl sur Debian</h1>
+        <p class="subtitle">La CLI officielle de DigitalOcean pour les Droplets, Kubernetes, les apps et les bases de données</p>
+        <div class="version-badge">Dernière version : 2.20.0 · mis à jour le 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">2.20.0 ✅</td></tr>
+<tr><td>Debian officiel</td><td class="vc-lose">🚫 non empaqueté</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Retour à l'accueil</a>
+
+        <div class="notice-box"><strong>📌 Installation sur une version précise ?</strong> <a href="/install-doctl-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-doctl-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-doctl-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-doctl-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Qu'est-ce que doctl ?</h2>
+        <p>doctl est <strong>l'interface en ligne de commande officielle de DigitalOcean</strong>, l'outil qui parle à l'API DigitalOcean depuis votre terminal. Il crée, redimensionne, sauvegarde en snapshot et détruit des Droplets, gère les clusters Kubernetes et enregistre leurs identifiants pour <code>kubectl</code>, déploie les apps App Platform et affiche leurs logs, liste les clusters de bases de données managées avec leurs informations de connexion, et couvre aussi les load balancers, pare-feu, volumes, domaines et enregistrements DNS, registres de conteneurs, VPC et projets : l'essentiel de ce que fait le panneau de contrôle. La sortie est un tableau lisible par défaut et du JSON avec <code>-o json</code>, ce qui la rend facile à scripter et à utiliser en CI. Il est écrit en Go, maintenu par DigitalOcean et sous licence Apache 2.0. Le paquet et la commande s'appellent tous deux <code>doctl</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Pourquoi la dernière version compte :</strong> doctl suit l'API DigitalOcean, et les nouveaux produits y arrivent avec les nouvelles versions : l'actuelle a des commandes pour les agents GenAI, l'inférence serverless, Secrets Manager et le stockage de fichiers réseau, qu'un binaire plus ancien peut ignorer. Ni Debian ni Ubuntu ne packagent doctl, donc sans ce dépôt chaque version signifie une nouvelle archive téléchargée à la main. Ici, un simple <code>apt upgrade</code> s'en charge.
+        </div>
+
+        <h3>⚡ Fonctionnalités clés de doctl</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>💧 Droplets</h4>
+                <p>Créez, redimensionnez, redémarrez, sauvegardez en snapshot et supprimez des machines virtuelles. <code>doctl compute droplet create</code> prend la région, la taille, l'image et les clés SSH, et <code>--wait</code> ne rend la main qu'une fois le Droplet démarré.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>☸️ Kubernetes</h4>
+                <p>Créez et listez les clusters Kubernetes de DigitalOcean et leurs node pools ; <code>doctl kubernetes cluster kubeconfig save</code> ajoute les identifiants d'un cluster à votre kubeconfig et <code>kubectl</code> l'utilise aussitôt.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🚀 App Platform</h4>
+                <p><code>doctl apps create --spec app.yaml</code> déploie à partir d'une app spec, <code>doctl apps spec validate</code> la vérifie avant l'envoi et <code>doctl apps logs</code> affiche les logs de build, de déploiement et d'exécution.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗄️ Bases de données managées</h4>
+                <p>Listez vos clusters de bases de données, affichez une chaîne de connexion avec <code>doctl databases connection</code> et gérez utilisateurs, pools de connexions, sources de confiance et réplicas en lecture seule depuis le terminal.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔑 Contextes d'authentification</h4>
+                <p><code>doctl auth init</code> enregistre un jeton d'API. Avec <code>--context</code>, plusieurs comptes ou équipes cohabitent, <code>doctl auth switch</code> passe de l'un à l'autre et chaque commande peut en choisir un avec <code>--context</code>.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧾 Sortie scriptable</h4>
+                <p>Les commandes de liste acceptent <code>--format</code> pour choisir les colonnes et <code>--no-header</code> pour des lignes brutes, et <code>-o json</code> produit du JSON pour <code>jq</code>. Les complétions bash, zsh et fish sont fournies avec le paquet.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Toujours en avance sur les dépôts officiels :</strong> Debian et Ubuntu gèlent les versions des paquets à la sortie d'une release. Ce dépôt publie les nouvelles versions upstream généralement en quelques heures. Un simple <code>apt upgrade</code> vous garde sur la dernière version.
+        </div>
+
+        <h2>📦 Installation depuis deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choisissez comment exécuter les commandes"><span class="variant-toggle-label">Exécuter les commandes</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">avec sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">en root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">avec extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Étape 1 : ajouter le dépôt</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Un dépôt gratuit couvre 7 outils sur 118.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> ne demande ni compte ni abonnement, mais ne contient que 7 des 118 outils : cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud et Zed. doctl n'en fait pas partie, le dépôt ci-dessus est donc sa seule source apt ; le .deb lui-même reste gratuit sur GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Comment fonctionne le dépôt gratuit →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 À propos de l'option extrepo.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> est l'outil de Debian pour les dépôts externes : il écrit le fichier de sources et installe la clé de signature à votre place, après l'avoir vérifiée face à des métadonnées signées. Ce dépôt y est enregistré sous le nom <code>griffo</code>, et le dépôt gratuit sous <code>griffo-free</code> ; sur Debian (bookworm, trixie, forky et sid), les commandes ci-dessus constituent donc toute l'installation.</p>
+  <p>extrepo ne met en place que le fichier de sources et la clé : les identifiants d'un abonnement vont toujours dans <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu n'est pas couvert, car extrepo ne publie de métadonnées que pour les suites Debian : utilisez-y les commandes avec sudo ou en root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Étape 2 : installer doctl</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Installer la dernière version de doctl</span>
+sudo apt install doctl
+
+<span class="comment"># Vérifier l&#039;installation</span>
+doctl version</code></pre><pre class="variant variant-root"><code><span class="comment"># Installer la dernière version de doctl</span>
+apt install doctl
+
+<span class="comment"># Vérifier l&#039;installation</span>
+doctl version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Étape 3 : premier lancement</h3>
+            <div class="code-block"><pre><code><span class="comment"># Créez un jeton d&#039;accès personnel dans le panneau de contrôle DigitalOcean,</span>
+<span class="comment"># puis enregistrez-le : doctl le demande</span>
+doctl auth init
+
+<span class="comment"># Vérifier que le jeton fonctionne</span>
+doctl account get
+
+<span class="comment"># Garder un autre compte ou une autre équipe dans son propre contexte</span>
+doctl auth init --context work
+doctl auth switch --context work</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemples d'utilisation de base</h3>
+
+        <p><strong>Droplets :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Régions, tailles et images de distributions disponibles</span>
+doctl compute region list
+doctl compute size list
+doctl compute image list-distribution
+
+<span class="comment"># Les clés SSH de votre compte, avec leurs empreintes</span>
+doctl compute ssh-key list
+
+<span class="comment"># Créer un Droplet et attendre qu&#039;il tourne</span>
+doctl compute droplet create web-1 --region nyc1 --size s-2vcpu-2gb \
+    --image debian-12-x64 --ssh-keys &lt;fingerprint&gt; --wait
+
+<span class="comment"># Seulement les noms et IP publiques, sans en-tête</span>
+doctl compute droplet list --format Name,PublicIPv4 --no-header
+
+<span class="comment"># S&#039;y connecter en SSH par son nom</span>
+doctl compute ssh web-1
+
+<span class="comment"># Le supprimer sans demande de confirmation</span>
+doctl compute droplet delete web-1 --force</code></pre></div>
+
+        <p><strong>Kubernetes, registre et apps :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Vos clusters Kubernetes</span>
+doctl kubernetes cluster list
+
+<span class="comment"># Ajouter les identifiants d&#039;un cluster à votre kubeconfig et l&#039;utiliser</span>
+doctl kubernetes cluster kubeconfig save my-cluster
+kubectl get nodes
+
+<span class="comment"># Connecter Docker à votre registre de conteneurs DigitalOcean</span>
+doctl registry login
+
+<span class="comment"># Déployer une app depuis sa spec, puis suivre les logs de build</span>
+doctl apps create --spec app.yaml
+doctl apps logs &lt;app-id&gt; --type build --follow</code></pre></div>
+
+        <p><strong>Bases de données et scripts :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Clusters de bases de données managées, et les informations de connexion de l&#039;un d&#039;eux</span>
+doctl databases list
+doctl databases connection &lt;database-id&gt;
+
+<span class="comment"># Sortie JSON pour les scripts</span>
+doctl compute droplet list -o json | jq -r &#039;.[].name&#039;
+
+<span class="comment"># Sauter la vérification quotidienne d&#039;une version plus récente</span>
+export DOCTL_NO_UPDATE_CHECK=1</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Intégrations</h4>
+            <p>doctl parle à l'API DigitalOcean ; sur votre machine, il se raccorde aux outils que vous utilisez sur les ressources qu'il crée :</p>
+            <ul>
+                <li><strong>kubectl :</strong> <code>doctl kubernetes cluster kubeconfig save</code> écrit le cluster dans votre kubeconfig et en fait le contexte courant, si bien que <code>kubectl</code>, k9s et Flux l'atteignent tout de suite. kubectl n'est pas une dépendance : Debian trixie, forky et sid l'ont dans l'archive ; ailleurs, installez-le depuis le dépôt apt de Kubernetes</li>
+                <li><strong>Docker :</strong> <code>doctl registry login</code> connecte Docker à votre registre de conteneurs DigitalOcean pour que <code>docker push</code> et <code>docker pull</code> fonctionnent ; le paquet suggère <code>docker.io</code> ou <code>docker-ce</code></li>
+                <li><strong>SSH :</strong> <code>doctl compute ssh</code> ouvre une session sur un Droplet, par nom ou par ID, via votre client <code>ssh</code> d'<code>openssh-client</code>, que le paquet suggère</li>
+                <li><strong>Votre navigateur :</strong> <code>xdg-utils</code>, suggéré lui aussi, permet à <code>doctl auth init</code> d'ouvrir un navigateur</li>
+                <li><strong>Serverless :</strong> <code>doctl serverless install</code> télécharge le plugin serverless de DigitalOcean dans votre propre répertoire de configuration, <code>~/.config/doctl/sandbox</code> ; ce plugin ne fait pas partie du paquet et apt ne le met pas à jour</li>
+                <li><strong>Votre shell :</strong> les complétions bash, zsh et fish sont installées avec le paquet, sous-commandes et options se complètent sans configuration</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Pourquoi choisir deb.griffo.io ?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparaison des dépôts :</strong>
+            <ul>
+                <li><strong>Debian officiel :</strong> ne package pas doctl, <code>apt install doctl</code> échoue sur un système de base</li>
+                <li><strong>Archives upstream :</strong> un <code>.tar.gz</code> contenant le binaire seul sur la page des releases GitHub, copié à la main dans votre PATH, sans complétions, et à retélécharger à chaque version</li>
+                <li><strong>Compiler depuis les sources :</strong> une toolchain Go et un clone du dépôt, pour un binaire dont apt ne sait rien</li>
+                <li><strong>deb.griffo.io:</strong> dernière version avec mises à jour automatiques</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>La seule source apt :</strong> doctl n'est ni dans les archives Debian ni dans celles d'Ubuntu ; ce dépôt package la version officielle d'upstream</li>
+            <li>✅ <strong>Le build officiel :</strong> le binaire Go lié statiquement d'upstream dans <code>/usr/bin/doctl</code>, inchangé et vérifié contre le fichier de sommes de contrôle d'upstream, avec des complétions bash, zsh et fish générées à partir de lui</li>
+            <li>✅ <strong>Mises à jour par apt :</strong> doctl n'a pas d'auto-updater. Un <code>doctl</code> sans argument demande à GitHub au plus une fois par jour si une version plus récente existe et affiche un avis, et <code>doctl version</code> fait la même requête ; aucun des deux ne modifie quoi que ce soit, et <code>DOCTL_NO_UPDATE_CHECK=1</code> la désactive</li>
+            <li>✅ <strong>Dépendances légères :</strong> seulement <code>ca-certificates</code>, pour la connexion TLS à l'API ; <code>xdg-utils</code>, <code>openssh-client</code> et Docker sont des suggestions, pas des prérequis</li>
+            <li>✅ <strong>Mises à jour automatiques :</strong> les paquets sont mis à jour quelques heures après chaque version upstream</li>
+            <li>✅ <strong>Trois architectures :</strong> amd64, arm64 et i386, tous les builds Linux publiés par upstream ; il n'y a pas de paquet armhf, ppc64el, riscv64 ni s390x</li>
+            <li>✅ <strong>Multi-distribution :</strong> fonctionne sur Bookworm, Trixie, Forky et Sid</li>
+            <li>✅ <strong>Maintenance simple :</strong> des mises à jour avec les commandes apt habituelles</li>
+        </ul>
+
+        <h3>📦 Dépôt de construction du paquet</h3>
+        <p>Les paquets Debian sont construits et maintenus automatiquement dans ce dépôt GitHub :</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/doctl-debian" target="_blank" rel="noopener">🌊 doctl-debian</a> - Constructions des dernières versions</li>
+        </ul>
+
+        <h3>🔗 Paquets associés</h3>
+        <p>Également disponibles sur deb.griffo.io :</p>
+        <ul>
+            <li><a href="/install-latest-k9s-in-debian.html">k9s</a> - Une interface terminal pour les clusters Kubernetes dont doctl enregistre les identifiants</li>
+            <li><a href="/install-latest-flyctl-in-debian.html">flyctl</a> - L'outil en ligne de commande de Fly.io pour déployer et gérer des apps</li>
+            <li><a href="/install-latest-railway-in-debian.html">Railway CLI</a> - Déployez et gérez vos projets Railway depuis le terminal</li>
+            <li><a href="/install-latest-awscli-in-debian.html">AWS CLI</a> - L'AWS CLI v2 actuelle, pour les ressources que vous avez sur AWS</li>
+            <li><a href="/install-latest-terragrunt-in-debian.html">Terragrunt</a> - Orchestrez OpenTofu et Terraform sur de nombreux modules et environnements</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Parfait pour :</strong> les développeurs et opérateurs qui font tourner des Droplets, des clusters Kubernetes ou des apps App Platform chez DigitalOcean, tous ceux qui automatisent leur infrastructure dans des scripts shell ou en CI, les équipes qui jonglent entre plusieurs comptes DigitalOcean grâce aux contextes, et ceux qui préfèrent taper une commande plutôt que cliquer dans un panneau de contrôle.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Dernières versions publiées par ce dépôt</h2>
+<ul class="release-list">
+<li><code>2.20.0</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Questions fréquentes</h2>
+<details><summary>doctl est-il dans les dépôts officiels de Debian ?</summary><p>Non, doctl n&#x27;est pas empaqueté dans les archives officielles de Debian. Ce dépôt est actuellement la seule source apt et propose doctl 2.20.0.</p></details>
+<details><summary>Comment installer le dernier doctl sur Debian ?</summary><p>Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install doctl. Les nouvelles versions arrivent via le sudo apt upgrade habituel.</p></details>
+<details><summary>Les paquets sont-ils signés et comment sont-ils construits ?</summary><p>Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter.</p></details>
+<details><summary>Quelles versions de Debian sont prises en charge ?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky et Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "doctl est-il dans les dépôts officiels de Debian ?", "acceptedAnswer": {"@type": "Answer", "text": "Non, doctl n'est pas empaqueté dans les archives officielles de Debian. Ce dépôt est actuellement la seule source apt et propose doctl 2.20.0."}}, {"@type": "Question", "name": "Comment installer le dernier doctl sur Debian ?", "acceptedAnswer": {"@type": "Answer", "text": "Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install doctl. Les nouvelles versions arrivent via le sudo apt upgrade habituel."}}, {"@type": "Question", "name": "Les paquets sont-ils signés et comment sont-ils construits ?", "acceptedAnswer": {"@type": "Answer", "text": "Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter."}}, {"@type": "Question", "name": "Quelles versions de Debian sont prises en charge ?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky et Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/fr/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Des outils de développement à jour pour Debian et Ubuntu, empaquetés, signés et livrés par apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Outils</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminaux</a></li><li><a href="/editors-for-debian-ubuntu.html">Éditeurs et IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Outils shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes et langages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Stockage et sauvegarde</a></li><li><a href="/media-for-debian-ubuntu.html">Médias</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Comprendre</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Comment les paquets sont construits</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/fr/how-subscriptions-work.html">Comment fonctionne l'accès</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projet</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Dépôt gratuit</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Conditions Générales</a></li>
+        <li><a href="/fr/privacy.html">Confidentialité</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Tous droits réservés.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Changer de thème</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest doctl on Debian",
+ "description": "Complete guide to installing the latest doctl DigitalOcean command-line interface on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "doctl",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "The official DigitalOcean command-line interface: create and manage Droplets, Kubernetes clusters, App Platform apps, managed databases, container registries and networking from the terminal, with table or JSON output",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/fr/install-latest-doctl-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/fr/install-latest-doctl-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/fr/install-latest-doctl-in-debian.html",
+  "url": "https://deb.griffo.io/fr/install-latest-doctl-in-debian.html",
+  "inLanguage": "fr"
+ },
+ "inLanguage": "fr"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
