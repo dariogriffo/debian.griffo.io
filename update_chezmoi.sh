@@ -5,9 +5,11 @@ PACKAGE_NAME=chezmoi
 
 find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 
-# Every Linux arch upstream builds that the mirror carries. No Ubuntu i386,
-# armel or loong64, as for the other packages here.
+# Every Linux arch upstream builds that the mirror carries. bookworm has no
+# riscv64 or loong64 port; no Ubuntu i386, armel or loong64, as for the other
+# packages here.
 ARCHITECTURES="amd64,arm64,armel,armhf,i386,loong64,ppc64el,riscv64,s390x"
+export EXCLUDE="bookworm:riscv64 bookworm:loong64"
 ./download_deb_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
 
 cd ${PWD}
