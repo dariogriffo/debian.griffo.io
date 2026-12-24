@@ -103,6 +103,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Biome](https://github.com/biomejs/biome) - Fast formatter and linter for JavaScript, TypeScript, JSON and CSS
 - [fnm](https://github.com/Schniz/fnm) - Fast and simple Node.js version manager
 - [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
+- [grpcurl](https://github.com/fullstorydev/grpcurl) - Like cURL, but for gRPC: call and explore gRPC servers from the terminal
 - [doctl](https://github.com/digitalocean/doctl) - The official DigitalOcean CLI for Droplets, Kubernetes, apps and databases
 - [aws-vault](https://github.com/ByteNess/aws-vault) - Keep AWS keys in your OS keyring and run commands with short-lived credentials (maintained ByteNess fork)
 - [Supabase CLI](https://github.com/supabase/cli) - Run Supabase locally, manage Postgres migrations and deploy Edge Functions
@@ -212,6 +213,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [biome-debian](https://github.com/dariogriffo/biome-debian) - biome, JS/TS formatter and linter
 - [fnm-debian](https://github.com/dariogriffo/fnm-debian) - fnm, Node.js version manager
 - [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
+- [grpcurl-debian](https://github.com/dariogriffo/grpcurl-debian) - grpcurl, curl for gRPC
 - [doctl-debian](https://github.com/dariogriffo/doctl-debian) - doctl, the DigitalOcean CLI
 - [aws-vault-debian](https://github.com/dariogriffo/aws-vault-debian) - aws-vault, AWS credentials in your keyring
 - [supabase-debian](https://github.com/dariogriffo/supabase-debian) - supabase, the Supabase CLI
@@ -323,6 +325,7 @@ sudo apt install -y terragrunt      # OpenTofu/Terraform orchestrator
 sudo apt install -y flux            # Flux CD, GitOps for Kubernetes
 sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
 sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
+sudo apt install -y grpcurl         # curl for gRPC servers
 sudo apt install -y doctl           # DigitalOcean CLI
 sudo apt install -y aws-vault       # AWS credentials in your keyring
 sudo apt install -y supabase        # Supabase CLI
@@ -388,7 +391,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl
 ```
 
 ## ⚠️ Important Information
