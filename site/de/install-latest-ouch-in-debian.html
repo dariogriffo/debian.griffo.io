@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="de" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>ouch unter Debian per apt installieren</title>
+<meta name="description" content="ouch 0.8.3 per apt auf Bookworm, Trixie, Forky und Sid — nicht in den offiziellen Debian-Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta name="keywords" content="ouch debian, ouch installieren debian, ouch kompressionswerkzeug, ouch entpacken, archive entpacken terminal, dateien komprimieren linux cli, tar zip 7z rar entpacker, ouch apt, debian pakete, bookworm, trixie, sid, apt ouch">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/de/install-latest-ouch-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/de/install-latest-ouch-in-debian.html">
+<meta property="og:title" content="ouch unter Debian per apt installieren">
+<meta property="og:description" content="ouch 0.8.3 per apt auf Bookworm, Trixie, Forky und Sid — nicht in den offiziellen Debian-Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/de/install-latest-ouch-in-debian.html">
+<meta property="twitter:title" content="ouch unter Debian per apt installieren">
+<meta property="twitter:description" content="ouch 0.8.3 per apt auf Bookworm, Trixie, Forky und Sid — nicht in den offiziellen Debian-Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-ouch-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-ouch-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/de/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Arbeiten</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editoren & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell-Tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Entwickeln</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & Sprachen</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Alles andere</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Speicher & Backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Medien</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/de/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Alle 119 Tools</b><small>Der ganze Katalog</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Erst kostenlos testen</b><small>Der kostenlose Mirror braucht kein Konto. Er liegt höchstens zwei Monate hinter Upstream, Sicherheitsupdates kommen sofort.</small><span class="mega-card-go">Kostenlosen Mirror nutzen →</span></a></div></li>
+    <li><a href="/de/#install">Installation</a></li>
+    <li><a href="/de/#versions">Versionen</a></li>
+    <li><a href="/de/#reviews">Bewertungen</a></li>
+    <li><a href="/de/#pricing">Preise</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressourcen<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/de/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Unter der Haube</b><small>Signatur, Quellen und Build-Pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Wie Pakete gebaut werden</b><small>Öffentliche Build-Skripte, CI-Logs und Quellpakete</small></span></a><a class="mega-item" href="/de/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>So funktioniert der Zugang</b><small>Zugangsdaten, Verlängerung, Kündigung, Erstattung</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architekturen</b><small>Welches Tool für welche CPU</small></span></a><a class="mega-item" href="/de/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt meldet 401?</b><small>Was er bedeutet und drei Lösungen</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Paketierungs-Repos und Diskussionen</small></span></a></div></li>
+    <li><a href="/de/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Sprache wählen"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Deutsch</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-ouch-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/de/#pricing" class="nav-cta">Pläne ansehen</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menü umschalten" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/de/#packages" class="mobile-menu-link" data-index="01">Pakete</a>
+      <a href="/de/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/de/#versions" class="mobile-menu-link" data-index="03">Versionen</a>
+      <a href="/de/#source" class="mobile-menu-link" data-index="04">Quellcode</a>
+      <a href="/de/#reviews" class="mobile-menu-link" data-index="05">Bewertungen</a>
+      <a href="/de/#pricing" class="mobile-menu-link" data-index="06">Preise</a>
+      <a href="/de/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editoren & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell-Tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & Sprachen</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Speicher & Backup</a><a href="/media-for-debian-ubuntu.html">🎧 Medien</a></div><p class="mobile-menu-h">Ressourcen</p><div class="mobile-menu-grid"><a href="/de/#packages">📦 Alle 119 Tools</a><a href="/de/#source">🔍 Unter der Haube</a><a href="/how-packages-are-built.html">🛠️ Wie Pakete gebaut werden</a><a href="/de/how-subscriptions-work.html">🔑 So funktioniert der Zugang</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/de/#pricing" class="btn-primary">Pläne ansehen</a>
+      <p class="mobile-menu-note"><a href="/free.html">Kostenloses Repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll-Fortschritt">
+  <span class="side-label">Scrollen</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Noch {n} Tage" data-promo-last="Letzter Tag"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Weihnachts-Sale: 20 % auf alle Pläne.</strong> <span data-amount="12">€12</span> im Jahr oder <span data-amount="120">€120</span> für immer, nur bis 31. Dezember.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/de/#pricing">20 % sparen &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>119 Entwickler-Tools, immer aktuell</strong> — neue Upstream-Releases landen innerhalb von Stunden in <code>apt</code>.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord beitreten</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Der apt-Mirror erfordert ein Abo.
+      <a href="/de/#pricing">Preise ansehen</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Kostenloses Repository: 7 von 119 Tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/de/apt-401-unauthorized.html">apt meldet 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🗜️ Neuestes ouch unter Debian installieren</h1>
+        <p class="subtitle">Schmerzfreies Komprimieren und Entpacken im Terminal, das Format ergibt sich aus der Dateiendung</p>
+        <div class="version-badge">Neueste Version: 0.8.3 · aktualisiert 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Quelle</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.8.3 ✅</td></tr>
+<tr><td>Offizielles Debian</td><td class="vc-lose">🚫 nicht paketiert</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Zurück zur Startseite</a>
+
+        <div class="notice-box"><strong>📌 Installation auf einer bestimmten Version?</strong> <a href="/install-ouch-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-ouch-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-ouch-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-ouch-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Was ist ouch?</h2>
+        <p>ouch, der <strong>Obvious Unified Compression Helper</strong>, macht das Komprimieren und Entpacken von Dateien schmerzfrei: Er liest das Format aus der Dateiendung, es gibt also keine Optionen pro Format, die man sich merken muss. Ein Befehl beherrscht tar, zip, 7z, gz, xz, lzma, lzip, bz/bz2, bz3, lz4, Snappy (sz), zst und br, entpackt und listet rar-Archive und verkettet Formate wie <code>.tar.zst</code> oder <code>.lz4.zst</code> in einem Schritt. Alle Codecs stecken in einem einzigen, mehrfädigen Rust-Binary, tar, 7z oder unrar müssen also nicht zusätzlich installiert werden. ouch wird vom Projekt ouch-org entwickelt und steht unter der MIT-Lizenz; die RAR-Unterstützung enthält den UnRAR-Code von RARLAB unter der UnRAR-Lizenz (Freeware).</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Warum die neueste Version zählt:</strong> ouch bekommt laufend neue Formate und Optionen, und jedes Release behebt Randfälle bei bestimmten Archivtypen. Debian paketiert ouch überhaupt nicht, also bringt dieses Repository es auf das System und hält es aktuell: ein normales <code>apt upgrade</code> bringt jedes Release.
+        </div>
+
+        <h3>⚡ Hauptfunktionen von ouch</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🎯 Keine Optionen merken</h4>
+                <p>Das Format kommt aus der Dateiendung: <code>ouch decompress</code> funktioniert bei .zip, .tar.gz und .7z gleich, und <code>ouch compress</code> wählt das Format anhand des Namens, den du der Ausgabe gibst.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📚 Viele Formate</h4>
+                <p>tar, zip, 7z, gz, xz, lzma, lzip, bz/bz2, bz3, lz4, Snappy, zst und br in beide Richtungen, dazu rar zum Entpacken und Auflisten.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔗 Verkettete Formate</h4>
+                <p>Nenne die Ausgabe <code>file.txt.lz4.zst</code> oder <code>backup.tar.xz</code>, und ouch wendet jede Schicht der Reihe nach an, in einem Befehl.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ Schnell und mehrfädig</h4>
+                <p>In Rust geschrieben und mehrfädig, große Archive werden also zügig gepackt und entpackt.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌳 Erst schauen, dann entpacken</h4>
+                <p><code>ouch list archive.tar.gz --tree</code> zeigt den Inhalt eines Archivs als Baum, ohne etwas zu entpacken.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📦 Alles eingebaut</h4>
+                <p>Alle Codecs sind in das eine Binary kompiliert, ohne externes tar, 7z oder unrar, und die Kurzformen <code>ouch d</code>, <code>ouch c</code> und <code>ouch l</code> sparen Tipparbeit.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Immer vor den offiziellen Archiven:</strong> Debian und Ubuntu frieren Paketversionen beim Release ein. Dieses Repository veröffentlicht neue Upstream-Releases in der Regel innerhalb von Stunden. Ein einfaches <code>apt upgrade</code> hält dich auf der neuesten Version.
+        </div>
+
+        <h2>📦 Installation aus deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Wählen Sie, wie die Befehle ausgeführt werden"><span class="variant-toggle-label">Befehle ausführen</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">mit sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">als root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">mit extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Schritt 1: Repository hinzufügen</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Ein kostenloses Repository deckt 7 von 119 Tools ab.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> braucht weder Konto noch Abo, enthält aber nur 7 der 119 Tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud und Zed. ouch ist nicht dabei, daher ist das Repository oben die einzige apt-Quelle dafür; die .deb-Datei selbst bleibt auf GitHub kostenlos.</p>
+  <p class="free-lane-more"><a href="/free.html">So funktioniert das kostenlose Repository →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 Zur extrepo-Option.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> ist Debians eigenes Werkzeug für externe Repositories: Es legt die Sources-Datei an und installiert den Signaturschlüssel für dich, nachdem es ihn gegen signierte Metadaten geprüft hat. Dieses Repository ist dort als <code>griffo</code> registriert, das kostenlose Repository als <code>griffo-free</code>. Unter Debian (bookworm, trixie, forky und sid) sind die Befehle oben damit die gesamte Einrichtung.</p>
+  <p>extrepo richtet nur die Sources-Datei und den Schlüssel ein; die Zugangsdaten eines Abos gehören weiterhin in <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu wird nicht abgedeckt, denn extrepo veröffentlicht Metadaten nur für Debian-Suites: dort nimmst du die Befehle mit sudo oder als root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Schritt 2: ouch installieren</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Neuestes ouch installieren</span>
+sudo apt install ouch
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s ouch | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># Neuestes ouch installieren</span>
+apt install ouch
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s ouch | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Schritt 3: Der erste Start</h3>
+            <div class="code-block"><pre><code><span class="comment"># Ein Archiv entpacken: das Format kommt aus der Endung</span>
+ouch decompress photos.zip
+
+<span class="comment"># Dateien und Verzeichnisse packen: der Ausgabename legt das Format fest</span>
+ouch compress notes.txt src/ backup.tar.gz
+
+<span class="comment"># Manpages und Shell-Vervollständigungen kommen mit dem Paket</span>
+man ouch</code></pre></div>
+        </div>
+
+        <h3>🎯 Grundlegende Verwendungsbeispiele</h3>
+
+        <p><strong>Entpacken:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Mehrere Archive unterschiedlicher Formate auf einmal entpacken</span>
+ouch decompress a.zip b.tar.gz c.7z
+
+<span class="comment"># In ein bestimmtes Verzeichnis entpacken</span>
+ouch decompress photos.zip --dir pictures
+
+<span class="comment"># Den Inhalt eines Archivs als Baum auflisten</span>
+ouch list archive.tar.gz --tree</code></pre></div>
+
+        <p><strong>Komprimieren:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Mehrere Dateien in ein zip</span>
+ouch compress one.txt two.txt archive.zip
+
+<span class="comment"># Formate verketten: erst lz4, dann zstd</span>
+ouch compress file.txt file.txt.lz4.zst
+
+<span class="comment"># Kurzformen: d, c und l</span>
+ouch d archive.tar.xz</code></pre></div>
+
+        <p><strong>Aktuell bleiben:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># ouch wird mit dem restlichen System aktualisiert</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy ouch
+
+<span class="comment"># Wieder entfernen</span>
+sudo apt remove ouch</code></pre><pre class="variant variant-root"><code><span class="comment"># ouch wird mit dem restlichen System aktualisiert</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy ouch
+
+<span class="comment"># Wieder entfernen</span>
+apt remove ouch</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Werkzeug-Integrationen</h4>
+            <p>ouch passt in die Shell, die du schon nutzt, und ersetzt eine Handvoll einzelner Archivwerkzeuge:</p>
+            <ul>
+                <li><strong>Shell-Vervollständigung:</strong> Vervollständigungen für bash, fish und zsh werden mit dem Paket installiert, Unterbefehle und Optionen lassen sich also mit Tab ergänzen</li>
+                <li><strong>Manpages:</strong> <code>man ouch</code>, dazu <code>ouch-compress</code>, <code>ouch-decompress</code> und <code>ouch-list</code> für jeden Unterbefehl</li>
+                <li><strong>Keine externen Werkzeuge:</strong> alle Codecs, rar eingeschlossen, stecken im Binary, ouch ruft also nie tar, 7z, unrar oder ein anderes Programm auf</li>
+                <li><strong>Skripte:</strong> ein Befehl für jedes Format hält Backup- und Deployment-Skripte kurz, egal welchen Archivtyp sie bekommen</li>
+                <li><strong>RAR-Lizenz:</strong> das Entpacken von RAR stammt aus dem UnRAR-Code von RARLAB unter der UnRAR-Lizenz (Freeware, keine freie Software); die MIT- und UnRAR-Texte liegen in <code>/usr/share/doc/ouch/copyright</code></li>
+                <li><strong>Abhängigkeiten:</strong> nur libc6 (2.34 oder neuer), libgcc-s1 und libstdc++6, die auf jedem unterstützten System schon vorhanden sind</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Warum deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository-Vergleich:</strong>
+            <ul>
+                <li><strong>Offizielles Debian:</strong> paketiert ouch nicht, <code>apt install ouch</code> schlägt auf einem frischen System fehl</li>
+                <li><strong>Upstream-Downloads:</strong> ein Tarball pro Architektur, den man von Hand entpackt und in den PATH kopiert, ohne Manpages oder Vervollständigungen und ohne Updates über apt</li>
+                <li><strong>Selbst aus dem Quelltext bauen:</strong> eine Rust-Toolchain und ein cargo-Build, für jedes Release erneut</li>
+                <li><strong>deb.griffo.io:</strong> neueste Version mit automatischen Updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Die einzige apt-Quelle:</strong> ouch ist weder in den Debian- noch in den Ubuntu-Archiven; dieses Repository paketiert die offiziellen Release-Builds von upstream</li>
+            <li>✅ <strong>Die Builds von upstream:</strong> die offiziellen glibc-Binaries jedes Releases für x86_64, aarch64 und armv7, als <code>.deb</code> neu verpackt und vor der Veröffentlichung getestet, indem Dateien durch mehrere Formate gepackt und wieder entpackt werden</li>
+            <li>✅ <strong>Vollständiges Paket:</strong> der Befehl <code>ouch</code> in <code>/usr/bin</code>, vier Manpages und Vervollständigungen für bash, fish und zsh, damit es auf jeder unterstützten Version installiert und läuft</li>
+            <li>✅ <strong>Nichts weiter zu installieren:</strong> alle Codecs, rar eingeschlossen, sind eingebaut, Pakete für tar, 7z oder unrar braucht es daneben also nicht</li>
+            <li>✅ <strong>Automatische Updates:</strong> Pakete werden innerhalb von Stunden nach dem Upstream-Release aktualisiert</li>
+            <li>✅ <strong>Drei Architekturen:</strong> amd64, arm64 und armhf auf jeder Version, dasselbe ouch läuft also auf Workstations, Servern und ARM-Boards wie dem Raspberry Pi, auch unter 32-Bit-Raspberry-Pi-OS</li>
+            <li>✅ <strong>Multi-Distribution:</strong> läuft auf Bookworm, Trixie, Forky und Sid</li>
+            <li>✅ <strong>Einfache Wartung:</strong> Updates mit den üblichen apt-Befehlen</li>
+        </ul>
+
+        <h3>📦 Paket-Build-Repository</h3>
+        <p>Die Debian-Pakete werden in diesem GitHub-Repository automatisch gebaut und gepflegt:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/ouch-debian" target="_blank" rel="noopener">🗜️ ouch-debian</a> - Builds der neuesten Releases</li>
+        </ul>
+
+        <h3>🔗 Verwandte Pakete</h3>
+        <p>Ebenfalls verfügbar über deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-yazi-in-debian.html">Yazi</a> - Ein Terminal-Dateimanager, um durchzusehen, was du gerade entpackt hast</li>
+            <li><a href="/install-latest-superfile-in-debian.html">superfile</a> - Ein weiterer Terminal-Dateimanager, gestartet mit dem Befehl spf</li>
+            <li><a href="/install-latest-eza-in-debian.html">eza</a> - Ein moderner ls-Ersatz, um die entpackten Dateien anzusehen</li>
+            <li><a href="/install-latest-ripgrep-in-debian.html">ripgrep</a> - Die gerade entpackten Dateien durchsuchen</li>
+            <li><a href="/install-latest-rclone-in-debian.html">rclone</a> - Die erstellten Archive mit Cloud-Speicher synchronisieren</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal für:</strong> alle, die die tar-Optionen einmal zu oft nachgeschlagen haben, alle, die zip-, 7z- und rar-Dateien von anderen bekommen und einen Befehl für alle wollen, Admins, die Logs und Backups in Skripten packen, und Raspberry-Pi-Nutzer, die dasselbe Werkzeug auf 32- und 64-Bit-Boards wollen.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ Häufig gestellte Fragen</h2>
+<details><summary>Ist ouch in den offiziellen Debian-Paketquellen?</summary><p>Nein, ouch ist nicht in den offiziellen Debian-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert ouch 0.8.3.</p></details>
+<details><summary>Wie installiere ich das neueste ouch unter Debian?</summary><p>Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install ouch. Neue Releases kommen über das normale sudo apt upgrade.</p></details>
+<details><summary>Sind die Pakete signiert und wie werden sie gebaut?</summary><p>Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann.</p></details>
+<details><summary>Welche Debian-Versionen werden unterstützt?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist ouch in den offiziellen Debian-Paketquellen?", "acceptedAnswer": {"@type": "Answer", "text": "Nein, ouch ist nicht in den offiziellen Debian-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert ouch 0.8.3."}}, {"@type": "Question", "name": "Wie installiere ich das neueste ouch unter Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install ouch. Neue Releases kommen über das normale sudo apt upgrade."}}, {"@type": "Question", "name": "Sind die Pakete signiert und wie werden sie gebaut?", "acceptedAnswer": {"@type": "Answer", "text": "Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann."}}, {"@type": "Question", "name": "Welche Debian-Versionen werden unterstützt?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/de/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Aktuelle Entwicklerwerkzeuge für Debian und Ubuntu, paketiert, signiert und per apt ausgeliefert.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editoren & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell-Tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & Sprachen</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Speicher & Backup</a></li><li><a href="/media-for-debian-ubuntu.html">Medien</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Wissen</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Wie Pakete gebaut werden</a></li>
+        <li><a href="/supported-architectures.html">Architekturen</a></li>
+        <li><a href="/de/how-subscriptions-work.html">So funktioniert der Zugang</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projekt</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Kostenloses Repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Nutzungsbedingungen</a></li>
+        <li><a href="/de/privacy.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Alle Rechte vorbehalten.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Design wechseln</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest ouch on Debian",
+ "description": "Complete guide to installing the latest ouch compression and decompression tool on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "ouch",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "Obvious Unified Compression Helper: painless compression and decompression in the terminal, with the format detected from the file extension, covering tar, zip, 7z, gz, xz, lzma, lzip, bz/bz2, bz3, lz4, Snappy, zst and br, rar decompression and listing, chained formats, a tree view of archive contents, and every codec built into one multithreaded Rust binary",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/de/install-latest-ouch-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/de/install-latest-ouch-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/de/install-latest-ouch-in-debian.html",
+  "url": "https://deb.griffo.io/de/install-latest-ouch-in-debian.html",
+  "inLanguage": "de"
+ },
+ "inLanguage": "de"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
