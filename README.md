@@ -113,6 +113,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [chezmoi](https://github.com/twpayne/chezmoi) - Manage your dotfiles across many machines from one git repository
 - [AWS CLI v2](https://github.com/aws/aws-cli) - AWS's official signed CLI build; package awscli, upgrades the distro awscli in place (commands: aws, aws_completer)
 - [OpenCode](https://github.com/anomalyco/opencode) - Open source AI coding agent: opencode is the desktop app, opencode-cli the terminal agent (install side by side)
+- [ouch](https://github.com/ouch-org/ouch) - Obvious Unified Compression Helper: painless compression and decompression in the terminal, picking the format from the file extension (`ouch compress`, `ouch decompress`, `ouch list`); tar, zip, 7z, gz, xz, lzma, lzip, bz2, bz3, lz4, Snappy, zstd and brotli, plus RAR decompression, all built in; with man pages and bash/fish/zsh completions (command: ouch)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -225,6 +226,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [chezmoi-debian](https://github.com/dariogriffo/chezmoi-debian) - chezmoi, dotfile manager
 - [awscli-debian](https://github.com/dariogriffo/awscli-debian) - AWS CLI v2 (package awscli)
 - [opencode-debian](https://github.com/dariogriffo/opencode-debian) - OpenCode desktop app (opencode) and terminal agent (opencode-cli)
+- [ouch-debian](https://github.com/dariogriffo/ouch-debian) - ouch, compress and decompress any archive format from the terminal
 
 ## 🐧 Supported Debian Distributions
 
@@ -283,6 +285,7 @@ sudo apt install -y kitty        # GPU based terminal emulator (kitty + kitten)
 sudo apt install -y eza          # Modern ls replacement
 sudo apt install -y yazi         # Terminal file manager
 sudo apt install -y superfile    # Modern terminal file manager (command: spf)
+sudo apt install -y ouch         # Compress/decompress any archive format by extension
 sudo apt install -y fzf          # Fuzzy finder
 sudo apt install -y zoxide       # Smart cd command
 sudo apt install -y chezmoi      # Dotfile manager across machines
@@ -397,7 +400,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch
 ```
 
 ## ⚠️ Important Information
