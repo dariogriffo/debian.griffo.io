@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Установить Typst в Debian через apt</title>
+<meta name="description" content="Typst 0.15.1 через apt на Bookworm, Trixie, Forky и Sid — в официальных архивах Debian его нет. Подпись GPG, пересборка за часы.">
+<meta name="keywords" content="typst debian, установить typst debian, typst apt, typst cli, вёрстка, альтернатива latex, разметка, pdf, typst compile, typst watch, пакеты debian, bookworm, trixie, sid, apt typst">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/ru/install-latest-typst-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/ru/install-latest-typst-in-debian.html">
+<meta property="og:title" content="Установить Typst в Debian через apt">
+<meta property="og:description" content="Typst 0.15.1 через apt на Bookworm, Trixie, Forky и Sid — в официальных архивах Debian его нет. Подпись GPG, пересборка за часы.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/ru/install-latest-typst-in-debian.html">
+<meta property="twitter:title" content="Установить Typst в Debian через apt">
+<meta property="twitter:description" content="Typst 0.15.1 через apt на Bookworm, Trixie, Forky и Sid — в официальных архивах Debian его нет. Подпись GPG, пересборка за часы.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-typst-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-typst-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/ru/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Инструменты<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Работа</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Терминалы</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Редакторы и IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Инструменты оболочки</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Разработка</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Среды выполнения и языки</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Всё остальное</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Хранение и бэкапы</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Медиа</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ru/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Все 118 инструментов</b><small>Полный каталог</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Сначала попробуйте бесплатно</b><small>Бесплатному зеркалу не нужен аккаунт. Оно отстаёт от апстрима не более чем на два месяца, а исправления безопасности приходят сразу.</small><span class="mega-card-go">Бесплатное зеркало →</span></a></div></li>
+    <li><a href="/ru/#install">Установка</a></li>
+    <li><a href="/ru/#versions">Версии</a></li>
+    <li><a href="/ru/#reviews">Отзывы</a></li>
+    <li><a href="/ru/#pricing">Цены</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ресурсы<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ru/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Под капотом</b><small>Подпись, исходники и сборка</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Как собираются пакеты</b><small>Открытые скрипты сборки, логи CI и исходные пакеты</small></span></a><a class="mega-item" href="/ru/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Как устроен доступ</b><small>Доступ, продление, отмена, возврат</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Архитектуры</b><small>Какой инструмент для какого CPU</small></span></a><a class="mega-item" href="/ru/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt выдаёт 401?</b><small>Что это значит и три решения</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Репозитории упаковки и обсуждения</small></span></a></div></li>
+    <li><a href="/ru/#faq">Вопросы</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Выбрать язык"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Русский</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-typst-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/ru/#pricing" class="nav-cta">Тарифы</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Открыть меню" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/ru/#packages" class="mobile-menu-link" data-index="01">Пакеты</a>
+      <a href="/ru/#install" class="mobile-menu-link" data-index="02">Установка</a>
+      <a href="/ru/#versions" class="mobile-menu-link" data-index="03">Версии</a>
+      <a href="/ru/#source" class="mobile-menu-link" data-index="04">Исходники</a>
+      <a href="/ru/#reviews" class="mobile-menu-link" data-index="05">Отзывы</a>
+      <a href="/ru/#pricing" class="mobile-menu-link" data-index="06">Цены</a>
+      <a href="/ru/#faq" class="mobile-menu-link" data-index="07">Вопросы</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Инструменты</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Терминалы</a><a href="/editors-for-debian-ubuntu.html">✍️ Редакторы и IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Инструменты оболочки</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Среды выполнения и языки</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Хранение и бэкапы</a><a href="/media-for-debian-ubuntu.html">🎧 Медиа</a></div><p class="mobile-menu-h">Ресурсы</p><div class="mobile-menu-grid"><a href="/ru/#packages">📦 Все 118 инструментов</a><a href="/ru/#source">🔍 Под капотом</a><a href="/how-packages-are-built.html">🛠️ Как собираются пакеты</a><a href="/ru/how-subscriptions-work.html">🔑 Как устроен доступ</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/ru/#pricing" class="btn-primary">Тарифы</a>
+      <p class="mobile-menu-note"><a href="/free.html">Бесплатный репозиторий</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Прогресс прокрутки">
+  <span class="side-label">Прокрутка</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Статус">
+  <span class="side-label">Статус</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Осталось дней: {n}" data-promo-last="Последний день"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Рождественская распродажа: −20 % на все планы.</strong> <span data-amount="12">€12</span> в год или <span data-amount="120">€120</span> навсегда, только до 31 декабря.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/ru/#pricing">Получить −20 % &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 инструментов разработчика, всегда актуальны</strong> — новые выпуски появляются в <code>apt</code> в течение нескольких часов.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Присоединиться к Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Для apt-зеркала нужна подписка.
+      <a href="/ru/#pricing">Посмотреть цены</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Бесплатный репозиторий: 7 из 118 инструментов</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/ru/apt-401-unauthorized.html">apt выдаёт 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>✒️ Установка последней версии Typst в Debian</h1>
+        <p class="subtitle">Вёрстка на основе разметки для статей, отчётов и слайдов, современная альтернатива LaTeX</p>
+        <div class="version-badge">Последняя версия: 0.15.1 · обновлено 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Источник</th><th>Версия</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.15.1 ✅</td></tr>
+<tr><td>Официальный Debian</td><td class="vc-lose">🚫 не упакован</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Вернуться на главную</a>
+
+        <div class="notice-box"><strong>📌 Устанавливаете на конкретный выпуск?</strong> <a href="/install-typst-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-typst-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-typst-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-typst-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Что такое Typst?</h2>
+        <p>Typst — это <strong>система вёрстки на основе разметки, современная альтернатива LaTeX</strong>. Вы пишете обычные текстовые файлы <code>.typ</code> с лёгкой разметкой (<code>= Заголовок</code>, <code>*жирный*</code>, <code>$a^2 + b^2 = c^2$</code> для формул) и настоящим языком сценариев для всего остального: переменные, функции, циклы и правила <code>#set</code> и <code>#show</code>, которые оформляют весь документ разом. <code>typst compile</code> превращает исходник в PDF, PNG или SVG, а <code>typst watch</code> пересобирает его при каждом сохранении, быстро благодаря инкрементальной компиляции. Библиографии, перекрёстные ссылки, таблицы и рисунки встроены, а шаблоны и пакеты из Typst Universe подключаются одним <code>#import</code>. Есть и экспорт в HTML, пока экспериментальный, за флагом <code>--features html</code>. Typst написан на Rust, лицензия Apache-2.0; этот пакет — компилятор командной строки, а не веб-редактор typst.app.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Почему важна последняя версия:</strong> Typst молод и быстро развивается: возможности вёрстки, вывод PDF (размеченный PDF, стандарты PDF/A и PDF/UA), форматы экспорта и язык сценариев улучшаются с каждым минорным релизом, а пакеты Universe могут требовать свежий компилятор. Ни Debian, ни Ubuntu не пакетируют CLI Typst, так что без этого репозитория остаётся скачивать архив вручную или собирать через <code>cargo install</code>. Здесь обычный <code>apt upgrade</code> держит его в актуальном состоянии — на ноутбуке и в CI-задаче, которая собирает ваши PDF.
+        </div>
+
+        <h3>⚡ Ключевые возможности Typst</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>✍️ Читаемая разметка</h4>
+                <p>Заголовки через <code>=</code>, списки через <code>-</code>, выделение через <code>*</code> и <code>_</code>: исходник остаётся читаемым, а diff и код-ревью работают как с любым текстовым файлом.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧮 Вёрстка формул</h4>
+                <p>Формулы между знаками доллара с компактным синтаксисом, например <code>$sum_(i=1)^n i = (n(n+1))/2$</code>, а также дроби, матрицы, выравнивание и нумерованные уравнения.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧠 Настоящий язык сценариев</h4>
+                <p>Переменные, функции, условия, циклы и модули прямо в документе; правила <code>#set</code> и <code>#show</code> меняют оформление всех заголовков или рисунков в одном месте.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📚 Библиографии и ссылки</h4>
+                <p>Файлы BibLaTeX <code>.bib</code> или YAML Hayagriva со стилями цитирования CSL, а также метки и <code>@ссылки</code> на заголовки, рисунки, таблицы и уравнения.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📦 Typst Universe</h4>
+                <p><code>#import "@preview/..."</code> при первом использовании загружает пакет в ваш кеш, а <code>typst init</code> создаёт новый проект из шаблона.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ Мгновенный отклик</h4>
+                <p><code>typst watch</code> инкрементально пересобирает документ при каждом сохранении, а <code>--open</code> показывает результат в вашей программе просмотра PDF.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Всегда впереди официальных архивов:</strong> Debian и Ubuntu замораживают версии пакетов при выпуске релиза — этот репозиторий публикует новые версии обычно в течение нескольких часов. Простое <code>apt upgrade</code> держит вас на последней версии.
+        </div>
+
+        <h2>📦 Установка из deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Выберите способ запуска команд"><span class="variant-toggle-label">Запуск команд</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">через sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">от root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">через extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Шаг 1: Добавить репозиторий</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Бесплатный репозиторий охватывает 7 из 118 инструментов.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> не требует ни аккаунта, ни подписки, но содержит только 7 из 118 инструментов: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud и Zed. Typst среди них нет, поэтому репозиторий выше остаётся единственным apt-источником; сам .deb по-прежнему бесплатен на GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Как работает бесплатный репозиторий →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 О варианте extrepo.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> — штатный инструмент Debian для внешних репозиториев: он создаёт файл sources и устанавливает ключ подписи, предварительно сверив его с подписанными метаданными. Этот репозиторий зарегистрирован в нём как <code>griffo</code>, а бесплатный репозиторий — как <code>griffo-free</code>, поэтому в Debian (bookworm, trixie, forky и sid) команды выше и есть вся настройка.</p>
+  <p>extrepo настраивает только файл sources и ключ — учётные данные подписки по-прежнему прописываются в <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu не поддерживается, так как extrepo публикует метаданные только для выпусков Debian: там используйте команды с sudo или от root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Шаг 2: Установить Typst</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Установить последнюю версию Typst</span>
+sudo apt install typst
+
+<span class="comment"># Проверить установку</span>
+typst --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Установить последнюю версию Typst</span>
+apt install typst
+
+<span class="comment"># Проверить установку</span>
+typst --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Шаг 3: Первый запуск</h3>
+            <div class="code-block"><pre><code><span class="comment"># Первый документ</span>
+cat &gt; hello.typ &lt;&lt;&#039;EOF&#039;
+= Hello, Typst
+
+Some *bold* text, a list and a formula:
+
+- fast
+- readable
+
+$ a^2 + b^2 = c^2 $
+EOF
+
+<span class="comment"># Скомпилировать его в hello.pdf</span>
+typst compile hello.typ</code></pre></div>
+        </div>
+
+        <h3>🎯 Базовые примеры использования</h3>
+
+        <p><strong>Работа с живым предпросмотром:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Пересобирать при каждом сохранении и открыть PDF в просмотрщике (xdg-open)</span>
+typst watch hello.typ --open
+
+<span class="comment"># PNG или SVG вместо PDF: по файлу на страницу, с номерами</span>
+typst compile hello.typ &#039;page-{0p}.png&#039; --ppi 200
+typst compile hello.typ &#039;page-{0p}.svg&#039;</code></pre></div>
+
+        <p><strong>Шаблоны, пакеты и шрифты:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Создать проект из шаблона Typst Universe (скачивается при первом использовании)</span>
+typst init @preview/charged-ieee my-paper
+
+<span class="comment"># Пакеты попадают в кеш, когда документ впервые их импортирует</span>
+ls ~/.cache/typst/packages
+
+<span class="comment"># Шрифты, которые видит Typst; каталоги добавляются через --font-path</span>
+typst fonts</code></pre></div>
+
+        <p><strong>Сборки для архивов и CI:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># PDF/A-2b для долгосрочного архивирования</span>
+typst compile --pdf-standard a-2b report.typ
+
+<span class="comment"># Передать значения в документ, там они читаются через sys.inputs</span>
+typst compile --input version=1.2 report.typ
+
+<span class="comment"># Воспроизводимый результат: зафиксировать дату создания</span>
+SOURCE_DATE_EPOCH=0 typst compile report.typ</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Интеграции</h4>
+            <p>Typst работает с инструментами, которыми вы уже пишете и собираете:</p>
+            <ul>
+                <li><strong>Ваш редактор:</strong> файлы <code>.typ</code> — обычный текст, подойдёт любой редактор; держите <code>typst watch</code> запущенным в терминале рядом с просмотрщиком PDF, который перезагружает файл при изменении</li>
+                <li><strong>git:</strong> исходники сравниваются и сливаются как код, поэтому статьи и отчёты проходят то же ревью, что и всё остальное</li>
+                <li><strong>CI:</strong> <code>typst compile</code> в задаче собирает PDF из репозитория, а <code>SOURCE_DATE_EPOCH</code> делает результат воспроизводимым</li>
+                <li><strong>Шрифты:</strong> установленные в системе шрифты находятся автоматически, вместе со встроенными в Typst; <code>--font-path</code> или <code>TYPST_FONT_PATHS</code> добавляет ещё, а <code>typst fonts</code> выводит их список</li>
+                <li><strong>Сеть:</strong> единственные загрузки — пакеты и шаблоны <code>@preview</code> с packages.typst.org, по TLS с системным хранилищем сертификатов из <code>ca-certificates</code>; <code>--cert</code> или <code>TYPST_CERT</code> добавляет свой CA</li>
+                <li><strong>Ваша оболочка:</strong> автодополнение для bash, zsh и fish входит в пакет; <code>typst --help</code> и онлайн-справочник заменяют man-страницу, которой у upstream нет</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Почему стоит выбрать deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Сравнение репозиториев:</strong>
+            <ul>
+                <li><strong>Официальный Debian:</strong> не пакетирует Typst, <code>apt install typst</code> на чистой системе завершается ошибкой</li>
+                <li><strong>Загрузки upstream:</strong> архив со страницы релизов GitHub, актуальный в день загрузки, и затем снова скачиваемый вручную для каждого следующего релиза</li>
+                <li><strong>cargo install:</strong> <code>cargo install --locked typst-cli</code> собирает Typst из исходников тулчейном Rust, и так для каждого релиза</li>
+                <li><strong>deb.griffo.io:</strong> последняя версия с автоматическими обновлениями</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Официальная сборка:</strong> собственные релизные бинарники upstream, без изменений; amd64, arm64 и armhf — статически слинкованные сборки musl, поэтому работают на всех поддерживаемых выпусках</li>
+            <li>✅ <strong>Без конфликта имён:</strong> пакет называется <code>typst</code>, и команда тоже; ничто в архивах не занимает <code>/usr/bin/typst</code> (пакеты <code>libghc-typst-*</code> — это библиотеки Haskell для pandoc)</li>
+            <li>✅ <strong>Автодополнение оболочки:</strong> автодополнение для bash, zsh и fish, сгенерированное через <code>typst completions</code>; у релизных бинарников upstream нет man-страницы, поэтому нет её и в пакете</li>
+            <li>✅ <strong>Обновляется через apt:</strong> upstream встраивает в бинарник <code>typst update</code>; запущенная обычным пользователем для пакетного <code>/usr/bin/typst</code>, команда завершается ошибкой прав доступа и не трогает бинарник (резервную копию, которую она оставляет в <code>~/.local/state/typst</code>, можно удалить). Не запускайте её через sudo: с этим справляется <code>apt upgrade</code></li>
+            <li>✅ <strong>Автоматические обновления:</strong> пакеты обновляются в течение нескольких часов после релиза upstream</li>
+            <li>✅ <strong>Четыре архитектуры:</strong> amd64, arm64 и armhf на всех поддерживаемых выпусках; riscv64 везде, кроме Debian 12 и Ubuntu 22.04, потому что сборке riscv64 от upstream нужна glibc 2.39; сборку для i386 upstream не публикует</li>
+            <li>✅ <strong>Много дистрибутивов:</strong> работает на Bookworm, Trixie, Forky и Sid</li>
+            <li>✅ <strong>Простое обслуживание:</strong> обновления обычными командами apt</li>
+        </ul>
+
+        <h3>📦 Репозиторий сборки пакета</h3>
+        <p>Пакеты для Debian собираются и поддерживаются автоматически в этом репозитории GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/typst-debian" target="_blank" rel="noopener">✒️ typst-debian</a> - Сборки последних выпусков</li>
+        </ul>
+
+        <h3>🔗 Похожие пакеты</h3>
+        <p>Также доступны в deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-zed-in-debian.html">Zed</a> - Быстрый редактор кода для ваших исходников <code>.typ</code></li>
+            <li><a href="/install-latest-helix-in-debian.html">Helix</a> - Модальный терминальный редактор, удобный рядом с <code>typst watch</code> в разделённом окне</li>
+            <li><a href="/install-latest-neovim-in-debian.html">Neovim</a> - Редактор на основе Vim, чтобы писать на Typst в терминале</li>
+            <li><a href="/install-latest-just-in-debian.html">just</a> - Запускатель команд для этапов сборки большого набора документов</li>
+            <li><a href="/install-latest-lazygit-in-debian.html">lazygit</a> - Терминальный интерфейс для git, чтобы версионировать статьи как код</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Отлично подходит для того, чтобы:</strong> студенты и исследователи, пишущие статьи и диссертации, инженеры, пишущие отчёты и документацию, все, кто воевал с сообщениями об ошибках или временем компиляции LaTeX, команды, которые генерируют PDF из данных в CI, и все, кто предпочитает обновлять компилятор через apt, а не вручную.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Последние релизы этого репозитория</h2>
+<ul class="release-list">
+<li><code>0.15.1</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Часто задаваемые вопросы</h2>
+<details><summary>Есть ли Typst в официальных репозиториях Debian?</summary><p>Нет, Typst не упакован в официальных архивах Debian. Этот репозиторий сейчас единственный источник apt и предлагает Typst 0.15.1.</p></details>
+<details><summary>Как установить последнюю версию Typst в Debian?</summary><p>Добавьте репозиторий deb.griffo.io один раз по инструкции выше, затем выполните: sudo apt install typst. Новые версии приходят через обычный sudo apt upgrade.</p></details>
+<details><summary>Подписаны ли пакеты и как они собираются?</summary><p>Каждый пакет подписан GPG-ключом репозитория (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) и собирается из релизов upstream в публичных репозиториях GitHub, которые может проверить любой.</p></details>
+<details><summary>Какие версии Debian поддерживаются?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky и Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Есть ли Typst в официальных репозиториях Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Нет, Typst не упакован в официальных архивах Debian. Этот репозиторий сейчас единственный источник apt и предлагает Typst 0.15.1."}}, {"@type": "Question", "name": "Как установить последнюю версию Typst в Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Добавьте репозиторий deb.griffo.io один раз по инструкции выше, затем выполните: sudo apt install typst. Новые версии приходят через обычный sudo apt upgrade."}}, {"@type": "Question", "name": "Подписаны ли пакеты и как они собираются?", "acceptedAnswer": {"@type": "Answer", "text": "Каждый пакет подписан GPG-ключом репозитория (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) и собирается из релизов upstream в публичных репозиториях GitHub, которые может проверить любой."}}, {"@type": "Question", "name": "Какие версии Debian поддерживаются?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky и Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ru/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Свежие инструменты разработчика для Debian и Ubuntu: упакованы, подписаны и доставляются через apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Инструменты</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Терминалы</a></li><li><a href="/editors-for-debian-ubuntu.html">Редакторы и IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Инструменты оболочки</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Среды выполнения и языки</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Хранение и бэкапы</a></li><li><a href="/media-for-debian-ubuntu.html">Медиа</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Узнать больше</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Как собираются пакеты</a></li>
+        <li><a href="/supported-architectures.html">Архитектуры</a></li>
+        <li><a href="/ru/how-subscriptions-work.html">Как устроен доступ</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Проект</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Бесплатный репозиторий</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Условия использования</a></li>
+        <li><a href="/ru/privacy.html">Конфиденциальность</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Все права защищены.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Сменить тему</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Typst on Debian",
+ "description": "Complete guide to installing the latest Typst markup-based typesetting system on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Typst",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "A markup-based typesetting system and modern alternative to LaTeX that compiles plain-text .typ files to PDF, PNG and SVG, with math, bibliographies, scripting, templates from Typst Universe and a watch mode",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/ru/install-latest-typst-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/ru/install-latest-typst-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/ru/install-latest-typst-in-debian.html",
+  "url": "https://deb.griffo.io/ru/install-latest-typst-in-debian.html",
+  "inLanguage": "ru"
+ },
+ "inLanguage": "ru"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

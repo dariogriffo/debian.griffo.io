@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Instalar o aws-vault no Debian via apt</title>
+<meta name="description" content="aws-vault 7.19.7 via apt no Bookworm, Trixie, Forky e Sid — não está nos arquivos oficiais do Debian. Assinado com GPG, recompilado em horas.">
+<meta name="keywords" content="aws-vault debian, instalar aws-vault debian, aws-vault, aws vault linux, credenciais aws keyring, aws mfa, aws-vault exec, byteness aws-vault, aws-vault apt, pacotes debian, bookworm, trixie, sid, apt aws-vault">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html">
+<meta property="og:title" content="Instalar o aws-vault no Debian via apt">
+<meta property="og:description" content="aws-vault 7.19.7 via apt no Bookworm, Trixie, Forky e Sid — não está nos arquivos oficiais do Debian. Assinado com GPG, recompilado em horas.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html">
+<meta property="twitter:title" content="Instalar o aws-vault no Debian via apt">
+<meta property="twitter:description" content="aws-vault 7.19.7 via apt no Bookworm, Trixie, Forky e Sid — não está nos arquivos oficiais do Debian. Assinado com GPG, recompilado em horas.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-aws-vault-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/pt-br/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ferramentas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabalho</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminais</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Ferramentas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desenvolvimento</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes e linguagens</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo o resto</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Armazenamento e backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Mídia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/pt-br/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Todas as 118 ferramentas</b><small>O catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Experimente grátis primeiro</b><small>O mirror gratuito não precisa de conta. Fica no máximo dois meses atrás do upstream, e as correções de segurança chegam na hora.</small><span class="mega-card-go">Usar o mirror gratuito →</span></a></div></li>
+    <li><a href="/pt-br/#install">Instalação</a></li>
+    <li><a href="/pt-br/#versions">Versões</a></li>
+    <li><a href="/pt-br/#reviews">Avaliações</a></li>
+    <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/pt-br/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Por dentro</b><small>Assinatura, fontes e pipeline de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Como os pacotes são construídos</b><small>Scripts de build públicos, logs de CI e pacotes fonte</small></span></a><a class="mega-item" href="/pt-br/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Como funciona o acesso</b><small>Credenciais, renovação, cancelamento, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquiteturas</b><small>Qual ferramenta para qual CPU</small></span></a><a class="mega-item" href="/pt-br/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt retornando 401?</b><small>O que significa e as três saídas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repositórios de empacotamento e discussões</small></span></a></div></li>
+    <li><a href="/pt-br/#faq">Perguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Selecionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Português (Brasil)</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-aws-vault-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/pt-br/#pricing" class="nav-cta">Ver planos</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/pt-br/#packages" class="mobile-menu-link" data-index="01">Pacotes</a>
+      <a href="/pt-br/#install" class="mobile-menu-link" data-index="02">Instalação</a>
+      <a href="/pt-br/#versions" class="mobile-menu-link" data-index="03">Versões</a>
+      <a href="/pt-br/#source" class="mobile-menu-link" data-index="04">Código-fonte</a>
+      <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
+      <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
+      <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Ferramentas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminais</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Ferramentas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes e linguagens</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Armazenamento e backup</a><a href="/media-for-debian-ubuntu.html">🎧 Mídia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/pt-br/#packages">📦 Todas as 118 ferramentas</a><a href="/pt-br/#source">🔍 Por dentro</a><a href="/how-packages-are-built.html">🛠️ Como os pacotes são construídos</a><a href="/pt-br/how-subscriptions-work.html">🔑 Como funciona o acesso</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+      <p class="mobile-menu-note"><a href="/free.html">Repositório gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progresso da rolagem">
+  <span class="side-label">Rolar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Faltam {n} dias" data-promo-last="Último dia"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Promoção de Natal: 20% off em todos os planos.</strong> <span data-amount="12">€12</span> por ano ou <span data-amount="120">€120</span> vitalício, só até 31 de dezembro.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/pt-br/#pricing">Garantir 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 ferramentas de desenvolvimento, sempre atualizadas</strong> — cada nova versão upstream chega ao <code>apt</code> em poucas horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Entre no Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 O mirror apt exige assinatura.
+      <a href="/pt-br/#pricing">Ver preços</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Repositório gratuito: 7 de 118 ferramentas</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/pt-br/apt-401-unauthorized.html">apt retornando 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🗝️ Instalar o aws-vault mais recente no Debian</h1>
+        <p class="subtitle">Guarde suas chaves da AWS no chaveiro do sistema e rode comandos com credenciais de curta duração</p>
+        <div class="version-badge">Última versão: 7.19.7 · atualizado em 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Fonte</th><th>Versão</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">7.19.7 ✅</td></tr>
+<tr><td>Debian oficial</td><td class="vc-lose">🚫 não empacotado</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Voltar ao início</a>
+
+        <div class="notice-box"><strong>📌 Instalando em uma versão específica?</strong> <a href="/install-aws-vault-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-aws-vault-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-aws-vault-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-aws-vault-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>O que é o aws-vault?</h2>
+        <p>O aws-vault <strong>guarda suas chaves de acesso da AWS num chaveiro seguro em vez de um <code>~/.aws/credentials</code> em texto puro</strong>, e entrega credenciais de sessão STS de curta duração aos comandos que precisam delas. <code>aws-vault exec work -- terraform plan</code> obtém uma sessão (pedindo seu código MFA quando o perfil exige) e coloca as chaves temporárias no ambiente desse único comando, ou as serve a partir de um servidor de credenciais local. Ele lê os perfis, roles, dispositivos MFA e configurações do IAM Identity Center (SSO) que você já tem em <code>~/.aws/config</code>, assume roles, rotaciona chaves e faz login no console da AWS. Este é o ByteNess/aws-vault, o fork mantido ativamente do aws-vault original da 99designs, cuja última versão foi a 7.2.0, de 2023; a fórmula do Homebrew compila esse mesmo fork. Licença MIT; o pacote e o comando se chamam <code>aws-vault</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Por que a versão mais recente importa:</strong> O aws-vault original parou na 7.2.0 em 2023, e tudo o que veio depois vive no fork da ByteNess: novos backends de chaveiro como Proton Pass e oo7, comandos que listam suas contas e roles de SSO, e um modo parallel-safe que trava o chaveiro em execuções simultâneas. Nem o Debian nem o Ubuntu empacotam o aws-vault, então sem este repositório ele é um binário que você baixa e substitui à mão. Aqui um <code>apt upgrade</code> normal o mantém em dia, em cada máquina que guarda chaves da AWS.
+        </div>
+
+        <h3>⚡ Principais recursos do aws-vault</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔐 Chaves num chaveiro</h4>
+                <p><code>aws-vault add</code> guarda uma chave de acesso no Secret Service (GNOME Keyring, KWallet 6 ou KeePassXC), KWallet, pass, keyring do kernel ou arquivos criptografados; escolha com <code>--backend</code> ou <code>AWS_VAULT_BACKEND</code>.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⏱️ Sessões de curta duração</h4>
+                <p><code>aws-vault exec</code> transforma a chave guardada em credenciais STS temporárias com <code>GetSessionToken</code> ou <code>AssumeRole</code>, guarda a sessão em cache, e <code>--duration</code> define quanto tempo ela dura.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🛡️ MFA e roles</h4>
+                <p><code>mfa_serial</code>, <code>source_profile</code> e <code>role_arn</code> em <code>~/.aws/config</code> são respeitados, inclusive roles encadeados; os códigos MFA vêm do terminal, de um diálogo zenity ou kdialog, ou de uma YubiKey.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏢 IAM Identity Center</h4>
+                <p>Perfis SSO fazem login pelo navegador ou com <code>--device-code</code>, e <code>aws-vault sso list-accounts</code> e <code>list-account-roles</code> mostram aonde esse login leva.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌐 Login no console</h4>
+                <p><code>aws-vault login work</code> abre o console da AWS no navegador, logado com as mesmas credenciais temporárias, sem digitar senha em página nenhuma.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🖥️ Servidores de credenciais</h4>
+                <p><code>aws-vault exec --server</code> sobe um endpoint de credenciais local de onde os SDKs se recarregam sozinhos, para que execuções longas do Terraform durem mais que uma sessão; <code>--ec2-server</code> imita o serviço de metadados do EC2.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Sempre à frente dos arquivos oficiais:</strong> Debian e Ubuntu congelam as versões dos pacotes quando lançam uma release — este repositório publica novas versões upstream normalmente em poucas horas. Um simples <code>apt upgrade</code> mantém você na versão mais recente.
+        </div>
+
+        <h2>📦 Instalação a partir do deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Escolha como executar os comandos"><span class="variant-toggle-label">Executar os comandos</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">com sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">como root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">com extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Passo 1: Adicionar o repositório</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Um repositório gratuito cobre 7 de 118 ferramentas.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> não exige conta nem assinatura, mas inclui só 7 das 118 ferramentas: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud e Zed. aws-vault não está entre elas, então o repositório acima é a única fonte apt para ela; o próprio .deb continua gratuito no GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Como funciona o repositório gratuito →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 Sobre a opção extrepo.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> é a ferramenta do próprio Debian para repositórios externos: ela escreve o arquivo de sources e instala a chave de assinatura para você, conferindo a chave contra metadados assinados antes de usá-la. Este repositório está registrado nela como <code>griffo</code>, e o repositório gratuito como <code>griffo-free</code>, então no Debian (bookworm, trixie, forky e sid) os comandos acima são toda a configuração.</p>
+  <p>O extrepo configura apenas o arquivo de sources e a chave: as credenciais de uma assinatura continuam indo em <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. O Ubuntu não é coberto, porque o extrepo publica metadados só para as suítes do Debian: lá, use os comandos com sudo ou como root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Passo 2: Instalar o aws-vault</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Instalar a versão mais recente do aws-vault</span>
+sudo apt install aws-vault
+
+<span class="comment"># Desktop: o backend padrão, secret-service, precisa de um chaveiro</span>
+<span class="comment"># (a maioria das sessões de desktop já tem um)</span>
+sudo apt install gnome-keyring
+
+<span class="comment"># Verificar a instalação</span>
+aws-vault --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Instalar a versão mais recente do aws-vault</span>
+apt install aws-vault
+
+<span class="comment"># Desktop: o backend padrão, secret-service, precisa de um chaveiro</span>
+<span class="comment"># (a maioria das sessões de desktop já tem um)</span>
+apt install gnome-keyring
+
+<span class="comment"># Verificar a instalação</span>
+aws-vault --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Passo 3: Guardar uma chave e rodar um comando</h3>
+            <div class="code-block"><pre><code><span class="comment"># Guarda a chave de acesso de um perfil (pede o ID, o segredo e o dispositivo MFA)</span>
+aws-vault add work
+
+<span class="comment"># Roda um comando com credenciais temporárias</span>
+aws-vault exec work -- aws sts get-caller-identity
+
+<span class="comment"># Ou abre um subshell que as tenha</span>
+aws-vault exec work
+
+<span class="comment"># Servidor, contêiner ou sessão SSH: use o backend de arquivos criptografados</span>
+export AWS_VAULT_BACKEND=file
+aws-vault add work</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemplos básicos de uso</h3>
+
+        <p><strong>Perfis e chaves:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Perfis, as credenciais guardadas e as sessões em cache</span>
+aws-vault list
+
+<span class="comment"># Troca a chave de acesso por uma nova (precisa de MFA, ou --no-session)</span>
+aws-vault rotate work
+
+<span class="comment"># Descarta as sessões em cache, ou remove a chave guardada</span>
+aws-vault clear work
+aws-vault remove work
+
+<span class="comment"># Move as chaves guardadas para outro backend</span>
+aws-vault migrate-backend --from secret-service --to pass</code></pre></div>
+
+        <p><strong>Roles e MFA:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Com um perfil de role em ~/.aws/config, por exemplo:</span>
+<span class="comment">#   [profile prod-admin]</span>
+<span class="comment">#   source_profile = work</span>
+<span class="comment">#   role_arn = arn:aws:iam::222222222222:role/Administrator</span>
+<span class="comment">#   mfa_serial = arn:aws:iam::111111111111:mfa/me</span>
+aws-vault exec prod-admin -- terraform plan
+
+<span class="comment"># Uma sessão mais longa</span>
+aws-vault exec prod-admin --duration=2h -- terraform apply
+
+<span class="comment"># Lê o código MFA de uma YubiKey</span>
+aws-vault exec --prompt=ykman prod-admin -- aws s3 ls
+
+<span class="comment"># Abre o console da AWS com essa role</span>
+aws-vault login prod-admin</code></pre></div>
+
+        <p><strong>Servidores de credenciais e SSO:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Um servidor de credenciais local de onde os SDKs se recarregam, sem root</span>
+aws-vault exec --server work -- terraform apply
+
+<span class="comment"># IAM Identity Center: quais contas e roles este perfil alcança?</span>
+aws-vault sso list-accounts my-sso-profile
+aws-vault sso list-account-roles my-sso-profile
+
+<span class="comment"># Deixe outras ferramentas chamarem o aws-vault pelo ~/.aws/config:</span>
+<span class="comment">#   credential_process = aws-vault export --format=json work</span></code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Integrações</h4>
+            <p>O aws-vault envolve as ferramentas da AWS que você já usa em vez de substituí-las:</p>
+            <ul>
+                <li><strong>AWS CLI v2:</strong> também neste mirror como <code>awscli</code>; os dois leem o mesmo <code>~/.aws/config</code>, e <code>aws-vault exec work -- aws ...</code> a roda com chaves temporárias</li>
+                <li><strong>Terraform, OpenTofu e os SDKs da AWS:</strong> tudo o que segue a cadeia de credenciais padrão pega as variáveis de ambiente, ou se recarrega sozinho a partir de <code>--server</code></li>
+                <li><strong>credential_process:</strong> <code>aws-vault export --format=json</code> deixa as ferramentas que não podem ser envolvidas pedirem credenciais ao aws-vault por conta própria</li>
+                <li><strong>Ajudantes de desktop:</strong> <code>zenity</code> ou <code>kdialog</code> para pedir o MFA numa janela, <code>yubikey-manager</code> para <code>--prompt=ykman</code>, <code>xdg-utils</code> para <code>aws-vault login</code>; todos sugeridos, nenhum instalado junto</li>
+                <li><strong>Máquinas sem interface gráfica:</strong> <code>AWS_VAULT_BACKEND=file</code> guarda as chaves em arquivos protegidos por senha em <code>~/.awsvault/keys</code> (<code>AWS_VAULT_FILE_PASSPHRASE</code> para automatizar); <code>keyctl</code> e <code>pass</code> também funcionam</li>
+                <li><strong>Emulação de metadados do EC2:</strong> <code>aws-vault exec --ec2-server</code> também precisa de <code>sudo</code> e <code>ip</code> (iproute2) para adicionar 169.254.169.254 à interface de loopback</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Por que escolher o deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparativo de repositórios:</strong>
+            <ul>
+                <li><strong>Debian oficial:</strong> não empacota o aws-vault, <code>apt install aws-vault</code> falha num sistema recém-instalado</li>
+                <li><strong>Downloads do upstream:</strong> um binário da página de releases do GitHub, copiado para o seu <code>PATH</code> e substituído à mão a cada versão, sem autocompletar</li>
+                <li><strong>O original da 99designs:</strong> parou na 7.2.0 em 2023; os backends novos, os comandos de SSO e as correções só existem no fork da ByteNess</li>
+                <li><strong>deb.griffo.io:</strong> versão mais recente com atualizações automáticas</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>A única fonte apt:</strong> o aws-vault não está nem nos arquivos do Debian nem nos do Ubuntu; este repositório empacota o binário oficial do upstream byte a byte, conferido com os checksums SHA-256 do upstream</li>
+            <li>✅ <strong>O mesmo nome em todo lugar:</strong> o pacote se chama <code>aws-vault</code> e o comando também, instalado como <code>/usr/bin/aws-vault</code> com o autocompletar do upstream para bash, zsh e fish</li>
+            <li>✅ <strong>Poucas dependências:</strong> o binário só se liga à glibc (2.34 ou mais nova, presente em todas as versões suportadas) e precisa de <code>ca-certificates</code> para o TLS com a AWS; o upstream o comprime com UPX</li>
+            <li>✅ <strong>Seu backend, sua escolha:</strong> nenhum backend de chaveiro é instalado junto; <code>gnome-keyring</code>, <code>kwallet6</code>, <code>pass</code> e os ajudantes de desktop são sugestões, então uma instalação em servidor continua enxuta</li>
+            <li>✅ <strong>Atualizações automáticas:</strong> os pacotes são atualizados poucas horas após cada lançamento upstream</li>
+            <li>✅ <strong>Três arquiteturas:</strong> amd64, arm64 e ppc64el em todas as versões suportadas; não há build para i386, armel, armhf, riscv64 ou loong64, porque o upstream não publica binários Linux para elas</li>
+            <li>✅ <strong>Multi-distribuição:</strong> funciona no Bookworm, Trixie, Forky e Sid</li>
+            <li>✅ <strong>Manutenção simples:</strong> atualizações com os comandos apt de sempre</li>
+        </ul>
+
+        <h3>📦 Repositório de build do pacote</h3>
+        <p>Os pacotes Debian são construídos e mantidos automaticamente neste repositório do GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/aws-vault-debian" target="_blank" rel="noopener">🗝️ aws-vault-debian</a> - Builds dos últimos lançamentos</li>
+        </ul>
+
+        <h3>🔗 Pacotes relacionados</h3>
+        <p>Também disponíveis no deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-awscli-in-debian.html">AWS CLI</a> - A AWS CLI v2 atual, o comando que você mais vai rodar via <code>aws-vault exec</code></li>
+            <li><a href="/install-latest-terragrunt-in-debian.html">Terragrunt</a> - Roda OpenTofu e Terraform em muitos módulos com as credenciais que o aws-vault entrega</li>
+            <li><a href="/install-latest-sops-in-debian.html">SOPS</a> - Criptografa secrets com chaves do AWS KMS, usando a mesma sessão de curta duração</li>
+            <li><a href="/install-latest-k9s-in-debian.html">k9s</a> - Uma interface de terminal para seus clusters EKS, iniciada sob <code>aws-vault exec</code></li>
+            <li><a href="/install-latest-chezmoi-in-debian.html">chezmoi</a> - Mantenha <code>~/.aws/config</code> nos seus dotfiles enquanto as chaves ficam no chaveiro</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal para:</strong> desenvolvedores e operadores que lidam com várias contas e roles da AWS, quem quer tirar as chaves de acesso de longa duração de arquivos em texto puro, equipes que exigem MFA para assumir roles, e quem roda Terraform, OpenTofu ou a AWS CLI da própria estação de trabalho.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Últimos lançamentos deste repositório</h2>
+<ul class="release-list">
+<li><code>7.19.7</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Perguntas frequentes</h2>
+<details><summary>O aws-vault está nos repositórios oficiais do Debian?</summary><p>Não, aws-vault não está empacotado nos arquivos oficiais do Debian. Este repositório é atualmente a única fonte apt, oferecendo aws-vault 7.19.7.</p></details>
+<details><summary>Como instalo o aws-vault mais recente no Debian?</summary><p>Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install aws-vault. Novos lançamentos chegam pelo sudo apt upgrade normal.</p></details>
+<details><summary>Os pacotes são assinados e como são construídos?</summary><p>Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar.</p></details>
+<details><summary>Quais versões do Debian são suportadas?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky e Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O aws-vault está nos repositórios oficiais do Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Não, aws-vault não está empacotado nos arquivos oficiais do Debian. Este repositório é atualmente a única fonte apt, oferecendo aws-vault 7.19.7."}}, {"@type": "Question", "name": "Como instalo o aws-vault mais recente no Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install aws-vault. Novos lançamentos chegam pelo sudo apt upgrade normal."}}, {"@type": "Question", "name": "Os pacotes são assinados e como são construídos?", "acceptedAnswer": {"@type": "Answer", "text": "Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar."}}, {"@type": "Question", "name": "Quais versões do Debian são suportadas?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky e Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/pt-br/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Ferramentas de desenvolvimento atualizadas para Debian e Ubuntu, empacotadas, assinadas e entregues pelo apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Ferramentas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminais</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Ferramentas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes e linguagens</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Armazenamento e backup</a></li><li><a href="/media-for-debian-ubuntu.html">Mídia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Saiba mais</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Como os pacotes são construídos</a></li>
+        <li><a href="/supported-architectures.html">Arquiteturas</a></li>
+        <li><a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projeto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositório gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Termos e Condições</a></li>
+        <li><a href="/pt-br/privacy.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Alternar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest aws-vault on Debian",
+ "description": "Complete guide to installing the latest aws-vault, the maintained ByteNess fork, on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "aws-vault",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "Stores AWS access keys in a secure keyring and runs commands with short-lived STS credentials: MFA, role assumption, IAM Identity Center, key rotation, console login and local credential servers, with bash, zsh and fish completions",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html",
+  "url": "https://deb.griffo.io/pt-br/install-latest-aws-vault-in-debian.html",
+  "inLanguage": "pt-BR"
+ },
+ "inLanguage": "pt-BR"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

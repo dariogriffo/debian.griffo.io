@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Debian 上用 apt 安装 doctl</title>
+<meta name="description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 doctl 2.20.0，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。DigitalOcean 官方命令行工具，管理 Droplet、Kubernetes 和数据库。">
+<meta name="keywords" content="doctl debian, 安装 doctl, digitalocean 命令行, doctl apt, digitalocean droplet, doks kubeconfig, app platform, debian 软件包, bookworm, trixie, sid, apt doctl">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-doctl-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-doctl-in-debian.html">
+<meta property="og:title" content="在 Debian 上用 apt 安装 doctl">
+<meta property="og:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 doctl 2.20.0，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。DigitalOcean 官方命令行工具，管理 Droplet、Kubernetes 和数据库。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-doctl-in-debian.html">
+<meta property="twitter:title" content="在 Debian 上用 apt 安装 doctl">
+<meta property="twitter:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 doctl 2.20.0，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。DigitalOcean 官方命令行工具，管理 Droplet、Kubernetes 和数据库。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-doctl-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-doctl-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 118 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-doctl-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 118 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：118 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🌊 在 Debian 上安装最新版 doctl</h1>
+        <p class="subtitle">DigitalOcean 官方命令行工具，管理 Droplet、Kubernetes、应用和数据库</p>
+        <div class="version-badge">最新版本：2.20.0 · 更新于 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">2.20.0 ✅</td></tr>
+<tr><td>官方 Debian</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-doctl-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-doctl-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-doctl-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-doctl-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>什么是 doctl？</h2>
+        <p>doctl 是 <strong>DigitalOcean 官方的命令行界面</strong>，让你在终端里直接调用 DigitalOcean API。它可以创建、调整规格、打快照和销毁 Droplet，管理 Kubernetes 集群并为 <code>kubectl</code> 保存集群凭据，部署 App Platform 应用并查看日志，列出托管数据库集群及其连接信息，还覆盖负载均衡器、防火墙、卷、域名和 DNS 记录、容器镜像仓库、VPC 和项目：控制面板能做的事情大多都能做。默认输出是易读的表格，加上 <code>-o json</code> 则输出 JSON，方便写进脚本和 CI。它用 Go 编写，由 DigitalOcean 维护，采用 Apache 2.0 许可。软件包和命令都叫 <code>doctl</code>。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> doctl 紧跟 DigitalOcean API，新产品会随新版本加入：当前版本已有 GenAI 智能体、无服务器推理、Secrets Manager 和网络文件存储的命令，旧的二进制可能并不认识它们。Debian 和 Ubuntu 都没有打包 doctl，没有本仓库的话，每次发布都要再手动下载一次 tarball。在这里，普通的 <code>apt upgrade</code> 就搞定了。
+        </div>
+
+        <h3>⚡ doctl 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>💧 Droplet</h4>
+                <p>创建、调整规格、重启、打快照和删除虚拟机。<code>doctl compute droplet create</code> 接受区域、规格、镜像和 SSH 密钥，加上 <code>--wait</code> 会等 Droplet 运行起来才返回。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>☸️ Kubernetes</h4>
+                <p>创建并列出 DigitalOcean Kubernetes 集群及其节点池；<code>doctl kubernetes cluster kubeconfig save</code> 把集群凭据加入你的 kubeconfig，<code>kubectl</code> 立刻就能用。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🚀 App Platform</h4>
+                <p><code>doctl apps create --spec app.yaml</code> 按应用 spec 部署，<code>doctl apps spec validate</code> 在推送前检查 spec，<code>doctl apps logs</code> 查看构建、部署和运行日志。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗄️ 托管数据库</h4>
+                <p>列出数据库集群，用 <code>doctl databases connection</code> 输出连接字符串，并在终端里管理用户、连接池、可信来源和只读副本。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔑 认证上下文</h4>
+                <p><code>doctl auth init</code> 保存 API 令牌。借助 <code>--context</code>，多个账号或团队可以并存，<code>doctl auth switch</code> 在它们之间切换，任何命令都能用 <code>--context</code> 指定其一。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧾 适合脚本的输出</h4>
+                <p>列表命令支持用 <code>--format</code> 选择列、用 <code>--no-header</code> 输出原始行，<code>-o json</code> 则输出 JSON 供 <code>jq</code> 处理。bash、zsh 和 fish 补全随软件包一起提供。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">使用 extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 118 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 118 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。doctl 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 关于 extrepo 选项。</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> 是 Debian 官方用于管理第三方仓库的工具：它会替你写好 sources 文件并安装签名密钥，并在使用前先对照签名元数据校验该密钥。本仓库以 <code>griffo</code> 之名登记其中，免费仓库则为 <code>griffo-free</code>，因此在 Debian（bookworm、trixie、forky、sid）上，上面的命令就是全部配置。</p>
+  <p>extrepo 只负责 sources 文件和密钥，订阅凭据仍然要写入 <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>。Ubuntu 不在覆盖范围内，因为 extrepo 只发布 Debian 各套件的元数据：在 Ubuntu 上请使用 sudo 或 root 的命令。</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 doctl</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 doctl</span>
+sudo apt install doctl
+
+<span class="comment"># 验证安装</span>
+doctl version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 doctl</span>
+apt install doctl
+
+<span class="comment"># 验证安装</span>
+doctl version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 在 DigitalOcean 控制面板中创建个人访问令牌，</span>
+<span class="comment"># 然后保存它：doctl 会提示你输入</span>
+doctl auth init
+
+<span class="comment"># 检查令牌是否可用</span>
+doctl account get
+
+<span class="comment"># 把另一个账号或团队放进单独的上下文</span>
+doctl auth init --context work
+doctl auth switch --context work</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>Droplet：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 可选的区域、规格和发行版镜像</span>
+doctl compute region list
+doctl compute size list
+doctl compute image list-distribution
+
+<span class="comment"># 账号中的 SSH 密钥及其指纹</span>
+doctl compute ssh-key list
+
+<span class="comment"># 创建一台 Droplet 并等待它运行</span>
+doctl compute droplet create web-1 --region nyc1 --size s-2vcpu-2gb \
+    --image debian-12-x64 --ssh-keys &lt;fingerprint&gt; --wait
+
+<span class="comment"># 只显示名称和公网 IP，不带表头</span>
+doctl compute droplet list --format Name,PublicIPv4 --no-header
+
+<span class="comment"># 按名称 SSH 登录</span>
+doctl compute ssh web-1
+
+<span class="comment"># 不经确认直接删除</span>
+doctl compute droplet delete web-1 --force</code></pre></div>
+
+        <p><strong>Kubernetes、镜像仓库和应用：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 你的 Kubernetes 集群</span>
+doctl kubernetes cluster list
+
+<span class="comment"># 把集群凭据加入 kubeconfig 并使用它</span>
+doctl kubernetes cluster kubeconfig save my-cluster
+kubectl get nodes
+
+<span class="comment"># 让 Docker 登录你的 DigitalOcean 容器镜像仓库</span>
+doctl registry login
+
+<span class="comment"># 按 spec 部署应用，然后跟踪构建日志</span>
+doctl apps create --spec app.yaml
+doctl apps logs &lt;app-id&gt; --type build --follow</code></pre></div>
+
+        <p><strong>数据库与脚本：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 托管数据库集群，以及其中一个的连接信息</span>
+doctl databases list
+doctl databases connection &lt;database-id&gt;
+
+<span class="comment"># 供脚本使用的 JSON 输出</span>
+doctl compute droplet list -o json | jq -r &#039;.[].name&#039;
+
+<span class="comment"># 跳过每天一次的新版本检查</span>
+export DOCTL_NO_UPDATE_CHECK=1</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>doctl 与 DigitalOcean API 通信；在你的机器上，它衔接的是你在它创建的资源上使用的那些工具：</p>
+            <ul>
+                <li><strong>kubectl：</strong><code>doctl kubernetes cluster kubeconfig save</code> 把集群写入你的 kubeconfig 并设为当前上下文，<code>kubectl</code>、k9s 和 Flux 立刻就能访问。kubectl 本身不是依赖：Debian trixie、forky 和 sid 的软件源里有它，其他版本请从 Kubernetes 的 apt 仓库安装</li>
+                <li><strong>Docker：</strong><code>doctl registry login</code> 让 Docker 登录你的 DigitalOcean 容器镜像仓库，<code>docker push</code> 和 <code>docker pull</code> 即可使用；软件包建议安装 <code>docker.io</code> 或 <code>docker-ce</code></li>
+                <li><strong>SSH：</strong><code>doctl compute ssh</code> 通过你的 <code>ssh</code> 客户端（来自软件包建议安装的 <code>openssh-client</code>），按名称或 ID 登录 Droplet</li>
+                <li><strong>浏览器：</strong>同样是建议安装的 <code>xdg-utils</code>，让 <code>doctl auth init</code> 可以打开浏览器</li>
+                <li><strong>Serverless：</strong><code>doctl serverless install</code> 会把 DigitalOcean 的 serverless 插件下载到你自己的配置目录 <code>~/.config/doctl/sandbox</code>；该插件不属于本软件包，apt 不会更新它</li>
+                <li><strong>你的 shell：</strong>bash、zsh 和 fish 补全随软件包安装，子命令和参数无需配置即可补全</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Debian：</strong> 没有打包 doctl，在全新系统上 <code>apt install doctl</code> 会失败</li>
+                <li><strong>上游 tarball：</strong>GitHub 发布页上只含二进制文件的 <code>.tar.gz</code>，要手动复制到 PATH，没有补全，每次发布都得重新下载</li>
+                <li><strong>从源码构建：</strong>需要 Go 工具链和仓库克隆，得到一个 apt 完全不知道的二进制文件</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong>Debian 和 Ubuntu 的官方仓库都没有 doctl；本仓库打包的是上游官方发布版本</li>
+            <li>✅ <strong>官方构建：</strong>上游静态链接的 Go 二进制文件，位于 <code>/usr/bin/doctl</code>，未做修改，并已对照上游校验和文件验证，附带由它生成的 bash、zsh 和 fish 补全</li>
+            <li>✅ <strong>通过 apt 更新：</strong>doctl 没有自动更新器。不带参数运行 <code>doctl</code> 时，它每天最多向 GitHub 查询一次是否有新版本并显示提示，<code>doctl version</code> 也会做同样的查询；两者都不会改动任何东西，设置 <code>DOCTL_NO_UPDATE_CHECK=1</code> 即可跳过</li>
+            <li>✅ <strong>依赖精简：</strong>只依赖 <code>ca-certificates</code>，用于与 API 的 TLS 连接；<code>xdg-utils</code>、<code>openssh-client</code> 和 Docker 只是建议，并非必需</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>三种架构：</strong> amd64、arm64 和 i386，即上游发布的全部 Linux 构建；没有 armhf、ppc64el、riscv64 或 s390x 软件包</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Bookworm、Trixie、Forky 和 Sid</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Debian 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/doctl-debian" target="_blank" rel="noopener">🌊 doctl-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-k9s-in-debian.html">k9s</a> - 终端界面，管理 doctl 为你保存了凭据的 Kubernetes 集群</li>
+            <li><a href="/install-latest-flyctl-in-debian.html">flyctl</a> - Fly.io 的命令行工具，用于部署和管理应用</li>
+            <li><a href="/install-latest-railway-in-debian.html">Railway CLI</a> - 在终端里部署和管理 Railway 项目</li>
+            <li><a href="/install-latest-awscli-in-debian.html">AWS CLI</a> - 最新的 AWS CLI v2，管理你在 AWS 上的资源</li>
+            <li><a href="/install-latest-terragrunt-in-debian.html">Terragrunt</a> - 跨多个模块和环境编排 OpenTofu 与 Terraform</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 在 DigitalOcean 上运行 Droplet、Kubernetes 集群或 App Platform 应用的开发者和运维人员，用 shell 脚本或 CI 自动化基础设施的人，借助认证上下文同时管理多个 DigitalOcean 账号的团队，以及宁愿敲一条命令也不想在控制面板里点来点去的人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 本仓库最近发布</h2>
+<ul class="release-list">
+<li><code>2.20.0</code>: 2026-12-24</li>
+</ul>
+<h2>❓ 常见问题</h2>
+<details><summary>doctl 在官方 Debian 软件源中吗？</summary><p>不在, 官方 Debian 源没有打包 doctl。本仓库目前是唯一的 apt 来源，提供 doctl 2.20.0。</p></details>
+<details><summary>如何在 Debian 上安装最新版 doctl？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install doctl。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Debian 版本？</summary><p>Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "doctl 在官方 Debian 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Debian 源没有打包 doctl。本仓库目前是唯一的 apt 来源，提供 doctl 2.20.0。"}}, {"@type": "Question", "name": "如何在 Debian 上安装最新版 doctl？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install doctl。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Debian 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest doctl on Debian",
+ "description": "Complete guide to installing the latest doctl DigitalOcean command-line interface on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "doctl",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "The official DigitalOcean command-line interface: create and manage Droplets, Kubernetes clusters, App Platform apps, managed databases, container registries and networking from the terminal, with table or JSON output",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-doctl-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-doctl-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-doctl-in-debian.html",
+  "url": "https://deb.griffo.io/cn/install-latest-doctl-in-debian.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

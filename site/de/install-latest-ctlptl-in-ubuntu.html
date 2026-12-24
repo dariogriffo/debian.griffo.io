@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="de" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>ctlptl unter Ubuntu per apt installieren</title>
+<meta name="description" content="ctlptl 0.9.6 per apt auf Jammy, Noble, Questing, Resolute und Stonking — nicht in Ubuntus Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta name="keywords" content="ctlptl ubuntu, ctlptl installieren ubuntu, lokaler kubernetes cluster, kind registry, k3d registry, minikube registry, ctlptl apply, tilt, ctlptl apt, ubuntu pakete, jammy, noble, questing, resolute, stonking, apt ctlptl">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html">
+<meta property="og:title" content="ctlptl unter Ubuntu per apt installieren">
+<meta property="og:description" content="ctlptl 0.9.6 per apt auf Jammy, Noble, Questing, Resolute und Stonking — nicht in Ubuntus Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html">
+<meta property="twitter:title" content="ctlptl unter Ubuntu per apt installieren">
+<meta property="twitter:description" content="ctlptl 0.9.6 per apt auf Jammy, Noble, Questing, Resolute und Stonking — nicht in Ubuntus Archiven. GPG-signiert, neu gebaut in Stunden.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-ctlptl-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-ctlptl-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/de/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Arbeiten</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editoren & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell-Tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Entwickeln</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & Sprachen</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Alles andere</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Speicher & Backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Medien</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/de/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Alle 118 Tools</b><small>Der ganze Katalog</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Erst kostenlos testen</b><small>Der kostenlose Mirror braucht kein Konto. Er liegt höchstens zwei Monate hinter Upstream, Sicherheitsupdates kommen sofort.</small><span class="mega-card-go">Kostenlosen Mirror nutzen →</span></a></div></li>
+    <li><a href="/de/#install">Installation</a></li>
+    <li><a href="/de/#versions">Versionen</a></li>
+    <li><a href="/de/#reviews">Bewertungen</a></li>
+    <li><a href="/de/#pricing">Preise</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressourcen<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/de/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Unter der Haube</b><small>Signatur, Quellen und Build-Pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Wie Pakete gebaut werden</b><small>Öffentliche Build-Skripte, CI-Logs und Quellpakete</small></span></a><a class="mega-item" href="/de/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>So funktioniert der Zugang</b><small>Zugangsdaten, Verlängerung, Kündigung, Erstattung</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architekturen</b><small>Welches Tool für welche CPU</small></span></a><a class="mega-item" href="/de/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt meldet 401?</b><small>Was er bedeutet und drei Lösungen</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Paketierungs-Repos und Diskussionen</small></span></a></div></li>
+    <li><a href="/de/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Sprache wählen"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Deutsch</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-ctlptl-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/de/#pricing" class="nav-cta">Pläne ansehen</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menü umschalten" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/de/#packages" class="mobile-menu-link" data-index="01">Pakete</a>
+      <a href="/de/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/de/#versions" class="mobile-menu-link" data-index="03">Versionen</a>
+      <a href="/de/#source" class="mobile-menu-link" data-index="04">Quellcode</a>
+      <a href="/de/#reviews" class="mobile-menu-link" data-index="05">Bewertungen</a>
+      <a href="/de/#pricing" class="mobile-menu-link" data-index="06">Preise</a>
+      <a href="/de/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editoren & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell-Tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & Sprachen</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Speicher & Backup</a><a href="/media-for-debian-ubuntu.html">🎧 Medien</a></div><p class="mobile-menu-h">Ressourcen</p><div class="mobile-menu-grid"><a href="/de/#packages">📦 Alle 118 Tools</a><a href="/de/#source">🔍 Unter der Haube</a><a href="/how-packages-are-built.html">🛠️ Wie Pakete gebaut werden</a><a href="/de/how-subscriptions-work.html">🔑 So funktioniert der Zugang</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/de/#pricing" class="btn-primary">Pläne ansehen</a>
+      <p class="mobile-menu-note"><a href="/free.html">Kostenloses Repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll-Fortschritt">
+  <span class="side-label">Scrollen</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Noch {n} Tage" data-promo-last="Letzter Tag"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Weihnachts-Sale: 20 % auf alle Pläne.</strong> <span data-amount="12">€12</span> im Jahr oder <span data-amount="120">€120</span> für immer, nur bis 31. Dezember.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/de/#pricing">20 % sparen &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 Entwickler-Tools, immer aktuell</strong> — neue Upstream-Releases landen innerhalb von Stunden in <code>apt</code>.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord beitreten</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Der apt-Mirror erfordert ein Abo.
+      <a href="/de/#pricing">Preise ansehen</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Kostenloses Repository: 7 von 118 Tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/de/apt-401-unauthorized.html">apt meldet 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🚦 Neuestes ctlptl unter Ubuntu installieren</h1>
+        <p class="subtitle">Lokale Kubernetes-Cluster aus einer YAML-Datei anlegen und löschen</p>
+        <div class="version-badge">Neueste Version: 0.9.6 · aktualisiert 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Quelle</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.9.6 ✅</td></tr>
+<tr><td>Offizielles Ubuntu</td><td class="vc-lose">🚫 nicht paketiert</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Zurück zur Startseite</a>
+
+        <div class="notice-box"><strong>📌 Installation auf einer bestimmten Version?</strong> <a href="/install-ctlptl-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-ctlptl-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-ctlptl-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-ctlptl-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-ctlptl-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>Was ist ctlptl?</h2>
+        <p>ctlptl (ausgesprochen "cattle patrol") ist <strong>eine CLI, um lokale Kubernetes-Cluster deklarativ einzurichten</strong>. Statt dir die Flags jedes Cluster-Werkzeugs zu merken, beschreibst du den Cluster in YAML: das Produkt (kind, k3d, minikube oder Docker Desktop), die Kubernetes-Version, die Mindestzahl an CPUs und die lokale Image-Registry, mit der er verbunden sein soll. <code>ctlptl apply -f</code> sorgt dann dafür, dass dieser Cluster existiert, legt ihn bei Bedarf an und macht ihn zum aktuellen kubectl-Kontext. Die Befehle sind für jedes Produkt dieselben, ein Team kann sich also eine Cluster-Datei teilen, auch wenn seine Mitglieder verschiedene Werkzeuge nutzen. ctlptl stammt vom Team hinter Tilt, ist in Go geschrieben und steht unter der Apache-2.0-Lizenz.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Warum die neueste Version zählt:</strong> ctlptl sitzt auf kind, k3d und minikube, die sich ständig weiterentwickeln, und seine Releases halten mit ihnen Schritt. Weder Debian noch Ubuntu paketieren ctlptl; upstream verweist Linux-Nutzer auf Homebrew, <code>go install</code> oder ein Tarball von der Release-Seite, alles an apt vorbei. Hier hält ein normales <code>apt upgrade</code> es aktuell, gleich neben den Cluster-Werkzeugen, die es steuert.
+        </div>
+
+        <h3>⚡ Hauptfunktionen von ctlptl</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📄 Cluster als YAML</h4>
+                <p>Ein <code>Cluster</code>-Objekt nennt Produkt, Kubernetes-Version, Mindest-CPUs und Registry; <code>ctlptl apply -f cluster.yaml</code> sorgt dafür, dass er existiert, und <code>ctlptl delete -f cluster.yaml</code> entfernt ihn.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧰 Eine CLI, mehrere Produkte</h4>
+                <p>Cluster mit kind, k3d, minikube und Docker Desktop werden mit denselben Befehlen angelegt und gelöscht, und <code>ctlptl get clusters</code> listet sie alle.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📦 Lokale Registry eingebaut</h4>
+                <p><code>ctlptl create registry</code> startet einen Registry-Container, und <code>--registry</code> verbindet einen Cluster damit, sodass dorthin gepushte Images ohne entfernte Registry im Cluster ankommen.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🎯 Kontext wird umgeschaltet</h4>
+                <p>Ein neu angelegter Cluster wird zum aktuellen kubectl-Kontext, der nächste <code>kubectl</code>-, Helm- oder Tilt-Befehl spricht also mit ihm.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔍 Registry-Adresse hinterlegt</h4>
+                <p>Der Status des Clusters veröffentlicht nach der Kubernetes-Konvention für lokale Registries, wohin Images gepusht werden, lesbar mit <code>ctlptl get cluster -o template</code>.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🖥️ Entfernte Docker-Hosts</h4>
+                <p>Cluster lassen sich auch auf einem entfernten Docker-Host anlegen, genau das, was CI-Dienste brauchen, die dir einen Docker-Host stellen.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Immer vor den offiziellen Archiven:</strong> Debian und Ubuntu frieren Paketversionen beim Release ein. Dieses Repository veröffentlicht neue Upstream-Releases in der Regel innerhalb von Stunden. Ein einfaches <code>apt upgrade</code> hält dich auf der neuesten Version.
+        </div>
+
+        <h2>📦 Installation aus deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Wählen Sie, wie die Befehle ausgeführt werden"><span class="variant-toggle-label">Befehle ausführen</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">mit sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">als root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Schritt 1: Repository hinzufügen</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Ein kostenloses Repository deckt 7 von 118 Tools ab.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> braucht weder Konto noch Abo, enthält aber nur 7 der 118 Tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud und Zed. ctlptl ist nicht dabei, daher ist das Repository oben die einzige apt-Quelle dafür; die .deb-Datei selbst bleibt auf GitHub kostenlos.</p>
+  <p class="free-lane-more"><a href="/free.html">So funktioniert das kostenlose Repository →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Schritt 2: ctlptl installieren</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Neuestes ctlptl installieren</span>
+sudo apt install ctlptl
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s ctlptl | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># Neuestes ctlptl installieren</span>
+apt install ctlptl
+
+<span class="comment"># Installation prüfen</span>
+dpkg -s ctlptl | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Schritt 3: Der erste Start</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># ctlptl steuert ein Cluster-Werkzeug über Docker: Docker installieren, dazu</span>
+<span class="comment"># kind, k3d oder minikube und kubectl, je nachdem, was du nutzt</span>
+sudo apt install docker.io
+
+<span class="comment"># Ein kind-Cluster mit lokaler Registry, als aktueller Kontext gesetzt</span>
+ctlptl create cluster kind --registry=ctlptl-registry
+ctlptl get clusters
+
+<span class="comment"># ctlptl sendet standardmäßig anonymisierte Nutzungsstatistiken an das Tilt-Team</span>
+ctlptl analytics opt out</code></pre><pre class="variant variant-root"><code><span class="comment"># ctlptl steuert ein Cluster-Werkzeug über Docker: Docker installieren, dazu</span>
+<span class="comment"># kind, k3d oder minikube und kubectl, je nachdem, was du nutzt</span>
+apt install docker.io
+
+<span class="comment"># Ein kind-Cluster mit lokaler Registry, als aktueller Kontext gesetzt</span>
+ctlptl create cluster kind --registry=ctlptl-registry
+ctlptl get clusters
+
+<span class="comment"># ctlptl sendet standardmäßig anonymisierte Nutzungsstatistiken an das Tilt-Team</span>
+ctlptl analytics opt out</code></pre></div>
+        </div>
+
+        <h3>🎯 Grundlegende Verwendungsbeispiele</h3>
+
+        <p><strong>Eine Cluster-Datei:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Eine Registry auf festem Port und einen kind-Cluster beschreiben, der sie nutzt</span>
+cat &gt; cluster.yaml &lt;&lt;EOF
+apiVersion: ctlptl.dev/v1alpha1
+kind: Registry
+name: ctlptl-registry
+port: 5005
+---
+apiVersion: ctlptl.dev/v1alpha1
+kind: Cluster
+product: kind
+registry: ctlptl-registry
+EOF
+
+<span class="comment"># Anlegen, was fehlt, und später alles wieder abbauen</span>
+ctlptl apply -f cluster.yaml
+ctlptl delete -f cluster.yaml</code></pre></div>
+
+        <p><strong>k3d, minikube und die Registry:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Dieselbe Registry hinter einem k3d-Cluster</span>
+ctlptl create registry ctlptl-registry --port=5005
+ctlptl create cluster k3d --registry=ctlptl-registry
+
+<span class="comment"># minikube mit einer gewählten Kubernetes-Version</span>
+ctlptl create cluster minikube --registry=ctlptl-registry --kubernetes-version=v1.34.0
+
+<span class="comment"># Wohin Images für den kind-Cluster gepusht werden</span>
+ctlptl get cluster kind-kind -o template --template &#039;{{.status.localRegistryHosting.host}}&#039;
+
+<span class="comment"># Einen Cluster per Name löschen</span>
+ctlptl delete cluster minikube</code></pre></div>
+
+        <p><strong>Aktuell bleiben:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># ctlptl wird mit dem restlichen System aktualisiert</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy ctlptl
+
+<span class="comment"># Wieder entfernen</span>
+sudo apt remove ctlptl</code></pre><pre class="variant variant-root"><code><span class="comment"># ctlptl wird mit dem restlichen System aktualisiert</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># Welche Version installiert ist und welche die neueste verfügbare ist</span>
+apt policy ctlptl
+
+<span class="comment"># Wieder entfernen</span>
+apt remove ctlptl</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Werkzeug-Integrationen</h4>
+            <p>ctlptl betreibt selbst keine Cluster: es steuert die Werkzeuge, die das tun, und das Paket schlägt sie nur vor, damit du selbst wählst:</p>
+            <ul>
+                <li><strong>Docker:</strong> kind, k3d und der Docker-Treiber von minikube laufen auf einem Docker-Daemon: <code>docker.io</code> aus dem Archiv oder Dockers eigenes <code>docker-ce</code>, mit deinem Benutzer in der Gruppe <code>docker</code></li>
+                <li><strong>kind:</strong> in Debian 13 (trixie) und neuer sowie in Ubuntu 25.10 und neuer paketiert, dort funktioniert <code>sudo apt install kind</code>; auf älteren Versionen holst du es vom kind-Projekt</li>
+                <li><strong>k3d und minikube:</strong> beide gibt es auf deb.griffo.io, das ganze Set bleibt also mit <code>apt upgrade</code> aktuell</li>
+                <li><strong>kubectl:</strong> vorgeschlagen; ctlptl ruft es auf, um kubeconfig-Kontexte umzuschalten und zu löschen</li>
+                <li><strong>socat:</strong> nur für den experimentellen Befehl <code>ctlptl socat</code></li>
+                <li><strong>Analytics:</strong> ctlptl sendet standardmäßig anonymisierte Nutzungsstatistiken an tilt-dev; <code>ctlptl analytics opt out</code> schaltet das ab</li>
+                <li><strong>Shell-Vervollständigung:</strong> Vervollständigungen für bash, zsh und fish werden systemweit installiert; sie haben Vorrang vor dem allgemeinen Fallback <code>_ctlptl</code> aus <code>bash-completion</code>, der in jeder neuen Shell <code>ctlptl completion bash</code> ausführen würde</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Warum deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository-Vergleich:</strong>
+            <ul>
+                <li><strong>Offizielles Ubuntu:</strong> paketiert ctlptl nicht, <code>apt install ctlptl</code> schlägt auf einem frischen System fehl</li>
+                <li><strong>Upstream-Downloads:</strong> ein Tarball von der GitHub-Release-Seite, von Hand in deinen <code>PATH</code> entpackt und für jedes Release erneut geholt</li>
+                <li><strong>Homebrew oder <code>go install</code>:</strong> ein zweiter Paketmanager oder eine Go-Toolchain auf dem Rechner, nur für eine Binärdatei, aktualisiert an apt vorbei</li>
+                <li><strong>deb.griffo.io:</strong> neueste Version mit automatischen Updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Die einzige apt-Quelle:</strong> ctlptl ist weder in den Debian- noch in den Ubuntu-Archiven; dieses Repository paketiert das offizielle Upstream-Release</li>
+            <li>✅ <strong>Ein Name überall:</strong> das Paket heißt <code>ctlptl</code> und der Befehl auch: <code>sudo apt install ctlptl</code>, dann <code>ctlptl</code>
+            <li>✅ <strong>Cluster-Werkzeuge nach Wahl:</strong> das Paket schlägt Docker, kind, k3d, minikube, kubectl und socat nur vor, apt installiert also nie ein Cluster-Werkzeug, das du nicht ausgesucht hast</li>
+            <li>✅ <strong>Vollständiges Paket:</strong> upstreams statische Release-Binärdatei in <code>/usr/bin</code>, gegen die <code>checksums.txt</code> des Releases geprüft, mit Vervollständigungen für bash, zsh und fish und ohne Abhängigkeiten</li>
+            <li>✅ <strong>Automatische Updates:</strong> Pakete werden innerhalb von Stunden nach dem Upstream-Release aktualisiert</li>
+            <li>✅ <strong>Zwei Architekturen:</strong> amd64 und arm64 auf jeder unterstützten Version; upstream veröffentlicht keinen Linux-Build für i386, armel, armhf, ppc64el, s390x oder riscv64</li>
+            <li>✅ <strong>Multi-Distribution:</strong> läuft auf Ubuntu 22.04, 24.04, 25.10, 26.04 und 26.10</li>
+            <li>✅ <strong>Einfache Wartung:</strong> Updates mit den üblichen apt-Befehlen</li>
+        </ul>
+
+        <h3>📦 Paket-Build-Repository</h3>
+        <p>Die Ubuntu-Pakete werden in diesem GitHub-Repository automatisch gebaut und gepflegt:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/ctlptl-debian" target="_blank" rel="noopener">🚦 ctlptl-debian</a> - Builds der neuesten Releases</li>
+        </ul>
+
+        <h3>🔗 Verwandte Pakete</h3>
+        <p>Ebenfalls verfügbar über deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-k3d-in-ubuntu.html">k3d</a> - k3s-Cluster in Docker, eines der Produkte, die ctlptl anlegt</li>
+            <li><a href="/install-latest-k9s-in-ubuntu.html">k9s</a> - Eine Terminal-Oberfläche, um zu beobachten, was in den Clustern von ctlptl läuft</li>
+            <li><a href="/install-latest-lazydocker-in-ubuntu.html">lazydocker</a> - Eine Terminal-Oberfläche für Docker, wo Cluster-Knoten und Registry als Container laufen</li>
+            <li><a href="/install-latest-yq-in-ubuntu.html">yq</a> - Cluster-Dateien und Manifeste abfragen und bearbeiten</li>
+            <li><a href="/install-latest-just-in-ubuntu.html">just</a> - Ein Befehls-Runner, ein gutes Zuhause für deine Create-, Apply- und Delete-Rezepte</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal für:</strong> Teams, die jedem Entwickler dasselbe lokale Kubernetes-Setup geben wollen, Tilt-Nutzer, die einen Cluster mit angebundener Registry brauchen, CI-Jobs, die aus einer eingecheckten Datei einen Wegwerf-Cluster anlegen, und alle, die zwischen kind, k3d und minikube wechseln.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Neueste Releases aus diesem Repository</h2>
+<ul class="release-list">
+<li><code>0.9.6</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Häufig gestellte Fragen</h2>
+<details><summary>Ist ctlptl in den offiziellen Ubuntu-Paketquellen?</summary><p>Nein, ctlptl ist nicht in den offiziellen Ubuntu-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert ctlptl 0.9.6.</p></details>
+<details><summary>Wie installiere ich das neueste ctlptl unter Ubuntu?</summary><p>Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install ctlptl. Neue Releases kommen über das normale sudo apt upgrade.</p></details>
+<details><summary>Sind die Pakete signiert und wie werden sie gebaut?</summary><p>Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann.</p></details>
+<details><summary>Welche Ubuntu-Versionen werden unterstützt?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute und 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist ctlptl in den offiziellen Ubuntu-Paketquellen?", "acceptedAnswer": {"@type": "Answer", "text": "Nein, ctlptl ist nicht in den offiziellen Ubuntu-Archiven paketiert. Dieses Repository ist derzeit die einzige apt-Quelle und liefert ctlptl 0.9.6."}}, {"@type": "Question", "name": "Wie installiere ich das neueste ctlptl unter Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install ctlptl. Neue Releases kommen über das normale sudo apt upgrade."}}, {"@type": "Question", "name": "Sind die Pakete signiert und wie werden sie gebaut?", "acceptedAnswer": {"@type": "Answer", "text": "Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann."}}, {"@type": "Question", "name": "Welche Ubuntu-Versionen werden unterstützt?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute und 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/de/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Aktuelle Entwicklerwerkzeuge für Debian und Ubuntu, paketiert, signiert und per apt ausgeliefert.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editoren & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell-Tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & Sprachen</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Speicher & Backup</a></li><li><a href="/media-for-debian-ubuntu.html">Medien</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Wissen</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Wie Pakete gebaut werden</a></li>
+        <li><a href="/supported-architectures.html">Architekturen</a></li>
+        <li><a href="/de/how-subscriptions-work.html">So funktioniert der Zugang</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projekt</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Kostenloses Repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Nutzungsbedingungen</a></li>
+        <li><a href="/de/privacy.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Alle Rechte vorbehalten.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Design wechseln</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest ctlptl on Ubuntu",
+ "description": "Complete guide to installing the latest ctlptl, the declarative CLI for local Kubernetes clusters, on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "ctlptl",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A CLI from the Tilt team for declaratively creating and deleting local Kubernetes clusters (kind, k3d, minikube, Docker Desktop) and the local image registries wired to them, from a YAML file",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html",
+  "url": "https://deb.griffo.io/de/install-latest-ctlptl-in-ubuntu.html",
+  "inLanguage": "de"
+ },
+ "inLanguage": "de"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

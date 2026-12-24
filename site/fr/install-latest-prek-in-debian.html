@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Installer prek sur Debian avec apt</title>
+<meta name="description" content="prek 0.6.2 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta name="keywords" content="prek debian, installer prek debian, prek apt, alternative à pre-commit, hooks git, pre-commit rust, .pre-commit-config.yaml, gestionnaire de hooks, paquets debian, bookworm, trixie, sid, apt prek">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/fr/install-latest-prek-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/fr/install-latest-prek-in-debian.html">
+<meta property="og:title" content="Installer prek sur Debian avec apt">
+<meta property="og:description" content="prek 0.6.2 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/fr/install-latest-prek-in-debian.html">
+<meta property="twitter:title" content="Installer prek sur Debian avec apt">
+<meta property="twitter:description" content="prek 0.6.2 via apt sur Bookworm, Trixie, Forky et Sid — absent des dépôts officiels Debian. Signé GPG, reconstruit en quelques heures.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-prek-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-prek-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/fr/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Outils<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Travail</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminaux</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Éditeurs et IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Outils shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Développement</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes et langages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Tout le reste</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Stockage et sauvegarde</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Médias</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/fr/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Les 118 outils</b><small>Le catalogue complet</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Essayez d'abord gratuitement</b><small>Le miroir gratuit ne demande aucun compte. Il a au plus deux mois de retard sur upstream, et les correctifs de sécurité arrivent immédiatement.</small><span class="mega-card-go">Utiliser le miroir gratuit →</span></a></div></li>
+    <li><a href="/fr/#install">Installation</a></li>
+    <li><a href="/fr/#versions">Versions</a></li>
+    <li><a href="/fr/#reviews">Avis</a></li>
+    <li><a href="/fr/#pricing">Tarifs</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/fr/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Sous le capot</b><small>Signature, sources et chaîne de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Comment les paquets sont construits</b><small>Scripts de build publics, logs CI et paquets source</small></span></a><a class="mega-item" href="/fr/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Comment fonctionne l'accès</b><small>Identifiants, renouvellement, résiliation, remboursements</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Quel outil pour quel processeur</small></span></a><a class="mega-item" href="/fr/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt renvoie 401 ?</b><small>Ce qu'elle signifie et les trois solutions</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Dépôts de packaging et discussions</small></span></a></div></li>
+    <li><a href="/fr/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Choisir la langue"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Français</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-prek-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/fr/#pricing" class="nav-cta">Voir les offres</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Afficher le menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/fr/#packages" class="mobile-menu-link" data-index="01">Paquets</a>
+      <a href="/fr/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/fr/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/fr/#source" class="mobile-menu-link" data-index="04">Sources</a>
+      <a href="/fr/#reviews" class="mobile-menu-link" data-index="05">Avis</a>
+      <a href="/fr/#pricing" class="mobile-menu-link" data-index="06">Tarifs</a>
+      <a href="/fr/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Outils</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminaux</a><a href="/editors-for-debian-ubuntu.html">✍️ Éditeurs et IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Outils shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes et langages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Stockage et sauvegarde</a><a href="/media-for-debian-ubuntu.html">🎧 Médias</a></div><p class="mobile-menu-h">Ressources</p><div class="mobile-menu-grid"><a href="/fr/#packages">📦 Les 118 outils</a><a href="/fr/#source">🔍 Sous le capot</a><a href="/how-packages-are-built.html">🛠️ Comment les paquets sont construits</a><a href="/fr/how-subscriptions-work.html">🔑 Comment fonctionne l'accès</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/fr/#pricing" class="btn-primary">Voir les offres</a>
+      <p class="mobile-menu-note"><a href="/free.html">Dépôt gratuit</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progression du défilement">
+  <span class="side-label">Défiler</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Statut">
+  <span class="side-label">Statut</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Plus que {n} jours" data-promo-last="Dernier jour"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Soldes de Noël : −20 % sur toutes les formules.</strong> <span data-amount="12">€12</span> par an ou <span data-amount="120">€120</span> à vie, jusqu’au 31 décembre seulement.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/fr/#pricing">Profiter de −20 % &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>118 outils de développement, toujours à jour</strong> — chaque nouvelle version upstream arrive dans <code>apt</code> en quelques heures.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Rejoindre le Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Le miroir apt nécessite un abonnement.
+      <a href="/fr/#pricing">Voir les tarifs</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Dépôt gratuit : 7 outils sur 118</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/fr/apt-401-unauthorized.html">apt renvoie 401 ?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🪝 Installer le dernier prek sur Debian</h1>
+        <p class="subtitle">Gestionnaire de hooks Git rapide, un remplaçant direct de pre-commit</p>
+        <div class="version-badge">Dernière version : 0.6.2 · mis à jour le 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.6.2 ✅</td></tr>
+<tr><td>Debian officiel</td><td class="vc-lose">🚫 non empaqueté</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Retour à l'accueil</a>
+
+        <div class="notice-box"><strong>📌 Installation sur une version précise ?</strong> <a href="/install-prek-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-prek-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-prek-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-prek-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Qu'est-ce que prek ?</h2>
+        <p>prek est un <strong>gestionnaire de hooks Git et une alternative directe à pre-commit</strong>, réécrit en Rust sous la forme d'un binaire unique. Il lit le <code>.pre-commit-config.yaml</code> que vous avez déjà, exécute les mêmes hooks depuis les mêmes dépôts, et n'a pas besoin de Python pour cela : <code>prek install</code> met le hook Git en place, puis chaque commit fait passer vos formateurs et linters sur les fichiers indexés. Il est plus rapide que pre-commit et prend moins de place sur le disque, car les toolchains des hooks sont partagées entre hooks au lieu d'être dupliquées par dépôt, les dépôts sont récupérés et les environnements préparés en parallèle, et les environnements Python sont créés avec uv. Il ajoute en plus une configuration native <code>prek.toml</code>, des workspaces pour monorepos et des hooks intégrés écrits en Rust. prek est sous licence MIT.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Pourquoi la dernière version compte :</strong> prek est jeune et sort souvent : nouveaux hooks intégrés, prise en charge de langages, fonctions de workspace et corrections de compatibilité avec pre-commit arrivent dans presque chaque release. Ni Debian ni Ubuntu ne packagent prek, donc sans ce dépôt il reste pip, uv, un installateur <code>curl | sh</code> ou un binaire copié à la main. Ici un simple <code>apt upgrade</code> le tient à jour, sur chaque machine depuis laquelle vous committez.
+        </div>
+
+        <h3>⚡ Fonctionnalités clés de prek</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔁 Remplaçant direct de pre-commit</h4>
+                <p>Votre <code>.pre-commit-config.yaml</code> existant et les dépôts de hooks qu'il référence fonctionnent sans modification ; <code>prek run</code> prend la place de <code>pre-commit run</code>.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ Plus rapide et plus léger</h4>
+                <p>La récupération des dépôts et la préparation des environnements se font en parallèle, les toolchains sont partagées entre hooks au lieu d'être dupliquées, et les environnements Python sont créés avec uv.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🦀 Hooks intégrés</h4>
+                <p>Des hooks courants comme <code>trailing-whitespace</code>, <code>end-of-file-fixer</code>, <code>check-yaml</code> et <code>check-added-large-files</code> tournent en implémentations natives Rust, hors ligne et sans préparation.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧰 Toolchains à la demande</h4>
+                <p>Les hooks écrits pour Python, Node.js, Bun, Deno, Go, Rust, Ruby et d'autres reçoivent leur toolchain à la première utilisation dans <code>~/.cache/prek</code> ; rien n'est installé au niveau du système.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗂️ Workspaces pour monorepos</h4>
+                <p>Chaque projet d'un monorepo peut garder sa propre configuration, et un seul <code>prek run</code> les exécute tous, les projets indépendants de même profondeur en parallèle.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📝 TOML ou YAML</h4>
+                <p>Gardez le YAML de pre-commit ou passez à <code>prek.toml</code> (<code>prek util yaml-to-toml</code> le convertit) ; prek lit aussi <code>[tool.prek]</code> dans <code>pyproject.toml</code>.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Toujours en avance sur les dépôts officiels :</strong> Debian et Ubuntu gèlent les versions des paquets à la sortie d'une release. Ce dépôt publie les nouvelles versions upstream généralement en quelques heures. Un simple <code>apt upgrade</code> vous garde sur la dernière version.
+        </div>
+
+        <h2>📦 Installation depuis deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choisissez comment exécuter les commandes"><span class="variant-toggle-label">Exécuter les commandes</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">avec sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">en root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">avec extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Étape 1 : ajouter le dépôt</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Un dépôt gratuit couvre 7 outils sur 118.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> ne demande ni compte ni abonnement, mais ne contient que 7 des 118 outils : cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud et Zed. prek n'en fait pas partie, le dépôt ci-dessus est donc sa seule source apt ; le .deb lui-même reste gratuit sur GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Comment fonctionne le dépôt gratuit →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 À propos de l'option extrepo.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> est l'outil de Debian pour les dépôts externes : il écrit le fichier de sources et installe la clé de signature à votre place, après l'avoir vérifiée face à des métadonnées signées. Ce dépôt y est enregistré sous le nom <code>griffo</code>, et le dépôt gratuit sous <code>griffo-free</code> ; sur Debian (bookworm, trixie, forky et sid), les commandes ci-dessus constituent donc toute l'installation.</p>
+  <p>extrepo ne met en place que le fichier de sources et la clé : les identifiants d'un abonnement vont toujours dans <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu n'est pas couvert, car extrepo ne publie de métadonnées que pour les suites Debian : utilisez-y les commandes avec sudo ou en root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Étape 2 : installer prek</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Installer la dernière version de prek</span>
+sudo apt install prek
+
+<span class="comment"># Vérifier l&#039;installation</span>
+prek --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Installer la dernière version de prek</span>
+apt install prek
+
+<span class="comment"># Vérifier l&#039;installation</span>
+prek --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Étape 3 : premier lancement</h3>
+            <div class="code-block"><pre><code><span class="comment"># Dans un dépôt qui a déjà un .pre-commit-config.yaml</span>
+cd ~/src/my-project
+
+<span class="comment"># Installer le hook Git : désormais chaque commit lance vos hooks</span>
+prek install
+
+<span class="comment"># Lancer chaque hook sur chaque fichier une fois (les toolchains se téléchargent la première fois)</span>
+prek run --all-files</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemples d'utilisation de base</h3>
+
+        <p><strong>Une configuration qui ne télécharge rien :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Les hooks intégrés tournent nativement et hors ligne, sans aucune toolchain</span>
+cat &gt; .pre-commit-config.yaml &lt;&lt;&#039;EOF&#039;
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+EOF
+
+<span class="comment"># Tous les hooks intégrés, avec leurs options</span>
+prek util list-builtins</code></pre></div>
+
+        <p><strong>Au quotidien :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Seulement les fichiers modifiés dans le dernier commit</span>
+prek run --last-commit
+
+<span class="comment"># Un seul hook, par son id</span>
+prek run trailing-whitespace
+
+<span class="comment"># Installer aussi le hook pre-push</span>
+prek install -t pre-commit -t pre-push
+
+<span class="comment"># Passer chaque dépôt de hooks à sa dernière étiquette, puis lister les hooks</span>
+prek update
+prek list</code></pre></div>
+
+        <p><strong>Cache et migration :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Où vivent les dépôts de hooks et les toolchains, et la place qu&#039;ils prennent</span>
+prek cache dir
+prek cache size
+
+<span class="comment"># Supprimer ce qu&#039;aucune configuration n&#039;utilise plus, ou tout</span>
+prek cache gc
+prek cache clean
+
+<span class="comment"># Convertir .pre-commit-config.yaml en prek.toml</span>
+prek util yaml-to-toml</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Intégrations</h4>
+            <p>prek s'insère dans le flux Git que vous avez déjà :</p>
+            <ul>
+                <li><strong>pre-commit :</strong> le paquet <code>pre-commit</code> de Debian et d'Ubuntu peut rester installé : prek ne fournit que <code>/usr/bin/prek</code> et aucune commande <code>pre-commit</code>, donc pas de conflit de fichiers, et les deux lisent la même configuration</li>
+                <li><strong>git :</strong> prek s'appuie sur git pour tout ce qu'il fait, le paquet dépend donc de <code>git</code> ; avec Git 2.54 ou plus récent, <code>prek install --scope</code> enregistre les hooks par worktree, par dépôt ou globalement</li>
+                <li><strong>Toolchains des hooks :</strong> Python (via uv), Node.js, Go, Rust et les autres toolchains dont les hooks ont besoin sont téléchargés à la première utilisation dans <code>~/.cache/prek</code>, avec vérification des sommes de contrôle pour les téléchargements gérés ; <code>PREK_HOME</code> déplace le cache, et récupérer des hooks demande un accès réseau</li>
+                <li><strong>CI :</strong> <code>prek run --all-files --show-diff-on-failure</code> vérifie tout un checkout et affiche ce que les hooks changeraient ; <code>--fail-fast</code> s'arrête au premier échec</li>
+                <li><strong>Votre shell :</strong> les complétions bash, zsh et fish sont fournies avec le paquet</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Pourquoi choisir deb.griffo.io ?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparaison des dépôts :</strong>
+            <ul>
+                <li><strong>Debian officiel :</strong> ne package pas prek, <code>apt install prek</code> échoue sur un système de base</li>
+                <li><strong>pip ou uv :</strong> <code>pip install prek</code> ou <code>uv tool install prek</code> demandent un environnement Python ou uv, et tiennent prek à jour par cet outil plutôt que par apt</li>
+                <li><strong>Installateur autonome :</strong> le script <code>curl | sh</code> d'upstream place le binaire dans votre répertoire personnel, mis à jour avec <code>prek self update</code>, par utilisateur et par machine</li>
+                <li><strong>deb.griffo.io:</strong> dernière version avec mises à jour automatiques</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>La build officielle :</strong> les binaires de release glibc d'upstream, sans modification, chaque téléchargement vérifié avec l'empreinte sha256 que GitHub enregistre pour l'asset de la release</li>
+            <li>✅ <strong>Un seul nom :</strong> le paquet s'appelle <code>prek</code>, la commande aussi ; il ne contient aucune commande <code>pre-commit</code>, il s'installe donc à côté du paquet <code>pre-commit</code> des dépôts sans conflit</li>
+            <li>✅ <strong>Dépendances légères :</strong> seulement <code>libc6</code>, <code>libgcc-s1</code> et <code>git</code> ; les complétions bash, zsh et fish et les mentions tierces d'upstream sont incluses</li>
+            <li>✅ <strong>Mis à jour par apt :</strong> <code>prek self update</code> ne fonctionne qu'avec l'installateur autonome d'upstream ; lancé depuis le <code>/usr/bin/prek</code> du paquet, il refuse avec une erreur et ne change rien</li>
+            <li>✅ <strong>Mises à jour automatiques :</strong> les paquets sont mis à jour quelques heures après chaque version upstream</li>
+            <li>✅ <strong>Quatre architectures :</strong> amd64, arm64 et ppc64el sur chaque version prise en charge ; riscv64 partout sauf Debian 12, qui n'a pas de portage riscv64 ; upstream ne publie pas de build i386, armel, armhf ni s390x</li>
+            <li>✅ <strong>Multi-distribution :</strong> fonctionne sur Bookworm, Trixie, Forky et Sid</li>
+            <li>✅ <strong>Maintenance simple :</strong> des mises à jour avec les commandes apt habituelles</li>
+        </ul>
+
+        <h3>📦 Dépôt de construction du paquet</h3>
+        <p>Les paquets Debian sont construits et maintenus automatiquement dans ce dépôt GitHub :</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/prek-debian" target="_blank" rel="noopener">🪝 prek-debian</a> - Constructions des dernières versions</li>
+        </ul>
+
+        <h3>🔗 Paquets associés</h3>
+        <p>Également disponibles sur deb.griffo.io :</p>
+        <ul>
+            <li><a href="/install-latest-ruff-in-debian.html">Ruff</a> - Un linter et formateur Python très rapide, un hook courant dans les configurations pre-commit</li>
+            <li><a href="/install-latest-uv-in-debian.html">uv</a> - Le gestionnaire de paquets Python d'Astral, que prek utilise pour les environnements Python des hooks</li>
+            <li><a href="/install-latest-rumdl-in-debian.html">rumdl</a> - Un linter et formateur Markdown rapide pour la documentation de votre dépôt</li>
+            <li><a href="/install-latest-lazygit-in-debian.html">lazygit</a> - Une interface terminal pour git, où vos hooks tournent à chaque commit</li>
+            <li><a href="/install-latest-git-delta-in-debian.html">delta</a> - Un pager avec coloration syntaxique pour les diffs que laissent vos formateurs</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Parfait pour :</strong> les équipes qui ont déjà pre-commit et le veulent plus rapide, les monorepos avec une configuration par projet, les machines et images de CI où installer Python juste pour les hooks semble de trop, et tous ceux qui préfèrent mettre à jour leur gestionnaire de hooks avec apt.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Dernières versions publiées par ce dépôt</h2>
+<ul class="release-list">
+<li><code>0.6.2</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Questions fréquentes</h2>
+<details><summary>prek est-il dans les dépôts officiels de Debian ?</summary><p>Non, prek n&#x27;est pas empaqueté dans les archives officielles de Debian. Ce dépôt est actuellement la seule source apt et propose prek 0.6.2.</p></details>
+<details><summary>Comment installer le dernier prek sur Debian ?</summary><p>Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install prek. Les nouvelles versions arrivent via le sudo apt upgrade habituel.</p></details>
+<details><summary>Les paquets sont-ils signés et comment sont-ils construits ?</summary><p>Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter.</p></details>
+<details><summary>Quelles versions de Debian sont prises en charge ?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky et Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "prek est-il dans les dépôts officiels de Debian ?", "acceptedAnswer": {"@type": "Answer", "text": "Non, prek n'est pas empaqueté dans les archives officielles de Debian. Ce dépôt est actuellement la seule source apt et propose prek 0.6.2."}}, {"@type": "Question", "name": "Comment installer le dernier prek sur Debian ?", "acceptedAnswer": {"@type": "Answer", "text": "Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install prek. Les nouvelles versions arrivent via le sudo apt upgrade habituel."}}, {"@type": "Question", "name": "Les paquets sont-ils signés et comment sont-ils construits ?", "acceptedAnswer": {"@type": "Answer", "text": "Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter."}}, {"@type": "Question", "name": "Quelles versions de Debian sont prises en charge ?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky et Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/fr/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Des outils de développement à jour pour Debian et Ubuntu, empaquetés, signés et livrés par apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Outils</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminaux</a></li><li><a href="/editors-for-debian-ubuntu.html">Éditeurs et IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Outils shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes et langages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Stockage et sauvegarde</a></li><li><a href="/media-for-debian-ubuntu.html">Médias</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Comprendre</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Comment les paquets sont construits</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/fr/how-subscriptions-work.html">Comment fonctionne l'accès</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projet</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Dépôt gratuit</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Conditions Générales</a></li>
+        <li><a href="/fr/privacy.html">Confidentialité</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Tous droits réservés.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Changer de thème</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest prek on Debian",
+ "description": "Complete guide to installing the latest prek Git hook manager on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "prek",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "A fast Git hook manager written in Rust and a drop-in alternative to pre-commit: one binary that runs existing .pre-commit-config.yaml files without Python, with parallel setup, shared toolchains, built-in hooks and monorepo workspaces",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/fr/install-latest-prek-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/fr/install-latest-prek-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/fr/install-latest-prek-in-debian.html",
+  "url": "https://deb.griffo.io/fr/install-latest-prek-in-debian.html",
+  "inLanguage": "fr"
+ },
+ "inLanguage": "fr"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
