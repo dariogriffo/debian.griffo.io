@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Instalar kubeconform en Ubuntu vía apt</title>
+<meta name="description" content="kubeconform 0.8.0 vía apt en Jammy, Noble, Questing, Resolute y Stonking — no está en los archivos de Ubuntu. Firmado con GPG, recompilado en horas.">
+<meta name="keywords" content="kubeconform ubuntu, instalar kubeconform ubuntu, validador manifiestos kubernetes, validar yaml kubernetes, alternativa kubeval, validación crd, kubernetes ci, kubeconform apt, paquetes ubuntu, jammy, noble, questing, resolute, stonking, apt kubeconform">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/install-latest-kubeconform-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/install-latest-kubeconform-in-ubuntu.html">
+<meta property="og:title" content="Instalar kubeconform en Ubuntu vía apt">
+<meta property="og:description" content="kubeconform 0.8.0 vía apt en Jammy, Noble, Questing, Resolute y Stonking — no está en los archivos de Ubuntu. Firmado con GPG, recompilado en horas.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/install-latest-kubeconform-in-ubuntu.html">
+<meta property="twitter:title" content="Instalar kubeconform en Ubuntu vía apt">
+<meta property="twitter:description" content="kubeconform 0.8.0 vía apt en Jammy, Noble, Questing, Resolute y Stonking — no está en los archivos de Ubuntu. Firmado con GPG, recompilado en horas.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-kubeconform-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-kubeconform-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=1ecbec8b86">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/es/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Herramientas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabajo</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminales</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Herramientas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desarrollo</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes y lenguajes</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo lo demás</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Almacenamiento y copias</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Multimedia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/es/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Las 89 herramientas</b><small>El catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Pruébalo gratis primero</b><small>El mirror gratuito no necesita cuenta. Va como mucho dos meses por detrás de upstream y las correcciones de seguridad llegan al momento.</small><span class="mega-card-go">Usar el mirror gratuito →</span></a></div></li>
+    <li><a href="/es/#install">Instalación</a></li>
+    <li><a href="/es/#versions">Versiones</a></li>
+    <li><a href="/es/#reviews">Opiniones</a></li>
+    <li><a href="/es/#pricing">Precios</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/es/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Bajo el capó</b><small>Firma, fuentes y pipeline de compilación</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Cómo se construyen los paquetes</b><small>Scripts de compilación públicos, logs de CI y paquetes fuente</small></span></a><a class="mega-item" href="/es/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Cómo funciona el acceso</b><small>Credenciales, renovación, cancelación, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquitecturas</b><small>Qué herramienta para qué CPU</small></span></a><a class="mega-item" href="/es/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>¿apt devuelve 401?</b><small>Qué significa y las tres salidas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repos de empaquetado y debates</small></span></a></div></li>
+    <li><a href="/es/#faq">Preguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Seleccionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Español</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-kubeconform-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/es/#pricing" class="nav-cta">Ver planes</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menú" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/es/#packages" class="mobile-menu-link" data-index="01">Paquetes</a>
+      <a href="/es/#install" class="mobile-menu-link" data-index="02">Instalación</a>
+      <a href="/es/#versions" class="mobile-menu-link" data-index="03">Versiones</a>
+      <a href="/es/#source" class="mobile-menu-link" data-index="04">Código fuente</a>
+      <a href="/es/#reviews" class="mobile-menu-link" data-index="05">Opiniones</a>
+      <a href="/es/#pricing" class="mobile-menu-link" data-index="06">Precios</a>
+      <a href="/es/#faq" class="mobile-menu-link" data-index="07">Preguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Herramientas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminales</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Herramientas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes y lenguajes</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Almacenamiento y copias</a><a href="/media-for-debian-ubuntu.html">🎧 Multimedia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/es/#packages">📦 Las 89 herramientas</a><a href="/es/#source">🔍 Bajo el capó</a><a href="/how-packages-are-built.html">🛠️ Cómo se construyen los paquetes</a><a href="/es/how-subscriptions-work.html">🔑 Cómo funciona el acceso</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/es/#pricing" class="btn-primary">Ver planes</a>
+      <p class="mobile-menu-note"><a href="/free.html">Repositorio gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progreso de desplazamiento">
+  <span class="side-label">Desplazar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Estado">
+  <span class="side-label">Estado</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Quedan {n} días" data-promo-last="Último día"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Rebajas de Navidad: 20 % en todos los planes.</strong> <span data-amount="12">€12</span> al año o <span data-amount="120">€120</span> de por vida, solo hasta el 31 de diciembre.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/es/#pricing">Consigue el 20 % &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>89 herramientas de desarrollo, siempre actualizadas</strong> — cada nueva versión upstream llega a <code>apt</code> en cuestión de horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Únete al Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 El mirror apt requiere suscripción.
+      <a href="/es/#pricing">Ver precios</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Repositorio gratuito: 7 de 89 herramientas</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/es/apt-401-unauthorized.html">¿apt devuelve 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>☸️ Instalar la última versión de kubeconform en Ubuntu</h1>
+        <p class="subtitle">Valida manifiestos de Kubernetes rápido, Custom Resources incluidos</p>
+        <div class="version-badge">Última versión: 0.8.0 · actualizado 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Fuente</th><th>Versión</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.8.0 ✅</td></tr>
+<tr><td>Ubuntu oficial</td><td class="vc-lose">🚫 no empaquetado</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Volver al inicio</a>
+
+        <div class="notice-box"><strong>📌 ¿Instalas en una versión concreta?</strong> <a href="/install-kubeconform-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-kubeconform-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-kubeconform-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-kubeconform-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-kubeconform-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>¿Qué es kubeconform?</h2>
+        <p>kubeconform es un <strong>validador rápido de manifiestos de Kubernetes</strong>. Le das archivos YAML o JSON, carpetas enteras o la entrada estándar, y comprueba cada recurso contra los esquemas JSON de la versión de Kubernetes que elijas, varios archivos a la vez, y termina con un código distinto de cero si algo no es válido. Las ubicaciones de los esquemas son configurables: por defecto usa un fork al día del registro kubernetes-json-schema con todas las versiones recientes de Kubernetes, y puedes añadir catálogos o carpetas locales para Custom Resources, o validar totalmente sin conexión. Los resultados salen como texto, JSON, JUnit, TAP o en un formato legible, así que encaja en un pipeline de CI igual que en una terminal. Está escrito en Go por Yann Hamon, con licencia Apache-2.0, y diseñado para mantenerse cerca de kubeval, del que contiene parte del código.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Por qué importa la última versión:</strong> Las nuevas versiones de kubeconform traen correcciones y opciones nuevas, y la copia que valida tus manifiestos en CI debería ser la misma que ejecutas antes de hacer push. Ubuntu no empaqueta kubeconform en absoluto, así que sin este repositorio solo queda copiar un binario a mano o instalar una toolchain de Go. Aquí un <code>apt upgrade</code> normal lo mantiene al día, en tu equipo y en las máquinas que ejecutan tus pipelines.
+        </div>
+
+        <h3>⚡ Funciones clave de kubeconform</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>⚡ Rápido y en paralelo</h4>
+                <p>Varios workers validan a la vez (<code>-n</code>, cuatro por defecto) y los esquemas descargados se guardan en memoria, así que un repositorio grande de manifiestos se revisa en segundos en lugar de minutos.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🎯 Cualquier versión de Kubernetes</h4>
+                <p>Elige el objetivo con <code>-kubernetes-version</code> y encuentra los campos y versiones de API que esa versión no conoce antes de que el clúster los rechace.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧩 Custom Resources</h4>
+                <p><code>-schema-location</code> se puede repetir: una plantilla de URL como el CRDs-catalog de Datree, o una carpeta de esquemas JSON convertidos desde tus propios CRDs, consultados en orden.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📴 Validación sin conexión</h4>
+                <p>Apunta <code>-schema-location</code> a esquemas en disco y no hace falta red; <code>-cache</code> guarda los esquemas descargados en una carpeta entre ejecuciones.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧪 Pensado para CI</h4>
+                <p>Salida en texto, JSON, JUnit, TAP o legible con <code>-output</code>, una línea de <code>-summary</code> y código de salida 1 cuando un recurso no es válido, para que el pipeline falle justo donde debe.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔒 Modo estricto</h4>
+                <p><code>-strict</code> rechaza propiedades que el esquema no define y claves duplicadas, las erratas que se escapan fácilmente en una revisión.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Siempre por delante de los archivos oficiales:</strong> Debian y Ubuntu congelan las versiones de los paquetes cuando publican una release; este repositorio publica las nuevas versiones upstream normalmente en cuestión de horas. Un simple <code>apt upgrade</code> te mantiene en la última versión.
+        </div>
+
+        <h2>📦 Instalación desde deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Elige cómo ejecutar los comandos"><span class="variant-toggle-label">Ejecutar los comandos</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">con sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">como root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Paso 1: Añadir el repositorio</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Un repositorio gratuito cubre 7 de 89 herramientas.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> no requiere cuenta ni suscripción, pero solo incluye 7 de las 89 herramientas: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud y Zed. kubeconform no está entre ellas, así que el repositorio de arriba es su única fuente apt; el .deb sigue siendo gratuito en GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Cómo funciona el repositorio gratuito →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Paso 2: Instalar kubeconform</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Instalar la última versión de kubeconform</span>
+sudo apt install kubeconform
+
+<span class="comment"># Verificar la instalación</span>
+dpkg -s kubeconform | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># Instalar la última versión de kubeconform</span>
+apt install kubeconform
+
+<span class="comment"># Verificar la instalación</span>
+dpkg -s kubeconform | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Paso 3: Valida tus primeros manifiestos</h3>
+            <div class="code-block"><pre><code><span class="comment"># Revisa todos los manifiestos de una carpeta, con un resumen al final</span>
+kubeconform -summary manifests/
+
+<span class="comment"># Valida contra la versión de Kubernetes de tu clúster</span>
+kubeconform -summary -kubernetes-version 1.31.0 manifests/
+
+<span class="comment"># Los esquemas se descargan por HTTPS la primera vez;</span>
+<span class="comment"># guárdalos en disco entre ejecuciones</span>
+mkdir -p ~/.cache/kubeconform
+kubeconform -cache ~/.cache/kubeconform -summary manifests/</code></pre></div>
+        </div>
+
+        <h3>🎯 Ejemplos básicos de uso</h3>
+
+        <p><strong>Charts de Helm y overlays de Kustomize:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Sin archivos, kubeconform lee los manifiestos de la entrada estándar</span>
+helm template ./chart | kubeconform -summary -strict
+kubectl kustomize overlays/prod | kubeconform -summary
+
+<span class="comment"># Omite tipos que validas en otro sitio (Kind o apiVersion/Kind)</span>
+kubeconform -summary -skip Secret,v1/ConfigMap manifests/</code></pre></div>
+
+        <p><strong>Custom Resources:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Busca Custom Resources en el CRDs-catalog de Datree tras los esquemas por defecto</span>
+kubeconform -summary \
+  -schema-location default \
+  -schema-location &#039;https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json&#039; \
+  manifests/
+
+<span class="comment"># O ignora los recursos que no tienen esquema en ningún sitio</span>
+kubeconform -summary -ignore-missing-schemas manifests/</code></pre></div>
+
+        <p><strong>En un pipeline:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Informes para CI: JUnit para paneles de tests, JSON para scripts</span>
+kubeconform -output junit manifests/ &gt; kubeconform.xml
+kubeconform -output json -summary manifests/
+
+<span class="comment"># Qué versión está instalada y cuál es la más reciente disponible</span>
+kubeconform -v
+apt policy kubeconform</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Integraciones</h4>
+            <p>kubeconform es un único binario estático que lee archivos o la entrada estándar, así que encaja detrás de lo que ya genera tus manifiestos:</p>
+            <ul>
+                <li><strong>Pipelines de CI:</strong> código de salida 1 ante cualquier recurso no válido; <code>-output junit</code> o <code>-output tap</code> para informes de tests y <code>-output json</code> para scripts</li>
+                <li><strong>Helm:</strong> pásale la salida de <code>helm template</code>; el proyecto de terceros kubeconform-helm ofrece además un plugin de Helm y un hook de pre-commit</li>
+                <li><strong>Kustomize:</strong> pásale la salida de <code>kubectl kustomize</code> o <code>kustomize build</code> del mismo modo</li>
+                <li><strong>Custom Resources:</strong> el CRDs-catalog de Datree como <code>-schema-location</code> adicional, o esquemas JSON convertidos desde tus propios CRDs con la herramienta openapi2jsonschema del repositorio de upstream</li>
+                <li><strong>OpenShift:</strong> apunta <code>-schema-location</code> a esquemas de OpenShift y pasa la versión de OpenShift a <code>-kubernetes-version</code></li>
+                <li><strong>Proxies:</strong> las descargas de esquemas respetan la variable <code>HTTPS_PROXY</code></li>
+                <li><strong>Límites:</strong> kubeconform valida solo contra los esquemas OpenAPI; las comprobaciones adicionales que hace el clúster en el servidor quedan fuera, así que <code>kubectl apply --dry-run=server</code> sigue teniendo su sitio</li>
+            </ul>
+        </div>
+
+        <h2>🚀 ¿Por qué elegir deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparativa de repositorios:</strong>
+            <ul>
+                <li><strong>Ubuntu oficial:</strong> no empaqueta kubeconform, <code>apt install kubeconform</code> falla en un sistema recién instalado</li>
+                <li><strong>Descargas de upstream:</strong> un tarball de la página de releases de GitHub, al día el día que lo descargas, y que hay que volver a descargar a mano en cada versión posterior</li>
+                <li><strong>Compilar desde el código fuente:</strong> <code>go install</code> con una toolchain de Go reciente, y un binario en <code>~/go/bin</code> que nadie mantiene al día</li>
+                <li><strong>deb.griffo.io:</strong> última versión con actualizaciones automáticas</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>La única fuente apt:</strong> kubeconform no está ni en los archivos de Debian ni en los de Ubuntu; este repositorio empaqueta la versión oficial de upstream</li>
+            <li>✅ <strong>El mismo nombre en todas partes:</strong> el paquete se llama <code>kubeconform</code> y el comando también: <code>sudo apt install kubeconform</code>, y luego <code>kubeconform</code></li>
+            <li>✅ <strong>Sin dependencias:</strong> el binario de upstream es Go enlazado estáticamente, así que un paquete por arquitectura se instala en todas las versiones soportadas sin arrastrar nada más</li>
+            <li>✅ <strong>Paquete completo:</strong> el binario oficial de upstream para Linux en <code>/usr/bin</code>, con el archivo de copyright, el changelog y el README en <code>/usr/share/doc/kubeconform</code></li>
+            <li>✅ <strong>Actualizaciones automáticas:</strong> los paquetes se actualizan pocas horas después de cada versión upstream</li>
+            <li>✅ <strong>Tres arquitecturas:</strong> amd64, arm64 y armhf en Ubuntu 22.04, 24.04, 25.10, 26.04 y 26.10; armhf usa la compilación ARMv6 de upstream (el paquete armel es para Debian, Ubuntu no tiene port armel); no hay compilación para i386, ppc64el, s390x ni riscv64</li>
+            <li>✅ <strong>Multidistribución:</strong> funciona en Ubuntu 22.04, 24.04, 25.10, 26.04 y 26.10</li>
+            <li>✅ <strong>Mantenimiento sencillo:</strong> actualizaciones con los comandos apt de siempre</li>
+        </ul>
+
+        <h3>📦 Repositorio de compilación del paquete</h3>
+        <p>Los paquetes de Ubuntu se compilan y mantienen automáticamente en este repositorio de GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/kubeconform-debian" target="_blank" rel="noopener">☸️ kubeconform-debian</a> - Compilaciones de las últimas versiones</li>
+        </ul>
+
+        <h3>🔗 Paquetes relacionados</h3>
+        <p>También disponibles en deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-k9s-in-ubuntu.html">k9s</a> - Una interfaz de terminal para los clústeres donde acaban esos manifiestos</li>
+            <li><a href="/install-latest-yq-in-ubuntu.html">yq</a> - Consulta y edita los mismos archivos YAML desde la línea de comandos</li>
+            <li><a href="/install-latest-lazydocker-in-ubuntu.html">lazydocker</a> - Una interfaz de terminal para Docker, para los contenedores antes de llegar a Kubernetes</li>
+            <li><a href="/install-latest-just-in-ubuntu.html">just</a> - Un ejecutor de comandos, buen sitio para una receta validate junto a build y deploy</li>
+            <li><a href="/install-latest-lnav-in-ubuntu.html">lnav</a> - Un visor de logs para la terminal, para cuando un despliegue aun así sale mal</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal para:</strong> ingenieros de plataforma y DevOps que guardan manifiestos de Kubernetes en git, equipos que quieren detectar YAML roto en CI y no en <code>kubectl apply</code>, usuarios de Helm y Kustomize que quieren revisar lo que realmente generan, y cualquiera que esté llevando un clúster a una nueva versión de Kubernetes.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Últimas versiones publicadas por este repositorio</h2>
+<ul class="release-list">
+<li><code>0.8.0</code>: 2026-12-24</li>
+</ul>
+<h2>❓ Preguntas frecuentes</h2>
+<details><summary>¿Está kubeconform en los repositorios oficiales de Ubuntu?</summary><p>No, kubeconform no está empaquetado en los archivos oficiales de Ubuntu. Este repositorio es actualmente la única fuente apt y ofrece kubeconform 0.8.0.</p></details>
+<details><summary>¿Cómo instalo el último kubeconform en Ubuntu?</summary><p>Añade el repositorio deb.griffo.io una sola vez con las instrucciones de arriba y ejecuta: sudo apt install kubeconform. Las nuevas versiones llegan con el sudo apt upgrade habitual.</p></details>
+<details><summary>¿Los paquetes están firmados y cómo se compilan?</summary><p>Cada paquete está firmado con la clave GPG del repositorio (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) y se compila a partir de versiones upstream en repositorios públicos de GitHub que cualquiera puede inspeccionar.</p></details>
+<details><summary>¿Qué versiones de Ubuntu son compatibles?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute y 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Está kubeconform en los repositorios oficiales de Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "No, kubeconform no está empaquetado en los archivos oficiales de Ubuntu. Este repositorio es actualmente la única fuente apt y ofrece kubeconform 0.8.0."}}, {"@type": "Question", "name": "¿Cómo instalo el último kubeconform en Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Añade el repositorio deb.griffo.io una sola vez con las instrucciones de arriba y ejecuta: sudo apt install kubeconform. Las nuevas versiones llegan con el sudo apt upgrade habitual."}}, {"@type": "Question", "name": "¿Los paquetes están firmados y cómo se compilan?", "acceptedAnswer": {"@type": "Answer", "text": "Cada paquete está firmado con la clave GPG del repositorio (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) y se compila a partir de versiones upstream en repositorios públicos de GitHub que cualquiera puede inspeccionar."}}, {"@type": "Question", "name": "¿Qué versiones de Ubuntu son compatibles?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute y 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/es/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Herramientas de desarrollo al día para Debian y Ubuntu, empaquetadas, firmadas y entregadas por apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Herramientas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminales</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Herramientas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes y lenguajes</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Almacenamiento y copias</a></li><li><a href="/media-for-debian-ubuntu.html">Multimedia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Aprende</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Cómo se construyen los paquetes</a></li>
+        <li><a href="/supported-architectures.html">Arquitecturas</a></li>
+        <li><a href="/es/how-subscriptions-work.html">Cómo funciona el acceso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Proyecto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositorio gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Términos y Condiciones</a></li>
+        <li><a href="/es/privacy.html">Privacidad</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos los derechos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Cambiar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest kubeconform on Ubuntu",
+ "description": "Complete guide to installing the latest kubeconform Kubernetes manifest validator on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "kubeconform",
+  "applicationCategory": "DevOps Tool",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A fast Kubernetes manifest validator: checks YAML and JSON manifests against the schemas of a chosen Kubernetes version, in parallel, with configurable schema locations for Custom Resources and offline use, and text, JSON, JUnit or TAP output for CI",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/es/install-latest-kubeconform-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/es/install-latest-kubeconform-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/es/install-latest-kubeconform-in-ubuntu.html",
+  "url": "https://deb.griffo.io/es/install-latest-kubeconform-in-ubuntu.html",
+  "inLanguage": "es"
+ },
+ "inLanguage": "es"
+}</script>
+<script src="/assets/js/site.js?v=1ecbec8b86" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

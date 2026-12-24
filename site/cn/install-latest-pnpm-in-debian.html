@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Debian 上用 apt 安装 pnpm</title>
+<meta name="description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 pnpm 12.30.1，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。快速、节省磁盘空间的 Node.js 包管理器。">
+<meta name="keywords" content="pnpm debian, 安装 pnpm, pnpm apt, pnpm 包管理器, node.js 包管理器, pnpm 独立版, pnpm monorepo, debian 软件包, bookworm, trixie, sid, apt pnpm">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html">
+<meta property="og:title" content="在 Debian 上用 apt 安装 pnpm">
+<meta property="og:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 pnpm 12.30.1，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。快速、节省磁盘空间的 Node.js 包管理器。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html">
+<meta property="twitter:title" content="在 Debian 上用 apt 安装 pnpm">
+<meta property="twitter:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 pnpm 12.30.1，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。快速、节省磁盘空间的 Node.js 包管理器。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-pnpm-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-pnpm-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=1ecbec8b86">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 89 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-pnpm-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 89 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>89 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：89 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>📦 在 Debian 上安装最新版 pnpm</h1>
+        <p class="subtitle">快速、节省磁盘空间的 Node.js 包管理器</p>
+        <div class="version-badge">最新版本：12.30.1 · 更新于 2026-12-24</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">12.30.1 ✅</td></tr>
+<tr><td>官方 Debian</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-pnpm-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-pnpm-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-pnpm-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-pnpm-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>什么是 pnpm？</h2>
+        <p>pnpm 是一个<strong>快速、节省磁盘空间的 Node.js 包管理器</strong>。它不会把每个依赖复制到每个项目里，而是把每个包版本只在磁盘上按内容寻址的存储中保存一次，再用硬链接放进每个项目的 <code>node_modules</code>，所以二十个使用同一框架的项目只存一份。它的 <code>node_modules</code> 布局是严格的：代码只能导入 <code>package.json</code> 里声明过的包，这能抓出扁平布局会放过的未声明依赖。工作区（monorepo）是一等功能，用 <code>-r</code> 和 <code>--filter</code> 可以在多个包中执行命令，并维护自己的 <code>pnpm-lock.yaml</code>。这个软件包是 pnpm 的独立可执行文件，也就是上游安装脚本下载的那个：安装依赖不需要 Node.js，不过运行项目自己的脚本仍然需要 <code>node</code>。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> pnpm 发布频繁，文档描述的也是当前版本。Debian 和 Ubuntu 都没有打包 pnpm（Debian 的 <code>node-corepack</code> 只带一个会去下载它的 shim），所以常见做法是 <code>npm install -g</code>、Corepack 或 <code>curl | sh</code> 安装脚本，每一种都得手动保持更新。在这里，一次普通的 <code>apt upgrade</code> 就能搞定，无论是工作站、服务器还是 CI 镜像。
+        </div>
+
+        <h3>⚡ pnpm 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>💾 一个存储，硬链接</h4>
+                <p>每个包版本只在按内容寻址的存储中保存一次，再硬链接到各个项目。<code>pnpm store path</code> 显示存储位置，<code>pnpm store prune</code> 删除不再被任何项目引用的内容。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔒 严格的 node_modules</h4>
+                <p>代码只能访问声明过的依赖，因此那种碰巧通过“依赖的依赖”才能用的导入会立刻报错，而不是等那个包变化时才在以后出问题。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗂️ 工作区</h4>
+                <p>根目录放一个 <code>pnpm-workspace.yaml</code>，仓库就成了 monorepo：<code>pnpm -r</code> 在每个包里执行命令，<code>--filter</code> 选择其中一部分，本地包之间互相链接。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ 安装无需 Node.js</h4>
+                <p>这是独立可执行文件：<code>pnpm install</code> 在没有 Node.js 的机器上也能工作。项目自己的脚本仍然需要 <code>node</code>，所以软件包建议安装 <code>nodejs</code>。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⌨️ pn、pnpx 和 pnx</h4>
+                <p><code>pn</code> 就是少打两个字母的 <code>pnpm</code>，<code>pnpx</code> 和 <code>pnx</code> 不安装就运行某个包的 CLI（即 <code>pnpm dlx</code>），bash、fish 和 zsh 的补全也已装好。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📌 尊重锁定的版本</h4>
+                <p>在 <code>packageManager</code> 或 <code>devEngines.packageManager</code> 中锁定 pnpm 版本的项目，仍然会用到那个确切版本：pnpm 会把它下载到缓存并交给它执行，一如既往。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <section class="review-strip" aria-label="从这里安装 pnpm 的用户怎么说">
+        <h2>💬 从这里安装 pnpm 的用户怎么说</h2>
+        <p class="review-summary"><span class="review-stars" aria-hidden="true">★</span> 本仓库的 14 位用户评分 4.9/5</p>
+        <div class="review-grid">
+      <figure class="review-card reveal">
+        <div class="review-rating" aria-label="5 分中的 5 分">
+          <span class="review-stars" aria-hidden="true">★★★★★</span><span class="review-rating-text">5 分中的 5 分</span>
+        </div>
+        <h3 class="review-headline">Exactly as advertised</h3>
+        <blockquote class="review-body"><p>I think it&#039;s valuable work, fill the gap that Vibe coded integrations are going to continue to miss for a while. I&#039;m glad you decided to do lifetime membership, as it prevents simple forks and allows you to monetize it so that you can continue to support it. I was thinking about doing it when I found your repository ; not sure I would do anything differently.</p></blockquote>
+        <figcaption class="review-who">
+          <img class="review-avatar" src="/assets/img/reviewers/ianbmacdonald.webp" alt="Ian B MacDonald" width="44" height="44" loading="lazy">
+          <span class="review-who-text"><a class="review-name" href="https://github.com/ianbmacdonald" rel="nofollow noopener" target="_blank">Ian B MacDonald</a><span class="review-context">Debian and Ubuntu latest stable, uv, pnpm and more</span><span class="review-verified">已验证订阅者</span></span>
+          <a class="review-source" href="https://github.com/dariogriffo/debian.griffo.io/discussions/31" rel="nofollow noopener" target="_blank">在 GitHub 上阅读 ↗</a>
+        </figcaption>
+      </figure>
+        </div>
+        <p class="review-all"><a href="/cn/#reviews">阅读全部 14 条评价 →</a></p>
+        </section>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">使用 extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 89 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 89 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。pnpm 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 关于 extrepo 选项。</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> 是 Debian 官方用于管理第三方仓库的工具：它会替你写好 sources 文件并安装签名密钥，并在使用前先对照签名元数据校验该密钥。本仓库以 <code>griffo</code> 之名登记其中，免费仓库则为 <code>griffo-free</code>，因此在 Debian（bookworm、trixie、forky、sid）上，上面的命令就是全部配置。</p>
+  <p>extrepo 只负责 sources 文件和密钥，订阅凭据仍然要写入 <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>。Ubuntu 不在覆盖范围内，因为 extrepo 只发布 Debian 各套件的元数据：在 Ubuntu 上请使用 sudo 或 root 的命令。</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 pnpm</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 pnpm</span>
+sudo apt install pnpm
+
+<span class="comment"># 运行项目的脚本（pnpm run、pnpm test）需要 Node.js；</span>
+<span class="comment"># 软件包只是建议安装，如果还没有 node 就装上</span>
+sudo apt install nodejs
+
+<span class="comment"># 验证安装</span>
+pnpm --version
+pn --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 pnpm</span>
+apt install pnpm
+
+<span class="comment"># 运行项目的脚本（pnpm run、pnpm test）需要 Node.js；</span>
+<span class="comment"># 软件包只是建议安装，如果还没有 node 就装上</span>
+apt install nodejs
+
+<span class="comment"># 验证安装</span>
+pnpm --version
+pn --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 在有 package.json 的项目中安装依赖</span>
+<span class="comment"># （pnpm import 可以先转换 package-lock.json 或 yarn.lock）</span>
+cd ~/src/my-app
+pnpm install
+
+<span class="comment"># 全局包（pnpm add -g）需要一个 bin 目录。不要用 pnpm setup，</span>
+<span class="comment"># 把这两行写进 ~/.bashrc 或 ~/.profile，</span>
+<span class="comment"># 让该目录排在 /usr/bin 之后</span>
+export PNPM_HOME=&quot;$HOME/.local/share/pnpm&quot;
+export PATH=&quot;$PATH:$PNPM_HOME/bin&quot;
+
+<span class="comment"># 之后全局安装就能用了</span>
+pnpm add -g typescript</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>管理依赖：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 添加依赖</span>
+pnpm add express
+
+<span class="comment"># 添加开发依赖</span>
+pnpm add -D typescript vitest
+
+<span class="comment"># 删除一个依赖</span>
+pnpm remove express
+
+<span class="comment"># 在 package.json 的版本范围内更新，并列出落后的包</span>
+pnpm update
+pnpm outdated
+
+<span class="comment"># 这个包为什么会被安装？</span>
+pnpm why react</code></pre></div>
+
+        <p><strong>运行：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 运行 package.json 中的脚本</span>
+pnpm run build
+pnpm test
+
+<span class="comment"># 不安装就运行某个包的 CLI（pnpx 和 pnx 是 pnpm dlx 的简写）</span>
+pnpx create-vite@latest my-app
+
+<span class="comment"># pn 和 pnpm 是同一个命令</span>
+pn install</code></pre></div>
+
+        <p><strong>工作区与存储：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 在工作区中（根目录有 pnpm-workspace.yaml）：构建所有包</span>
+pnpm -r run build
+
+<span class="comment"># 只在一个包中运行脚本</span>
+pnpm --filter web run dev
+
+<span class="comment"># 只给一个包添加依赖</span>
+pnpm add zod --filter api
+
+<span class="comment"># 查看共享存储的位置，并清理没有项目引用的内容</span>
+pnpm store path
+pnpm store prune</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>pnpm 处在 Node.js、你的 shell 和之前安装它的方式之间。在这个系统上需要了解的是：</p>
+            <ul>
+                <li><strong>Node.js：</strong>安装包不需要 Node.js，但 <code>pnpm run</code>、<code>pnpm test</code> 和生命周期脚本需要。官方源里的 <code>nodejs</code> 可以用，<code>PATH</code> 中的任何 <code>node</code> 也可以</li>
+                <li><strong>更新提示：</strong><code>/usr/bin/pnpm</code> 是一个小包装脚本，在你没有自己设置时会设置 <code>PNPM_CONFIG_UPDATE_NOTIFIER=false</code>；导出 <code>PNPM_CONFIG_UPDATE_NOTIFIER=true</code> 即可恢复提示。只要设置了这个变量，pnpm 配置文件中的 <code>updateNotifier</code> 就不起作用</li>
+                <li><strong>pnpm self-update 和 pnpm setup：</strong>两者都不会碰打包的 pnpm。它们会在 <code>~/.local/share/pnpm</code> 下另放一份，只有当它的 <code>bin</code> 目录在 <code>PATH</code> 中排在 <code>/usr/bin</code> 之前时才会被使用，而那时 apt 就不再更新你实际运行的 pnpm 了</li>
+                <li><strong>全局包：</strong>设置 <code>PNPM_HOME</code>，并把 <code>$PNPM_HOME/bin</code> 追加到 <code>PATH</code> 末尾、<code>/usr/bin</code> 之后，如第 3 步所示</li>
+                <li><strong>原生扩展：</strong>软件包在 <code>/usr/lib/pnpm/dist</code> 下附带了 pnpm 用来构建它们的 node-gyp；它调用的编译器和 Python 来自 <code>build-essential</code> 和 <code>python3</code></li>
+                <li><strong>Git 依赖：</strong>建议安装 <code>git</code>，用于 <code>package.json</code> 中指向仓库的条目</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Debian：</strong> 没有打包 pnpm；<code>node-corepack</code> 只带一个会去下载它的 shim</li>
+                <li><strong>npm 或 Corepack：</strong>先得有 Node.js，pnpm 被装进 Node 的全局前缀，又多一样需要手动更新的东西</li>
+                <li><strong>上游安装脚本：</strong><code>curl | sh</code> 装到 <code>~/.local/share/pnpm</code>，版本是新的，但只针对单个用户，靠 <code>pnpm self-update</code> 更新，apt 完全看不到</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong>Debian 和 Ubuntu 的软件源里都没有 pnpm；本仓库打包的是上游官方的独立构建，与其安装脚本下载的二进制相同</li>
+            <li>✅ <strong>四个命令：</strong><code>pnpm</code> 和 <code>pn</code>（同一个命令），<code>pnpx</code> 和 <code>pnx</code>（<code>pnpm dlx</code> 的简写），与 <code>pnpm setup</code> 创建的一致，并附带 bash、fish 和 zsh 补全</li>
+            <li>✅ <strong>更新交给 apt：</strong>指向 pnpm 自带安装脚本的每日更新提示默认关闭，你运行的 pnpm 始终由 apt 管理</li>
+            <li>✅ <strong>到处都能运行：</strong>二进制只链接 glibc 和 libgcc，glibc 最低要求 2.18（riscv64 上 2.27，loong64 上 2.36），所以在每个受支持的版本上都能运行</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>六种架构：</strong>amd64、arm64、ppc64el 和 s390x 覆盖所有受支持版本；riscv64 除 Bookworm 外都有；loong64 仅限 Debian Trixie、Forky 和 Sid。没有 i386、armhf 或 armel 构建，因为上游没有发布</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Bookworm、Trixie、Forky 和 Sid</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Debian 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/pnpm-debian" target="_blank" rel="noopener">📦 pnpm-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-bun-in-debian.html">Bun</a> - 自带包管理器、测试运行器和打包器的 JavaScript 运行时</li>
+            <li><a href="/install-latest-deno-in-debian.html">Deno</a> - 同样能安装 npm 包的 JavaScript 和 TypeScript 运行时</li>
+            <li><a href="/install-latest-just-in-debian.html">just</a> - 命令运行器，适合 package.json 脚本装不下的项目任务</li>
+            <li><a href="/install-latest-uv-in-debian.html">uv</a> - Python 世界的同一思路：带共享缓存的快速安装器</li>
+            <li><a href="/install-latest-lazygit-in-debian.html">lazygit</a> - git 的终端界面，用来检查一次更新带来的锁文件变化</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> JavaScript 和 TypeScript 开发者、monorepo 维护者、想通过 apt 获取 pnpm 而不必为此先装 Node.js 的 Dockerfile 和 CI 镜像，以及项目众多、共享存储能真正省下磁盘空间的机器。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 本仓库最近发布</h2>
+<ul class="release-list">
+<li><code>12.30.1</code>: 2026-12-24</li>
+</ul>
+<h2>❓ 常见问题</h2>
+<details><summary>pnpm 在官方 Debian 软件源中吗？</summary><p>不在, 官方 Debian 源没有打包 pnpm。本仓库目前是唯一的 apt 来源，提供 pnpm 12.30.1。</p></details>
+<details><summary>如何在 Debian 上安装最新版 pnpm？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install pnpm。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Debian 版本？</summary><p>Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "pnpm 在官方 Debian 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Debian 源没有打包 pnpm。本仓库目前是唯一的 apt 来源，提供 pnpm 12.30.1。"}}, {"@type": "Question", "name": "如何在 Debian 上安装最新版 pnpm？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install pnpm。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Debian 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest pnpm on Debian",
+ "description": "Complete guide to installing the latest pnpm package manager for Node.js on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "pnpm",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "Fast, disk space efficient package manager for Node.js as a standalone executable: a content-addressable store with hard links, strict node_modules, workspaces, and the pn, pnpx and pnx commands with bash, fish and zsh completions",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html",
+  "url": "https://deb.griffo.io/cn/install-latest-pnpm-in-debian.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=1ecbec8b86" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
