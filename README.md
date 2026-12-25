@@ -20,6 +20,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [yazi](https://github.com/sxyazi/yazi/) - Terminal file manager written in Rust
 - [uv](https://github.com/astral-sh/uv/) - Extremely fast Python package manager
 - [fzf](https://github.com/junegunn/fzf/) - Command-line fuzzy finder
+- [fd](https://github.com/sharkdp/fd) - A simple, fast and user-friendly alternative to find (command: fdfind, as in Debian)
 - [zoxide](https://github.com/ajeetdsouza/zoxide/) - Smarter cd command
 - [termusic](https://github.com/tramhao/termusic/) - Terminal music and podcast player
 - [unregistry](https://github.com/psviderski/unregistry/) - Lightweight container registry
@@ -133,6 +134,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [yazi-debian](https://github.com/dariogriffo/yazi-debian/) - Terminal file manager
 - [uv-debian](https://github.com/dariogriffo/uv-debian/) - Python package manager
 - [fzf-debian](https://github.com/dariogriffo/fzf-debian/) - Fuzzy finder
+- [fd-find-debian](https://github.com/dariogriffo/fd-find-debian) - fd-find, fast find alternative (fdfind)
 - [zoxide-debian](https://github.com/dariogriffo/zoxide-debian/) - Smart cd command
 - [termusic-debian](https://github.com/dariogriffo/termusic-debian/) - Terminal music player
 - [unregistry-debian](https://github.com/dariogriffo/unregistry-debian) - Container registry
@@ -287,6 +289,7 @@ sudo apt install -y yazi         # Terminal file manager
 sudo apt install -y superfile    # Modern terminal file manager (command: spf)
 sudo apt install -y ouch         # Compress/decompress any archive format by extension
 sudo apt install -y fzf          # Fuzzy finder
+sudo apt install -y fd-find         # fd, a fast find alternative (command: fdfind)
 sudo apt install -y zoxide       # Smart cd command
 sudo apt install -y chezmoi      # Dotfile manager across machines
 sudo apt install -y television   # Fuzzy finder (command: tv)
@@ -400,7 +403,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find
 ```
 
 ## ⚠️ Important Information
