@@ -123,6 +123,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [AWS CLI v2](https://github.com/aws/aws-cli) - AWS's official signed CLI build; package awscli, upgrades the distro awscli in place (commands: aws, aws_completer)
 - [OpenCode](https://github.com/anomalyco/opencode) - Open source AI coding agent: opencode is the desktop app, opencode-cli the terminal agent (install side by side)
 - [ouch](https://github.com/ouch-org/ouch) - Obvious Unified Compression Helper: painless compression and decompression in the terminal, picking the format from the file extension (`ouch compress`, `ouch decompress`, `ouch list`); tar, zip, 7z, gz, xz, lzma, lzip, bz2, bz3, lz4, Snappy, zstd and brotli, plus RAR decompression, all built in; with man pages and bash/fish/zsh completions (command: ouch)
+- [scc](https://github.com/boyter/scc) - Sloc, Cloc and Code: a very fast code counter that reports lines of code, blanks and comments for 300+ languages, with complexity estimates, COCOMO/LOCOMO cost estimates, git hotspot and coupling reports, HTML output and an MCP server mode (command: scc)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -245,6 +246,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [awscli-debian](https://github.com/dariogriffo/awscli-debian) - AWS CLI v2 (package awscli)
 - [opencode-debian](https://github.com/dariogriffo/opencode-debian) - OpenCode desktop app (opencode) and terminal agent (opencode-cli)
 - [ouch-debian](https://github.com/dariogriffo/ouch-debian) - ouch, compress and decompress any archive format from the terminal
+- [scc-debian](https://github.com/dariogriffo/scc-debian) - scc, fast code counter with complexity and COCOMO estimates
 
 ## 🐧 Supported Debian Distributions
 
@@ -339,6 +341,7 @@ sudo apt install -y sesh            # tmux session manager
 sudo apt install -y topgrade        # Upgrade everything in one command
 sudo apt install -y llmfit          # Which local LLMs fit your hardware
 sudo apt install -y ast-grep        # Structural code search and rewrite
+sudo apt install -y scc             # Fast code counter: lines, complexity, COCOMO
 sudo apt install -y opencode-cli    # OpenCode AI coding agent for the terminal (command: opencode-cli)
 sudo apt install -y opencode        # OpenCode desktop app
 sudo apt install -y kubeconform     # Kubernetes manifest validator
@@ -427,7 +430,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc
 ```
 
 ## ⚠️ Important Information
