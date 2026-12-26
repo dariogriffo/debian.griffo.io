@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Install Latest CopyQ on Debian via apt</title>
+<meta name="description" content="Get CopyQ 17.0.0 via apt on Trixie, Forky and Sid, official Debian ships only 10.0.0. Same copyq package names, rebuilt hours after release.">
+<meta name="keywords" content="copyq debian, install copyq debian, copyq apt, clipboard manager, clipboard history, linux clipboard manager wayland, copyq-plugins, debian packages, trixie, forky, sid, apt copyq">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/install-latest-copyq-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/install-latest-copyq-in-debian.html">
+<meta property="og:title" content="Install Latest CopyQ on Debian via apt">
+<meta property="og:description" content="Get CopyQ 17.0.0 via apt on Trixie, Forky and Sid, official Debian ships only 10.0.0. Same copyq package names, rebuilt hours after release.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/install-latest-copyq-in-debian.html">
+<meta property="twitter:title" content="Install Latest CopyQ on Debian via apt">
+<meta property="twitter:description" content="Get CopyQ 17.0.0 via apt on Trixie, Forky and Sid, official Debian ships only 10.0.0. Same copyq package names, rebuilt hours after release.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-copyq-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-copyq-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Work</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editors & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Build</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & languages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Everything else</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Storage & backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Media</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>All 124 tools</b><small>The full catalogue</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Try it free first</b><small>The free mirror needs no account. It runs at most two months behind upstream, and security fixes ship immediately.</small><span class="mega-card-go">Use the free mirror →</span></a></div></li>
+    <li><a href="/#install">Install</a></li>
+    <li><a href="/#versions">Versions</a></li>
+    <li><a href="/#reviews">Reviews</a></li>
+    <li><a href="/#pricing">Pricing</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Resources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Under the hood</b><small>Signing, sources and the build pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>How packages are built</b><small>Public build scripts, CI logs and source packages</small></span></a><a class="mega-item" href="/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>How access works</b><small>Credentials, renewal, cancellation, refunds</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Which tool ships for which CPU</small></span></a><a class="mega-item" href="/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt returning 401?</b><small>What it means and the three ways forward</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Packaging repos and discussions</small></span></a></div></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Select language"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>English</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-copyq-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/#pricing" class="nav-cta">See plans</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/#packages" class="mobile-menu-link" data-index="01">Packages</a>
+      <a href="/#install" class="mobile-menu-link" data-index="02">Install</a>
+      <a href="/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/#source" class="mobile-menu-link" data-index="04">Source</a>
+      <a href="/#reviews" class="mobile-menu-link" data-index="05">Reviews</a>
+      <a href="/#pricing" class="mobile-menu-link" data-index="06">Pricing</a>
+      <a href="/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editors & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & languages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Storage & backup</a><a href="/media-for-debian-ubuntu.html">🎧 Media</a></div><p class="mobile-menu-h">Resources</p><div class="mobile-menu-grid"><a href="/#packages">📦 All 124 tools</a><a href="/#source">🔍 Under the hood</a><a href="/how-packages-are-built.html">🛠️ How packages are built</a><a href="/how-subscriptions-work.html">🔑 How access works</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/#pricing" class="btn-primary">See plans</a>
+      <p class="mobile-menu-note"><a href="/free.html">Free repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll progress">
+  <span class="side-label">Scroll</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="{n} days left" data-promo-last="Last day"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Christmas sale: 20% off every plan.</strong> <span data-amount="12">€12</span> a year or <span data-amount="120">€120</span> for life, until 31 December only.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/#pricing">Get 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>124 developer tools, always updated</strong>, new upstream releases land in <code>apt</code> within hours.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Join the Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 The apt mirror needs a subscription.
+      <a href="/#pricing">See pricing</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Free repository: 7 of 124 tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/apt-401-unauthorized.html">apt returning 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/copyq-logo.webp" alt="CopyQ logo" width="52" height="56" decoding="async"></div>
+        <h1>Install Latest CopyQ on Debian</h1>
+        <p class="subtitle">Clipboard manager that keeps a searchable history of text and images</p>
+        <div class="version-badge">Latest version: 17.0.0 · updated 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">17.0.0 ✅</td></tr>
+<tr><td>Official Debian</td><td class="vc-lose">10.0.0 🛑</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Back to home</a>
+
+        <div class="notice-box"><strong>📌 Installing on a specific release?</strong> <a href="/install-copyq-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-copyq-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-copyq-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>What is CopyQ?</h2>
+        <p>CopyQ is a <strong>clipboard manager that keeps a searchable history of text and images</strong>. It runs in the system tray, watches the clipboard and saves everything you copy, plain text, HTML, images and other formats, as items in tabs you can browse, filter, edit, reorder and paste back into any application. Items can carry notes and tags, be pinned so they never scroll out of the history, and be passed to commands you define; global shortcuts, a Vim-like editor and a scriptable command line (<code>copyq add</code>, <code>copyq read</code>, <code>copyq show</code>, <code>copyq eval</code>...) make it as useful from a script as from the mouse. It works on X11 and Wayland. CopyQ is written in C++ with Qt by Lukáš Holeček (hluk) and licensed GPL-3.0. The packages are <code>copyq</code>, <code>copyq-plugins</code> and <code>copyq-doc</code>, Debian's own split, and the command is <code>copyq</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Why Latest Versions Matter:</strong> CopyQ ships several releases a year, and CopyQ 14.0.0 added the GNOME Shell extension that lets it see clipboard changes on GNOME under Wayland. Debian trixie is frozen at 10.0.0, from before that extension existed. This repository uses the same three package names and the same file layout, so <code>apt install copyq</code> and <code>apt upgrade</code> give you the current release instead of the archive's. Forky and Sid already carry 17.0.0 from Debian, which apt keeps until upstream's next release reaches this repository first. Debian 12 (Bookworm) is not supported: this build needs Qt 6.8 and KDE Frameworks 6, which Bookworm lacks, so Bookworm keeps its archive copyq 6.4.0.
+        </div>
+
+        <h3>⚡ Key Features of CopyQ</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📚 Clipboard History in Tabs</h4>
+                <p>Every copy becomes an item: text, HTML, images or any other format the application offered. Keep the history in the default tab, create more tabs for snippets you reuse, and move or drag items between them.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔎 Search and Edit</h4>
+                <p>Start typing in the main window to filter the history, then press Enter to put the item back on the clipboard. Items can be edited in place, in the built-in editor with Vim keys (the FakeVim plugin), or in your own text editor.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏷️ Notes, Tags and Pins</h4>
+                <p>The plugins in <code>copyq-plugins</code> add notes and tags to items, pinned items that stay put while the history rolls on, image previews, encryption of the items you choose and syncing a tab to a folder on disk.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⌨️ Global Shortcuts</h4>
+                <p>Assign system-wide shortcuts in the preferences to open the history, show the tray menu or run your own commands. On Wayland they work where the desktop offers the global shortcuts portal (<code>xdg-desktop-portal</code>).</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧰 Scriptable Command Line</h4>
+                <p>The same <code>copyq</code> binary is a client for the running app: <code>copyq add</code>, <code>copyq read</code>, <code>copyq tab</code>, <code>copyq copy</code>, <code>copyq config</code> and <code>copyq eval</code> for its JavaScript-like scripting, so shell scripts can feed and query the history.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🖥️ X11 and Wayland</h4>
+                <p>On Wayland, clipboard monitoring works on KDE Plasma and wlroots compositors such as Sway and Hyprland. GNOME needs the bundled "CopyQ Clipboard Monitor" Shell extension, which this package installs and you enable once.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Always ahead of the official archives:</strong> Debian and Ubuntu freeze package versions when a release ships. This repository publishes new upstream releases typically within hours. A simple <code>apt upgrade</code> keeps you on the latest version.
+        </div>
+
+        <h2>📦 Installation from deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choose how to run the commands"><span class="variant-toggle-label">Run the commands</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">with sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">as root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">with extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Step 1: Add Repository</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 A free repository covers 7 of 124 tools.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> needs no account or subscription, but it carries only 7 of the 124 tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud and Zed. CopyQ is not one of them, so the repository above is the only apt source for it; the .deb itself stays free on GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">How the free repository works →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 About the extrepo option.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> is Debian's own tool for external repositories: it writes the sources file and installs the signing key for you, checking the key against signed metadata first. This repository is registered with it as <code>griffo</code>, and the free repository as <code>griffo-free</code>, so on Debian (bookworm, trixie, forky and sid) the commands above are the whole setup.</p>
+  <p>extrepo sets up the sources file and the key only, so a subscription's credentials still go in <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu is not covered, because extrepo publishes metadata for Debian suites only: there, use the sudo or root commands.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Step 2: Install CopyQ</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Install latest CopyQ; copyq-plugins comes along as a recommended package</span>
+sudo apt install copyq
+
+<span class="comment"># Optional: the HTML manual, in /usr/share/doc/copyq/html</span>
+sudo apt install copyq-doc
+
+<span class="comment"># Verify installation</span>
+copyq --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Install latest CopyQ; copyq-plugins comes along as a recommended package</span>
+apt install copyq
+
+<span class="comment"># Optional: the HTML manual, in /usr/share/doc/copyq/html</span>
+apt install copyq-doc
+
+<span class="comment"># Verify installation</span>
+copyq --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Step 3: First run</h3>
+            <div class="code-block"><pre><code><span class="comment"># Start it from the application menu (&quot;CopyQ&quot;), or from a terminal</span>
+copyq &amp;
+
+<span class="comment"># It sits in the system tray; copy something, then open the history</span>
+copyq show
+
+<span class="comment"># On GNOME: enable the clipboard monitor extension once, then log in again</span>
+gnome-extensions enable copyq-clipboard@hluk.github.com</code></pre></div>
+        </div>
+
+        <h3>🎯 Basic Usage Examples</h3>
+
+        <p><strong>Working with the history:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Show or hide the main window</span>
+copyq toggle
+
+<span class="comment"># How many items the current tab holds</span>
+copyq count
+
+<span class="comment"># Print the newest item, then the two newest</span>
+copyq read 0
+copyq read 0 1
+
+<span class="comment"># Put the second item back on the clipboard</span>
+copyq select 1</code></pre></div>
+
+        <p><strong>Feeding it from scripts:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Add text to the history</span>
+copyq add &quot;deploy token rotated&quot;
+
+<span class="comment"># Add a command&#039;s output, read from standard input</span>
+uname -a | copyq add -
+
+<span class="comment"># Set the clipboard directly</span>
+copyq copy &quot;Hello from the terminal&quot;
+
+<span class="comment"># Keep snippets in their own tab (created on first use)</span>
+copyq tab snippets add &quot;Kind regards,&quot;
+copyq tab snippets read 0</code></pre></div>
+
+        <p><strong>Settings, pausing and backups:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Keep more history (the default is 200 items)</span>
+copyq config maxitems 500
+
+<span class="comment"># Pause storing clipboard content, for example while copying passwords</span>
+copyq disable
+copyq enable
+
+<span class="comment"># Export the current tab to a file</span>
+copyq exporttab ~/copyq-backup.cpq
+
+<span class="comment"># Every command, with its arguments</span>
+copyq --help</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Tool Integrations</h4>
+            <p>CopyQ works with any application that uses the clipboard; what decides how well it works is the desktop around it:</p>
+            <ul>
+                <li><strong>KDE Plasma, Sway, Hyprland:</strong> clipboard monitoring works natively on Wayland through the data-control protocol, nothing to set up</li>
+                <li><strong>GNOME:</strong> run <code>gnome-extensions enable copyq-clipboard@hluk.github.com</code> (or use the Extensions app) and log in again. The extension in CopyQ 17.0.0 declares GNOME Shell 45 to 50, so it works on Trixie (GNOME 48), but Forky and Sid have GNOME 51, which refuses it until upstream adds 51; Debian's own 17.0.0 has the same problem</li>
+                <li><strong>X11:</strong> everything works, including the X11 primary selection (<code>copyq selection</code>)</li>
+                <li><strong>Login:</strong> CopyQ does not start at login until you tick the autostart option in its preferences, which writes <code>~/.config/autostart/copyq.desktop</code></li>
+                <li><strong>Your files:</strong> settings live in <code>~/.config/copyq</code> and the saved items in <code>~/.local/share/copyq</code>; apt never touches either, so upgrading keeps your history</li>
+                <li><strong>Your shell:</strong> bash completion for <code>copyq</code> is installed, and <code>man copyq</code> has the command reference</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Why Choose deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository Comparison:</strong>
+            <ul>
+                <li><strong>Official Debian:</strong> ships copyq 10.0.0 in trixie, frozen for the life of the release; Forky and Sid follow upstream more closely</li>
+                <li><strong>Flatpak or AppImage:</strong> upstream's AppImage or a Flatpak works on X11, but upstream notes that its GNOME clipboard extension cannot be registered from either, so on GNOME under Wayland new copies are not stored</li>
+                <li><strong>Building from source:</strong> Qt 6, KDE Frameworks 6 and a C++ toolchain, then the same build again for every release</li>
+                <li><strong>deb.griffo.io:</strong> latest version with automatic updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Same Package Names as the Archives:</strong> <code>copyq</code>, <code>copyq-plugins</code> and <code>copyq-doc</code>, exactly what Debian and Ubuntu call them, with the same file layout, so a plain <code>sudo apt install copyq</code> picks this newer version and <code>apt upgrade</code> replaces an older archive copy in place, with no configuration prompts</li>
+            <li>✅ <strong>Built from Source:</strong> upstream publishes no Linux packages, only an AppImage, so each release is compiled from its tag with Debian's own packaging recipe, against Qt 6.8 and KDE Frameworks 6</li>
+            <li>✅ <strong>Plugins in Lockstep:</strong> <code>copyq</code> recommends <code>copyq-plugins</code> of exactly the same version, and apt installs it by default; the HTML manual is the separate <code>copyq-doc</code></li>
+            <li>✅ <strong>No Update Checker:</strong> CopyQ never checks for or downloads updates itself; new versions arrive through apt</li>
+            <li>✅ <strong>Automatic Updates:</strong> packages updated within hours of upstream releases</li>
+            <li>✅ <strong>Two Architectures:</strong> amd64 and arm64 on Trixie, Forky and Sid. Bookworm is not supported: it has no KDE Frameworks 6 and an older Qt, so it keeps its archive copyq 6.4.0. There is no armhf, i386, ppc64el, s390x or riscv64 build</li>
+            <li>✅ <strong>Multi-Distribution:</strong> works on Trixie, Forky and Sid</li>
+            <li>✅ <strong>Easy Maintenance:</strong> standard apt commands for updates</li>
+        </ul>
+
+        <h3>📦 Package Build Repository</h3>
+        <p>The Debian packages are automatically built and maintained in this GitHub repository:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/copyq-debian" target="_blank" rel="noopener">📋 copyq-debian</a> - Latest release builds</li>
+        </ul>
+
+        <h3>🔗 Related Packages</h3>
+        <p>Also available from deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-atuin-in-debian.html">Atuin</a> - A searchable history for your shell commands, as CopyQ keeps one for the clipboard</li>
+            <li><a href="/install-latest-showmethekey-in-debian.html">Show Me The Key</a> - Another small X11 and Wayland desktop utility, showing the keys you press</li>
+            <li><a href="/install-latest-handy-in-debian.html">Handy</a> - Offline speech-to-text, another desktop app that keeps your data on your machine</li>
+            <li><a href="/install-latest-kitty-in-debian.html">kitty</a> - A GPU terminal to pair with CopyQ's command line</li>
+            <li><a href="/install-latest-ghostty-in-debian.html">Ghostty</a> - A native GTK terminal</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Perfect for:</strong> anyone who has lost something they copied a minute ago, writers and support staff who paste the same snippets all day, developers who want the clipboard scriptable from the shell, and anyone whose distribution ships an old CopyQ.
+        </div>
+
+        <section style="text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; margin-top: 30px;">
+            <h2 style="color: white; margin-bottom: 20px;">💝 Support This Project</h2>
+            <p style="color: white; font-size: 1.1em; margin-bottom: 25px;">
+                If this repository saves you time and effort, please consider supporting it!
+            </p>
+
+            <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+                <a href="https://github.com/dariogriffo/debian.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #333; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);"
+                   onmouseover="this.style.background='#555'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#333'; this.style.transform='translateY(0)'">
+                    ⭐ Star on GitHub
+                </a>
+
+                <a href="https://twitter.com/intent/tweet?text=Check%20out%20deb.griffo.io%20-%20get%20the%20latest%20versions%20of%20Zig,%20Ghostty,%20lazygit,%20and%20other%20modern%20dev%20tools%20as%20Debian%20packages!&url=https://deb.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #1da1f2; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(29,161,242,0.3);"
+                   onmouseover="this.style.background='#0d8bd9'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#1da1f2'; this.style.transform='translateY(0)'">
+                    🐦 Share on Twitter
+                </a>
+            </div>
+
+
+        </section>
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<p>Just after the command? See <a href="/apt-install-copyq.html">apt install copyq</a>, one page covering Debian and Ubuntu.</p>
+<h2>📚 Release-specific install guides</h2>
+<ul class="release-list">
+<li><a href="/install-copyq-on-debian-13-trixie.html">Install CopyQ on Debian 13 “Trixie”</a></li>
+<li><a href="/install-copyq-on-debian-14-forky.html">Install CopyQ on Debian 14 “Forky”</a></li>
+<li><a href="/install-copyq-on-debian-sid.html">Install CopyQ on Debian Sid</a></li>
+</ul>
+<h2>❓ Frequently asked questions</h2>
+<details><summary>Is CopyQ in the official Debian repositories?</summary><p>Yes, but the official Debian archive ships CopyQ 10.0.0, while this repository serves CopyQ 17.0.0, rebuilt within hours of each upstream release.</p></details>
+<details><summary>How do I install the latest CopyQ on Debian?</summary><p>Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install copyq. New releases arrive through the normal sudo apt upgrade.</p></details>
+<details><summary>Are the packages signed and how are they built?</summary><p>Every package is signed with the repository&#x27;s GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect.</p></details>
+<details><summary>Which Debian releases are supported?</summary><p>Debian 13 Trixie, Forky and Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is CopyQ in the official Debian repositories?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, but the official Debian archive ships CopyQ 10.0.0, while this repository serves CopyQ 17.0.0, rebuilt within hours of each upstream release."}}, {"@type": "Question", "name": "How do I install the latest CopyQ on Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install copyq. New releases arrive through the normal sudo apt upgrade."}}, {"@type": "Question", "name": "Are the packages signed and how are they built?", "acceptedAnswer": {"@type": "Answer", "text": "Every package is signed with the repository's GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect."}}, {"@type": "Question", "name": "Which Debian releases are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 13 Trixie, Forky and Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editors & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & languages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Storage & backup</a></li><li><a href="/media-for-debian-ubuntu.html">Media</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Learn</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">How packages are built</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/how-subscriptions-work.html">How access works</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Project</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Free repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Toggle theme</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest CopyQ on Debian",
+ "description": "Complete guide to installing the latest CopyQ clipboard manager on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "CopyQ",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "Clipboard manager that keeps a searchable history of text, HTML and images in editable tabs, with notes, tags, pinned items, global shortcuts and a scriptable command line, on X11 and Wayland",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/copyq-logo.webp",
+   "width": 90,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/install-latest-copyq-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/install-latest-copyq-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/install-latest-copyq-in-debian.html",
+  "url": "https://deb.griffo.io/install-latest-copyq-in-debian.html",
+  "inLanguage": "en"
+ },
+ "inLanguage": "en"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

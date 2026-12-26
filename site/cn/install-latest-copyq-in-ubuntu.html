@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装最新版 CopyQ</title>
+<meta name="description" content="用 apt 在 Questing、Resolute 和 Stonking 上安装 CopyQ 17.0.0，官方 Ubuntu 只有 13.0.0。同样的 copyq 包名，GPG 签名，上游发布后数小时内重新构建。保存可搜索文本和图片历史的剪贴板管理器，支持 X11 和 Wayland。">
+<meta name="keywords" content="copyq ubuntu, 安装 copyq ubuntu, copyq apt, 剪贴板管理器, 剪贴板历史, linux 剪贴板管理器 wayland, copyq-plugins, ubuntu 软件包, questing, resolute, stonking, apt copyq">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装最新版 CopyQ">
+<meta property="og:description" content="用 apt 在 Questing、Resolute 和 Stonking 上安装 CopyQ 17.0.0，官方 Ubuntu 只有 13.0.0。同样的 copyq 包名，GPG 签名，上游发布后数小时内重新构建。保存可搜索文本和图片历史的剪贴板管理器，支持 X11 和 Wayland。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装最新版 CopyQ">
+<meta property="twitter:description" content="用 apt 在 Questing、Resolute 和 Stonking 上安装 CopyQ 17.0.0，官方 Ubuntu 只有 13.0.0。同样的 copyq 包名，GPG 签名，上游发布后数小时内重新构建。保存可搜索文本和图片历史的剪贴板管理器，支持 X11 和 Wayland。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-copyq-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-copyq-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 124 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-copyq-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 124 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>124 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：124 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/copyq-logo.webp" alt="CopyQ 标志" width="52" height="56" decoding="async"></div>
+        <h1>在 Ubuntu 上安装最新版 CopyQ</h1>
+        <p class="subtitle">保存可搜索的文本和图片历史的剪贴板管理器</p>
+        <div class="version-badge">最新版本：17.0.0 · 更新于 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">17.0.0 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">13.0.0 🛑</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-copyq-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-copyq-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-copyq-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 CopyQ？</h2>
+        <p>CopyQ 是一个<strong>保存可搜索的文本和图片历史的剪贴板管理器</strong>。它常驻系统托盘，监视剪贴板，把你复制的一切（纯文本、HTML、图片和其他格式）保存为标签页中的条目，你可以浏览、筛选、编辑、重新排序，再粘贴回任何应用程序。条目可以附带备注和标签，可以置顶以免被挤出历史，也可以交给你自定义的命令处理；全局快捷键、类 Vim 编辑器和可脚本化的命令行（<code>copyq add</code>、<code>copyq read</code>、<code>copyq show</code>、<code>copyq eval</code>……）让它在脚本里和用鼠标时一样好用。它支持 X11 和 Wayland。CopyQ 由 Lukáš Holeček（hluk）用 C++ 和 Qt 编写，采用 GPL-3.0 许可。软件包为 <code>copyq</code>、<code>copyq-plugins</code> 和 <code>copyq-doc</code>，与 Debian 自己的拆分一致，命令是 <code>copyq</code>。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> CopyQ 每年发布数次，CopyQ 14.0.0 加入了 GNOME Shell 扩展，让它在 Wayland 下的 GNOME 中也能察觉剪贴板变化。Ubuntu 26.04 冻结在 13.0.0，早于这个扩展出现。本仓库使用相同的三个软件包名和相同的文件布局，因此 <code>apt install copyq</code> 和 <code>apt upgrade</code> 拿到的是当前版本，而不是官方源里的旧版。不支持 Ubuntu 22.04 和 24.04：本构建需要 Qt 6.8 和 KDE Frameworks 6，而它们没有，所以继续使用官方源的 copyq（6.0.1 和 7.1.0）。
+        </div>
+
+        <h3>⚡ CopyQ 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📚 按标签页保存的剪贴板历史</h4>
+                <p>每次复制都会成为一个条目：文本、HTML、图片，或应用程序提供的任何其他格式。历史保存在默认标签页里，你还可以为常用片段新建标签页，并在它们之间移动或拖放条目。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔎 搜索与编辑</h4>
+                <p>在主窗口中直接输入即可筛选历史，按 Enter 把条目放回剪贴板。条目可以就地编辑，可以在带 Vim 键位的内置编辑器（FakeVim 插件）中编辑，也可以用你自己的文本编辑器编辑。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏷️ 备注、标签与置顶</h4>
+                <p><code>copyq-plugins</code> 中的插件为条目加入备注和标签、在历史滚动时保持不动的置顶条目、图片预览、对你选定条目的加密，以及把标签页同步到磁盘上的文件夹。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⌨️ 全局快捷键</h4>
+                <p>在首选项中设置系统级快捷键，用来打开历史、显示托盘菜单或运行你自己的命令。在 Wayland 上，只要桌面提供全局快捷键门户（<code>xdg-desktop-portal</code>）就能使用。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧰 可脚本化的命令行</h4>
+                <p>同一个 <code>copyq</code> 二进制文件也是正在运行的应用的客户端：<code>copyq add</code>、<code>copyq read</code>、<code>copyq tab</code>、<code>copyq copy</code>、<code>copyq config</code>，以及用于其类 JavaScript 脚本的 <code>copyq eval</code>，让 shell 脚本可以写入和查询历史。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🖥️ X11 与 Wayland</h4>
+                <p>在 Wayland 上，剪贴板监视可在 KDE Plasma 以及 Sway、Hyprland 等 wlroots 合成器上工作。GNOME 需要随附的 "CopyQ Clipboard Monitor" Shell 扩展，本软件包会安装它，你只需启用一次。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 124 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 124 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。CopyQ 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 CopyQ</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 CopyQ；copyq-plugins 作为推荐软件包一并安装</span>
+sudo apt install copyq
+
+<span class="comment"># 可选：HTML 手册，位于 /usr/share/doc/copyq/html</span>
+sudo apt install copyq-doc
+
+<span class="comment"># 验证安装</span>
+copyq --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 CopyQ；copyq-plugins 作为推荐软件包一并安装</span>
+apt install copyq
+
+<span class="comment"># 可选：HTML 手册，位于 /usr/share/doc/copyq/html</span>
+apt install copyq-doc
+
+<span class="comment"># 验证安装</span>
+copyq --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 从应用程序菜单（&quot;CopyQ&quot;）启动，或在终端中启动</span>
+copyq &amp;
+
+<span class="comment"># 它待在系统托盘里；复制点东西，然后打开历史</span>
+copyq show
+
+<span class="comment"># GNOME 上：启用一次剪贴板监视扩展，然后重新登录</span>
+gnome-extensions enable copyq-clipboard@hluk.github.com</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>操作历史：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 显示或隐藏主窗口</span>
+copyq toggle
+
+<span class="comment"># 当前标签页有多少条目</span>
+copyq count
+
+<span class="comment"># 打印最新的条目，然后是最新的两条</span>
+copyq read 0
+copyq read 0 1
+
+<span class="comment"># 把第二个条目放回剪贴板</span>
+copyq select 1</code></pre></div>
+
+        <p><strong>从脚本写入：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 把文本加入历史</span>
+copyq add &quot;deploy token rotated&quot;
+
+<span class="comment"># 加入某个命令的输出，从标准输入读取</span>
+uname -a | copyq add -
+
+<span class="comment"># 直接设置剪贴板</span>
+copyq copy &quot;Hello from the terminal&quot;
+
+<span class="comment"># 把片段放在单独的标签页里（首次使用时创建）</span>
+copyq tab snippets add &quot;Kind regards,&quot;
+copyq tab snippets read 0</code></pre></div>
+
+        <p><strong>设置、暂停与备份：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 保留更多历史（默认 200 条）</span>
+copyq config maxitems 500
+
+<span class="comment"># 暂停保存剪贴板内容，例如在复制密码时</span>
+copyq disable
+copyq enable
+
+<span class="comment"># 把当前标签页导出到文件</span>
+copyq exporttab ~/copyq-backup.cpq
+
+<span class="comment"># 所有命令及其参数</span>
+copyq --help</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>CopyQ 适用于任何使用剪贴板的应用程序；效果好坏取决于它所在的桌面：</p>
+            <ul>
+                <li><strong>KDE Plasma、Sway、Hyprland：</strong> 在 Wayland 上通过 data-control 协议原生监视剪贴板，无需任何设置</li>
+                <li><strong>GNOME：</strong> 运行 <code>gnome-extensions enable copyq-clipboard@hluk.github.com</code>（或使用“扩展”应用），然后重新登录。CopyQ 17.0.0 中的扩展声明支持 GNOME Shell 45 到 50，所以在 Ubuntu 25.10 和 26.04 上可用，但 Ubuntu 26.10 使用 GNOME 51，在上游加入 51 之前会拒绝它</li>
+                <li><strong>X11：</strong> 一切正常，包括 X11 主选区（<code>copyq selection</code>）</li>
+                <li><strong>登录：</strong> 除非你在首选项中勾选自动启动选项（它会写入 <code>~/.config/autostart/copyq.desktop</code>），CopyQ 不会在登录时启动</li>
+                <li><strong>你的文件：</strong> 设置位于 <code>~/.config/copyq</code>，保存的条目位于 <code>~/.local/share/copyq</code>；apt 从不碰它们，所以升级会保留你的历史</li>
+                <li><strong>你的 shell：</strong> 会安装 <code>copyq</code> 的 bash 补全，<code>man copyq</code> 提供命令参考</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 26.04 中是 copyq 13.0.0，并在整个发行周期内冻结，22.04 和 24.04 中是更旧的版本</li>
+                <li><strong>Flatpak 或 AppImage：</strong> 上游的 AppImage 或 Flatpak 在 X11 上可用，但上游说明它的 GNOME 剪贴板扩展无法从这两者中注册，所以在 Wayland 下的 GNOME 中不会保存新的复制内容</li>
+                <li><strong>从源码构建：</strong> 需要 Qt 6、KDE Frameworks 6 和 C++ 工具链，每次发布都要再构建一遍</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>与官方源相同的软件包名：</strong> <code>copyq</code>、<code>copyq-plugins</code> 和 <code>copyq-doc</code>，与 Debian 和 Ubuntu 的叫法完全一致，文件布局也相同，所以一句 <code>sudo apt install copyq</code> 就会选中这个更新的版本，<code>apt upgrade</code> 会原地替换官方源里的旧版本，不会弹出配置文件提示</li>
+            <li>✅ <strong>从源码构建：</strong> 上游不发布 Linux 软件包，只提供 AppImage，因此每个版本都按 Debian 自己的打包配方从其标签编译，基于 Qt 6.8 和 KDE Frameworks 6</li>
+            <li>✅ <strong>插件版本同步：</strong> <code>copyq</code> 推荐完全相同版本的 <code>copyq-plugins</code>，apt 默认会安装它；HTML 手册是单独的 <code>copyq-doc</code></li>
+            <li>✅ <strong>没有更新检查：</strong> CopyQ 从不自行检查或下载更新；新版本通过 apt 到达</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>两种架构：</strong> amd64 和 arm64 支持 Ubuntu 25.10、26.04 和 26.10。不支持 Ubuntu 22.04 和 24.04：它们没有 KDE Frameworks 6，Qt 也较旧，所以继续使用官方源的 copyq。没有 armhf、i386、ppc64el、s390x 或 riscv64 构建</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/copyq-debian" target="_blank" rel="noopener">📋 copyq-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-atuin-in-ubuntu.html">Atuin</a> - 可搜索的 shell 命令历史，就像 CopyQ 为剪贴板保存的历史</li>
+            <li><a href="/install-latest-showmethekey-in-ubuntu.html">Show Me The Key</a> - 另一个 X11 和 Wayland 小型桌面工具，显示你按下的按键</li>
+            <li><a href="/install-latest-handy-in-ubuntu.html">Handy</a> - 离线语音转文字，另一个把数据留在你机器上的桌面应用</li>
+            <li><a href="/install-latest-kitty-in-ubuntu.html">kitty</a> - 搭配 CopyQ 命令行使用的 GPU 终端</li>
+            <li><a href="/install-latest-ghostty-in-ubuntu.html">Ghostty</a> - 原生 GTK 终端</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 一分钟前复制的东西转眼就丢了的人，整天粘贴相同片段的写作者和客服人员，想在 shell 中用脚本操作剪贴板的开发者，以及发行版自带的 CopyQ 太旧的用户。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>CopyQ 在官方 Ubuntu 软件源中吗？</summary><p>在，但官方 Ubuntu 源只提供 CopyQ 13.0.0，而本仓库提供 CopyQ 17.0.0，每次上游发布后数小时内重新构建。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 CopyQ？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install copyq。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "CopyQ 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "在，但官方 Ubuntu 源只提供 CopyQ 13.0.0，而本仓库提供 CopyQ 17.0.0，每次上游发布后数小时内重新构建。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 CopyQ？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install copyq。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest CopyQ on Ubuntu",
+ "description": "Complete guide to installing the latest CopyQ clipboard manager on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "CopyQ",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "Clipboard manager that keeps a searchable history of text, HTML and images in editable tabs, with notes, tags, pinned items, global shortcuts and a scriptable command line, on X11 and Wayland",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/copyq-logo.webp",
+   "width": 90,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-copyq-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
