@@ -19,6 +19,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [lowfi](https://github.com/talwat/lowfi) - Minimalist lofi music player
 - [yazi](https://github.com/sxyazi/yazi/) - Terminal file manager written in Rust
 - [uv](https://github.com/astral-sh/uv/) - Extremely fast Python package manager
+- [ty](https://github.com/astral-sh/ty) - An extremely fast Python type checker and language server, written in Rust by Astral
 - [fzf](https://github.com/junegunn/fzf/) - Command-line fuzzy finder
 - [fd](https://github.com/sharkdp/fd) - A simple, fast and user-friendly alternative to find (command: fdfind, as in Debian)
 - [zoxide](https://github.com/ajeetdsouza/zoxide/) - Smarter cd command
@@ -134,6 +135,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [lowfi-debian](https://github.com/dariogriffo/lowfi-debian/) - Lofi music player
 - [yazi-debian](https://github.com/dariogriffo/yazi-debian/) - Terminal file manager
 - [uv-debian](https://github.com/dariogriffo/uv-debian/) - Python package manager
+- [ty-debian](https://github.com/dariogriffo/ty-debian) - ty, Python type checker
 - [fzf-debian](https://github.com/dariogriffo/fzf-debian/) - Fuzzy finder
 - [fd-find-debian](https://github.com/dariogriffo/fd-find-debian) - fd-find, fast find alternative (fdfind)
 - [zoxide-debian](https://github.com/dariogriffo/zoxide-debian/) - Smart cd command
@@ -308,6 +310,7 @@ sudo apt install -y herdr-app       # Desktop app for terminals and coding agent
 sudo apt install -y herdr-core      # Terminals for coding agents that stay alive
 sudo apt install -y maki            # AI coding agent for the terminal, Lua plugins
 sudo apt install -y uv              # Fast Python package manager
+sudo apt install -y ty              # Python type checker and language server
 sudo apt install -y pnpm            # Fast Node.js package manager (pn, pnpx, pnx)
 sudo apt install -y biome           # Formatter and linter for JS/TS/JSON/CSS
 sudo apt install -y fnm             # Node.js version manager
@@ -406,7 +409,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty
 ```
 
 ## ⚠️ Important Information
