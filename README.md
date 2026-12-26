@@ -34,6 +34,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Typst](https://github.com/typst/typst) - Markup-based typesetting for papers, reports and slides, a modern alternative to LaTeX
 - [Forgejo Runner](https://forgejo.org/docs/latest/admin/actions/) - CI/CD runner for Forgejo Actions
 - [Headscale](https://headscale.net/) - Self-hosted implementation of the Tailscale control server
+- [RustDesk](https://github.com/rustdesk/rustdesk) - Open-source remote desktop client, a self-hostable TeamViewer alternative
 - [frp](https://github.com/fatedier/frp) - Expose a local server behind NAT or a firewall through a public server
 - [Garage](https://garagehq.deuxfleurs.fr/) - Self-hosted S3-compatible object storage
 - [Jujutsu](https://github.com/jj-vcs/jj/) - Git-compatible version control system
@@ -154,6 +155,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [typst-debian](https://github.com/dariogriffo/typst-debian) - typst, typesetting
 - [forgejo-runner-debian](https://github.com/dariogriffo/forgejo-runner-debian) - Forgejo Actions runner
 - [headscale-debian](https://github.com/dariogriffo/headscale-debian) - Tailscale control server
+- [rustdesk-debian](https://github.com/dariogriffo/rustdesk-debian) - RustDesk, remote desktop client
 - [frp-debian](https://github.com/dariogriffo/frp-debian) - frp, reverse proxy (frpc and frps)
 - [garage-debian](https://github.com/dariogriffo/garage-debian) - S3-compatible object storage
 - [jujutsu-debian](https://github.com/dariogriffo/jujutsu-debian) - Version control system
@@ -406,6 +408,7 @@ sudo apt install -y fresh-editor    # Terminal IDE and text editor (command: fre
 sudo apt install -y open-idea       # IntelliJ IDEA-style IDE rebuilt in Rust (command: openidea)
 sudo apt install -y forgejo-runner  # CI/CD runner for Forgejo Actions
 sudo apt install -y headscale       # Self-hosted Tailscale control server
+sudo apt install -y rustdesk        # Remote desktop client (service off until enabled)
 sudo apt install -y frp             # Reverse proxy through NAT (frpc, frps)
 sudo apt install -y garage          # S3-compatible object storage
 sudo apt install -y jujutsu         # Git-compatible version control system
@@ -421,7 +424,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk
 ```
 
 ## ⚠️ Important Information
