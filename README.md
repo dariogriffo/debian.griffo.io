@@ -63,6 +63,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [tldr](https://github.com/tldr-pages/tlrc) - Official tldr client written in Rust: simplified, community-driven man pages (tldr)
 - [kitty](https://github.com/kovidgoyal/kitty) - Fast, feature-rich, GPU based terminal emulator (kitty, kitten); pulls in kitty-terminfo and kitty-shell-integration, install kitty-terminfo alone on servers you ssh into
 - [handy](https://github.com/cjpais/Handy) - A free, open source, and extensible speech-to-text application that works completely offline (desktop app, command: handy)
+- [CopyQ](https://github.com/hluk/CopyQ) - Clipboard manager that keeps a searchable history of text and images (Debian 13+, Ubuntu 25.10+)
 - [herdr-app](https://github.com/herdrdev/herdr-app) - Herdr, a GPU desktop app for terminals and coding agents: spaces, tabs and panes, an agents sidebar showing which agents are working, blocked or done, and terminals that keep running after the window closes (desktop app, command: herdr-app)
 - [herdr-core](https://github.com/herdrdev/herdr-core) - Terminals for coding agents that stay alive after the window, SSH session or login that started them goes away; the core Herdr runs its terminals in, pulled in by herdr-app (command: herdr-core, no hc alias: httpcode owns /usr/bin/hc)
 - [zapfast](https://github.com/crmne/zapfast) - Fast, native WhatsApp desktop client written in Rust: links to your phone's WhatsApp account by QR code, like WhatsApp Web; unofficial, not affiliated with WhatsApp or Meta (desktop app, command: zapfast)
@@ -180,6 +181,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [tldr-debian](https://github.com/dariogriffo/tldr-debian) - tldr client (Debian trixie+ only)
 - [kitty-debian](https://github.com/dariogriffo/kitty-debian) - kitty terminal emulator (kitty, kitty-terminfo, kitty-shell-integration, kitty-doc)
 - [handy-debian](https://github.com/dariogriffo/handy-debian) - Offline speech-to-text desktop app
+- [copyq-debian](https://github.com/dariogriffo/copyq-debian) - copyq, copyq-plugins, copyq-doc (Debian's split)
 - [herdr-app-debian](https://github.com/dariogriffo/herdr-app-debian) - Herdr desktop app for terminals and coding agents
 - [herdr-core-debian](https://github.com/dariogriffo/herdr-core-debian) - herdr-core, the terminal core behind Herdr
 - [zapfast-debian](https://github.com/dariogriffo/zapfast-debian) - Native WhatsApp desktop client (unofficial)
@@ -369,6 +371,7 @@ sudo apt install -y yt-dlp              # Audio/video downloader
 sudo apt install -y gpu-screen-recorder-cli # GPU screen recorder with instant replay (amd64)
 sudo apt install -y showmethekey        # Show the keys you type on screen, Wayland and X11 (not bookworm/jammy)
 sudo apt install -y handy               # Offline speech-to-text desktop app
+sudo apt install -y copyq           # Clipboard manager (Debian 13+, Ubuntu 25.10+)
 sudo apt install -y zapfast             # Native WhatsApp desktop client (unofficial)
 sudo apt install -y localsend       # Share files on your local network (command: localsend_app)
 sudo apt install -y halloy              # Modern IRC client with a native GUI (amd64)
@@ -412,7 +415,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq
 ```
 
 ## ⚠️ Important Information
