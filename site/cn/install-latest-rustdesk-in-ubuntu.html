@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 RustDesk</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 RustDesk 1.5.5，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。开源远程桌面，可自托管的 TeamViewer 替代品。">
+<meta name="keywords" content="rustdesk ubuntu, 安装 rustdesk, 远程桌面, teamviewer 替代, 自托管远程桌面, 远程控制 linux, rustdesk 服务, 无人值守访问, rustdesk wayland, rustdesk apt, ubuntu 软件包, jammy, noble, questing, apt rustdesk">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 RustDesk">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 RustDesk 1.5.5，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。开源远程桌面，可自托管的 TeamViewer 替代品。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 RustDesk">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 RustDesk 1.5.5，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。开源远程桌面，可自托管的 TeamViewer 替代品。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-rustdesk-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 127 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 127 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>127 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：127 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/rustdesk-logo.webp" alt="RustDesk 标志" width="56" height="56" decoding="async"></div>
+        <h1>在 Ubuntu 上安装最新版 RustDesk</h1>
+        <p class="subtitle">开源远程桌面客户端，可自托管的 TeamViewer 替代品</p>
+        <div class="version-badge">最新版本：1.5.5 · 更新于 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.5.5 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-rustdesk-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-rustdesk-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-rustdesk-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-rustdesk-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-rustdesk-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 RustDesk？</h2>
+        <p>RustDesk 是一款<strong>开源远程桌面应用，可自托管的 TeamViewer 替代品</strong>。你可以用它控制另一台电脑，或让别人远程访问你的电脑，同一会话中还有文件传输、剪贴板同步、音频和聊天。双方通过 ID 服务器找到彼此，直连失败时由中继服务器转发加密的会话；默认使用的是 RustDesk 的公共服务器，你也可以让应用改用自己的服务器。它用 Rust 编写、界面基于 Flutter，采用 AGPL-3.0 许可证，在 rustdesk/rustdesk 公开开发。这个软件包是客户端，也就是桌面应用；自托管的 ID/中继服务器 rustdesk-server 是另一个项目，这里不打包。软件包和命令都叫 <code>rustdesk</code>。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> RustDesk 的更新检查只会告诉你有新版本：在 Linux 上它显示一张指向 rustdesk.com 的下载卡片，自己从不下载或安装任何东西。Ubuntu 完全没有打包 RustDesk，没有这个仓库，每个新版本都意味着再手动下载一次上游的 .deb。在这里，一次普通的 <code>apt upgrade</code> 就能让它和系统其他部分一起保持最新。
+        </div>
+
+        <h3>⚡ RustDesk 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🖥️ 远程控制</h4>
+                <p>查看并控制另一台电脑的桌面，或让别人访问你的桌面：应用打开时会显示本机的 ID 和密码，每个传入连接都由你在屏幕上确认。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📁 文件与剪贴板</h4>
+                <p>在会话中于两台机器之间传输文件，剪贴板在两边保持同步。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>💬 音频与聊天</h4>
+                <p>会话除了画面还可以传输音频，双方还能在工作时通过聊天交流。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏠 可自托管</h4>
+                <p>默认使用 RustDesk 的公共 ID 和中继服务器；在 Settings → Network → ID/Relay server 中填入你自己的 rustdesk-server 及其公钥，双方就通过你自己运行的服务器发现和中继。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔐 无人值守访问</h4>
+                <p>软件包带有 <code>rustdesk.service</code>，它以 root 身份运行 <code>rustdesk --service</code>，让机器在无人操作时也能被访问，包括登录界面。在你启用之前它一直是关闭的。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🪟 X11 与 Wayland</h4>
+                <p>完全支持 X11 会话。在 Wayland 上，屏幕通过桌面的屏幕共享门户捕获，上游仍称其为实验性功能；RustDesk 1.5 提供可选的 DRM 屏幕捕获模式，用于无人值守访问和登录界面。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 127 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 127 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。RustDesk 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 RustDesk</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 RustDesk</span>
+sudo apt install rustdesk
+
+<span class="comment"># 验证安装</span>
+dpkg -s rustdesk | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 RustDesk</span>
+apt install rustdesk
+
+<span class="comment"># 验证安装</span>
+dpkg -s rustdesk | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 从应用菜单启动 RustDesk，或在终端中运行</span>
+rustdesk
+
+<span class="comment"># 应用打开时会显示本机的 ID 和密码，</span>
+<span class="comment"># 每个传入连接都由你在屏幕上确认</span>
+
+<span class="comment"># 后台服务已安装，但处于禁用和停止状态</span>
+systemctl status rustdesk</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>无人值守访问：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># rustdesk.service 以 root 身份运行 &quot;rustdesk --service&quot;，</span>
+<span class="comment"># 在每个图形会话（包括登录界面）中启动 RustDesk 的服务端。</span>
+<span class="comment"># 启用一次，然后在应用中设置固定密码：</span>
+sudo systemctl enable --now rustdesk
+
+<span class="comment"># 再次关闭；升级会保留你的选择</span>
+sudo systemctl disable --now rustdesk
+
+<span class="comment"># 在应用中点击 &quot;Stop service&quot; 也会停止应用自身运行的服务端</span></code></pre><pre class="variant variant-root"><code><span class="comment"># rustdesk.service 以 root 身份运行 &quot;rustdesk --service&quot;，</span>
+<span class="comment"># 在每个图形会话（包括登录界面）中启动 RustDesk 的服务端。</span>
+<span class="comment"># 启用一次，然后在应用中设置固定密码：</span>
+systemctl enable --now rustdesk
+
+<span class="comment"># 再次关闭；升级会保留你的选择</span>
+systemctl disable --now rustdesk
+
+<span class="comment"># 在应用中点击 &quot;Stop service&quot; 也会停止应用自身运行的服务端</span></code></pre></div>
+
+        <p><strong>使用自己的服务器：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 默认情况下 RustDesk 使用 RustDesk 的公共 ID 和中继服务器。</span>
+<span class="comment"># 若使用自托管的 rustdesk-server，打开</span>
+<span class="comment">#   Settings → Network → ID/Relay server</span>
+<span class="comment"># 填入 ID 服务器、中继服务器和服务器的公钥</span>
+<span class="comment"># （其 id_ed25519.pub 的内容）</span>
+
+<span class="comment"># 启动时的更新检查可在此关闭：</span>
+<span class="comment">#   Settings → General → Check for software update on startup</span></code></pre></div>
+
+        <p><strong>保持最新：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># RustDesk 随系统其他部分一起更新</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># 查看已安装的版本以及可用的最新版本</span>
+apt policy rustdesk
+
+<span class="comment"># 卸载（purge 还会删除 /root/.config/rustdesk 中服务的 ID、密钥和密码；</span>
+<span class="comment"># 每个用户自己的 ~/.config/rustdesk 不受影响）</span>
+sudo apt remove rustdesk</code></pre><pre class="variant variant-root"><code><span class="comment"># RustDesk 随系统其他部分一起更新</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># 查看已安装的版本以及可用的最新版本</span>
+apt policy rustdesk
+
+<span class="comment"># 卸载（purge 还会删除 /root/.config/rustdesk 中服务的 ID、密钥和密码；</span>
+<span class="comment"># 每个用户自己的 ~/.config/rustdesk 不受影响）</span>
+apt remove rustdesk</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>RustDesk 通过 ID 服务器连接其他 RustDesk 客户端，因此关键在于这台服务器、桌面会话和服务：</p>
+            <ul>
+                <li><strong>自托管服务器：</strong> rustdesk-server 是 ID/会合与中继服务器，属于上游的另一个项目；运行起来后，在每个客户端的 Settings → Network → ID/Relay server 中填入它的地址和公钥</li>
+                <li><strong>公共服务器：</strong> 没有自己的服务器时，双方通过 RustDesk 的公共服务器（<code>rs-ny.rustdesk.com</code>）找到彼此，直连失败时也由它们中继加密的会话</li>
+                <li><strong>Wayland：</strong> 屏幕通过 <code>xdg-desktop-portal</code> 和 PipeWire 捕获，每个传入会话都要在远端屏幕上确认；如需无人值守访问或访问 Wayland 登录界面，请在应用提示时启用 DRM 屏幕捕获，或改用 X11 会话</li>
+                <li><strong>X11：</strong> 完全支持，启用服务后也包括无人值守访问和登录界面</li>
+                <li><strong>systemd：</strong> <code>rustdesk.service</code> 是普通的单元：<code>systemctl status rustdesk</code> 和 <code>journalctl -u rustdesk</code> 可查看它的运行情况</li>
+                <li><strong>更新检查：</strong> 启动时应用会把版本、操作系统、架构和设备指纹发送到 <code>api.rustdesk.com</code>；可在 Settings → General → Check for software update on startup 中关闭</li>
+                <li><strong>链接：</strong> 软件包在应用菜单项之外还注册了 <code>rustdesk://</code> 链接处理程序（<code>rustdesk-link.desktop</code>）</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 没有打包 RustDesk，在全新系统上 <code>apt install rustdesk</code> 会失败</li>
+                <li><strong>上游下载：</strong> 从 GitHub Releases 页面下载 <code>.deb</code>，每个版本都要手动重新下载，因为应用只会把你引向下载页；上游的软件包还会在每次安装和升级时启用 root 服务</li>
+                <li><strong>从源码构建：</strong> Rust 和 Flutter 工具链，外加 <code>hbb_common</code> 子模块，以及上游发布构建所固定的 libdrmtap 提交</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong> RustDesk 既不在 Debian 也不在 Ubuntu 的官方仓库中；本仓库打包的是上游官方发布版</li>
+            <li>✅ <strong>服务默认关闭，由你决定是否开启：</strong> 与上游自己的软件包不同，这里安装的 <code>rustdesk.service</code> 处于禁用和停止状态，全新安装不会让机器开放无人值守访问；<code>sudo systemctl enable --now rustdesk</code> 即可开启，升级会保留你的选择</li>
+            <li>✅ <strong>有人值守的会话无需该服务：</strong> 应用打开时会在你的会话中运行自己的服务端：显示你的 ID 和密码，每个传入连接由你在屏幕上确认，连接其他机器也照常可用</li>
+            <li>✅ <strong>完整的软件包：</strong> 上游的 Flutter 构建，沿用上游的目录布局（<code>/usr/share/rustdesk</code>、<code>rustdesk</code> 命令、桌面菜单项、<code>rustdesk://</code> 链接处理程序、systemd 单元），依赖项根据上游二进制文件实测得出，包括运行时加载的库（libxdo、VA-API、PulseAudio、GStreamer 及其 PipeWire 插件），并按每个受支持的版本声明，确保都能安装</li>
+            <li>✅ <strong>接管上游的 .deb：</strong> 与上游自己的 .deb 使用相同的包名和文件布局，覆盖安装即可原地升级。此时服务会保持上游留下的启用状态，而不会悄悄切断一台可能正被远程访问的机器；<code>sudo systemctl disable --now rustdesk</code> 可将其关闭</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>三种架构：</strong> 每个受支持的 Ubuntu 版本上提供 amd64 和 arm64；riscv64 仅在 Ubuntu 24.04、25.10 和 26.04 上提供，因为上游基于 glibc 2.38 和 libsodium 23 构建：22.04 太旧，26.10 已改用 libsodium 26。没有 armhf：上游唯一的 armv7 构建捆绑了专有的 Sciter 库</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/rustdesk-debian" target="_blank" rel="noopener">🖱️ rustdesk-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-headscale-in-ubuntu.html">Headscale</a> - 自托管 Tailscale 控制服务器</li>
+            <li><a href="/install-latest-localsend-in-ubuntu.html">LocalSend</a> - 通过局域网与附近设备共享文件，无需云端</li>
+            <li><a href="/install-latest-copyq-in-ubuntu.html">CopyQ</a> - 保存可搜索的文本和图片历史的剪贴板管理器</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 帮家人或同事处理电脑问题的人、需要访问家中或办公室里自己机器的人，以及希望通过自己运行的服务器而不是别人的云来提供远程支持的团队。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>RustDesk 在官方 Ubuntu 软件源中吗？</summary><p>不在, 官方 Ubuntu 源没有打包 RustDesk。本仓库目前是唯一的 apt 来源，提供 RustDesk 1.5.5。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 RustDesk？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install rustdesk。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble 和 25.10 Questing。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "RustDesk 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Ubuntu 源没有打包 RustDesk。本仓库目前是唯一的 apt 来源，提供 RustDesk 1.5.5。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 RustDesk？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install rustdesk。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble 和 25.10 Questing。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest RustDesk on Ubuntu",
+ "description": "Complete guide to installing the latest RustDesk open-source remote desktop client on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "RustDesk",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An open-source remote desktop client and self-hostable TeamViewer alternative: control other computers or give remote access to yours, with file transfer, clipboard sync, audio and chat, through public or self-hosted ID and relay servers",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/rustdesk-logo.webp",
+   "width": 96,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Instalar o croc no Ubuntu via apt</title>
+<meta name="description" content="croc 11.7.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta name="keywords" content="croc ubuntu, instalar croc ubuntu, enviar arquivos entre computadores, transferência de arquivos terminal, croc send, croc relay, transferência de arquivos criptografada, alternativa ao magic wormhole, croc apt, pacotes ubuntu, jammy, noble, questing, apt croc">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html">
+<meta property="og:title" content="Instalar o croc no Ubuntu via apt">
+<meta property="og:description" content="croc 11.7.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html">
+<meta property="twitter:title" content="Instalar o croc no Ubuntu via apt">
+<meta property="twitter:description" content="croc 11.7.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-croc-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/pt-br/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ferramentas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabalho</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminais</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Ferramentas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desenvolvimento</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes e linguagens</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo o resto</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Armazenamento e backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Mídia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/pt-br/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Todas as 127 ferramentas</b><small>O catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Experimente grátis primeiro</b><small>O mirror gratuito não precisa de conta. Fica no máximo dois meses atrás do upstream, e as correções de segurança chegam na hora.</small><span class="mega-card-go">Usar o mirror gratuito →</span></a></div></li>
+    <li><a href="/pt-br/#install">Instalação</a></li>
+    <li><a href="/pt-br/#versions">Versões</a></li>
+    <li><a href="/pt-br/#reviews">Avaliações</a></li>
+    <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/pt-br/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Por dentro</b><small>Assinatura, fontes e pipeline de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Como os pacotes são construídos</b><small>Scripts de build públicos, logs de CI e pacotes fonte</small></span></a><a class="mega-item" href="/pt-br/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Como funciona o acesso</b><small>Credenciais, renovação, cancelamento, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquiteturas</b><small>Qual ferramenta para qual CPU</small></span></a><a class="mega-item" href="/pt-br/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt retornando 401?</b><small>O que significa e as três saídas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repositórios de empacotamento e discussões</small></span></a></div></li>
+    <li><a href="/pt-br/#faq">Perguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Selecionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Português (Brasil)</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-croc-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/pt-br/#pricing" class="nav-cta">Ver planos</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/pt-br/#packages" class="mobile-menu-link" data-index="01">Pacotes</a>
+      <a href="/pt-br/#install" class="mobile-menu-link" data-index="02">Instalação</a>
+      <a href="/pt-br/#versions" class="mobile-menu-link" data-index="03">Versões</a>
+      <a href="/pt-br/#source" class="mobile-menu-link" data-index="04">Código-fonte</a>
+      <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
+      <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
+      <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Ferramentas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminais</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Ferramentas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes e linguagens</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Armazenamento e backup</a><a href="/media-for-debian-ubuntu.html">🎧 Mídia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/pt-br/#packages">📦 Todas as 127 ferramentas</a><a href="/pt-br/#source">🔍 Por dentro</a><a href="/how-packages-are-built.html">🛠️ Como os pacotes são construídos</a><a href="/pt-br/how-subscriptions-work.html">🔑 Como funciona o acesso</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+      <p class="mobile-menu-note"><a href="/free.html">Repositório gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progresso da rolagem">
+  <span class="side-label">Rolar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Faltam {n} dias" data-promo-last="Último dia"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Promoção de Natal: 20% off em todos os planos.</strong> <span data-amount="12">€12</span> por ano ou <span data-amount="120">€120</span> vitalício, só até 31 de dezembro.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/pt-br/#pricing">Garantir 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>127 ferramentas de desenvolvimento, sempre atualizadas</strong> — cada nova versão upstream chega ao <code>apt</code> em poucas horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Entre no Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 O mirror apt exige assinatura.
+      <a href="/pt-br/#pricing">Ver preços</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Repositório gratuito: 7 de 127 ferramentas</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/pt-br/apt-401-unauthorized.html">apt retornando 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/croc-logo.webp" alt="Logotipo do croc" width="69" height="56" decoding="async"></div>
+        <h1>Instalar o croc mais recente no Ubuntu</h1>
+        <p class="subtitle">Envie arquivos e pastas entre computadores com um código curto</p>
+        <div class="version-badge">Última versão: 11.7.5 · atualizado em 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Fonte</th><th>Versão</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">11.7.5 ✅</td></tr>
+<tr><td>Ubuntu oficial</td><td class="vc-lose">🚫 não empacotado</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Voltar ao início</a>
+
+        <div class="notice-box"><strong>📌 Instalando em uma versão específica?</strong> <a href="/install-croc-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-croc-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-croc-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-croc-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-croc-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>O que é o croc?</h2>
+        <p>O croc é <strong>uma ferramenta de linha de comando para enviar arquivos e pastas de um computador para outro</strong>. <code>croc send report.pdf</code> mostra uma frase-código; no outro computador você roda <code>croc</code>, digita o código e o arquivo chega. A frase-código alimenta uma troca de chaves autenticada por senha (PAKE), então os dados vão criptografados de ponta a ponta e o relay no meio só repassa texto cifrado. Nenhum dos lados precisa de IP público, porta aberta ou conta, transferências interrompidas podem ser retomadas e os mesmos comandos funcionam no Linux, no macOS e no Windows, com um cliente web em getcroc.com para máquinas sem croc. É escrito em Go por Zack Scholl, com licença MIT.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Por que a versão mais recente importa:</strong> O croc lança versões com frequência: oito versões, da 11.6.8 à 11.7.5, saíram só em dezembro de 2026. O Ubuntu não empacota o croc: sem este repositório, sobram o <code>.deb</code> do upstream baixado à mão a cada versão, um instalador <code>curl | bash</code> ou uma toolchain Go. Aqui é um único <code>apt install</code>, e cada nova versão chega com um <code>apt upgrade</code> normal.
+        </div>
+
+        <h3>⚡ Principais recursos do croc</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔐 Criptografia de ponta a ponta</h4>
+                <p>A frase-código alimenta uma troca de chaves PAKE, então só as duas pontas leem os dados; <code>--confirm</code> acrescenta duas palavras de verificação que os dois lados comparam antes de enviar qualquer coisa.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📁 Arquivos, pastas e texto</h4>
+                <p><code>croc send</code> aceita qualquer mistura de arquivos e pastas, <code>--text</code> envia uma mensagem curta ou uma URL, e o que for redirecionado para <code>croc send</code> também vai.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⏯️ Transferências retomáveis</h4>
+                <p>Uma transferência interrompida pode ser retomada em vez de recomeçar do zero; <code>--overwrite</code> responde por você à pergunta de sobrescrever ou retomar.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 Quaisquer dois computadores</h4>
+                <p>Sem redirecionamento de porta nem IP público em nenhum dos lados: as duas pontas se conectam para fora, IPv6 primeiro com IPv4 de reserva, entre Linux, macOS, Windows e o cliente web.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏠 Seu próprio relay</h4>
+                <p><code>croc relay</code> sobe um relay em TCP 9009-9013; aponte os dois lados para ele com <code>--relay</code> ou <code>CROC_RELAY</code>, ou use <code>--local</code> para ficar na rede local.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📱 QR code para o celular</h4>
+                <p><code>croc send --qr</code> mostra um QR code que abre o cliente web do getcroc.com em modo de recebimento, assim um celular recebe o arquivo sem instalar nada.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Sempre à frente dos arquivos oficiais:</strong> Debian e Ubuntu congelam as versões dos pacotes quando lançam uma release — este repositório publica novas versões upstream normalmente em poucas horas. Um simples <code>apt upgrade</code> mantém você na versão mais recente.
+        </div>
+
+        <h2>📦 Instalação a partir do deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Escolha como executar os comandos"><span class="variant-toggle-label">Executar os comandos</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">com sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">como root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Passo 1: Adicionar o repositório</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Um repositório gratuito cobre 7 de 127 ferramentas.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> não exige conta nem assinatura, mas inclui só 7 das 127 ferramentas: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud e Zed. croc não está entre elas, então o repositório acima é a única fonte apt para ela; o próprio .deb continua gratuito no GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Como funciona o repositório gratuito →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Passo 2: Instalar o croc</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Instalar a versão mais recente do croc</span>
+sudo apt install croc
+
+<span class="comment"># Verificar a instalação</span>
+croc --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Instalar a versão mais recente do croc</span>
+apt install croc
+
+<span class="comment"># Verificar a instalação</span>
+croc --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Passo 3: Envie seu primeiro arquivo</h3>
+            <div class="code-block"><pre><code><span class="comment"># No computador que envia: o croc mostra uma frase-código</span>
+croc send report.pdf
+
+<span class="comment"># No computador que recebe: rode croc e digite o código quando ele pedir</span>
+croc</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemplos básicos de uso</h3>
+
+        <p><strong>Enviando arquivos, pastas e texto:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Vários arquivos e uma pasta numa só transferência</span>
+croc send notes.txt photo.jpg ~/projects/site
+
+<span class="comment"># Escolha você mesmo a frase-código (pelo menos 6 caracteres)</span>
+croc send --code my-secret-phrase backup.tar.gz
+
+<span class="comment"># Deixe de fora todo caminho que contenha uma destas strings</span>
+croc send --exclude &quot;node_modules,.venv&quot; ~/projects/site
+
+<span class="comment"># Um texto curto ou uma URL</span>
+croc send --text &quot;https://example.com/meeting&quot;
+
+<span class="comment"># Um QR code que abre o cliente web no celular</span>
+croc send --qr photo.jpg</code></pre></div>
+
+        <p><strong>Recebendo:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Digite o código quando for pedido</span>
+croc
+
+<span class="comment"># Ou passe pelo ambiente, para que não apareça na lista de processos</span>
+CROC_SECRET=my-secret-phrase croc
+
+<span class="comment"># Aceite sem perguntar e salve numa pasta</span>
+CROC_SECRET=my-secret-phrase croc --yes --out ~/Downloads</code></pre></div>
+
+        <p><strong>Relays e configurações:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Seu próprio relay, num host que os dois lados alcancem (TCP 9009-9013)</span>
+croc relay
+
+<span class="comment"># Aponte os dois lados para ele; use --pass se você definiu uma senha no relay</span>
+croc --relay myrelay.example.com:9009 send report.pdf
+CROC_RELAY=myrelay.example.com:9009 croc
+
+<span class="comment"># Só conexões locais, para duas máquinas na mesma rede</span>
+croc --local send report.pdf
+
+<span class="comment"># Desligue a verificação de versão ao enviar e receber</span>
+echo &#039;export CROC_NO_UPDATE_CHECK=1&#039; &gt;&gt; ~/.bashrc</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Integrações</h4>
+            <p>Para onde o croc se conecta e como mudar isso:</p>
+            <ul>
+                <li><strong>Relays públicos:</strong> por padrão os dois lados se encontram nos relays mantidos pelo upstream (<code>croc.schollz.com</code>, escolhido pelo registro DNS <code>relays.getcroc.com</code>) e o croc busca uma breve mensagem de inicialização no upstream; um <code>--relay</code> próprio pula essa mensagem</li>
+                <li><strong>Transporte entre duas CLIs:</strong> duas linhas de comando do croc atuais abrem um caminho WireGuard criptografado que começa nos servidores DERP públicos da Tailscale e passa para uma conexão direta quando a travessia de NAT funciona; <code>--transport relay</code> no remetente mantém os dados no relay do croc</li>
+                <li><strong>Cliente web:</strong> o getcroc.com fala o mesmo protocolo, então um computador sem croc pode enviar para a linha de comando ou receber dela, e <code>croc send --qr</code> o abre num celular</li>
+                <li><strong>Proxies e Tor:</strong> <code>--socks5</code> (ou <code>SOCKS5_PROXY</code>) nos dois lados passa por um proxy SOCKS5 como o Tor, e <code>--connect</code> por um proxy HTTP</li>
+                <li><strong>Scripts e shells:</strong> redirecione dados para <code>croc send</code>, receba na saída padrão com <code>--stdout</code>, silencie o progresso com <code>--quiet</code>; o pacote instala os autocompletes de bash, zsh e fish</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Por que escolher o deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparativo de repositórios:</strong>
+            <ul>
+                <li><strong>Ubuntu oficial:</strong> não empacota o croc, <code>apt install croc</code> falha num sistema recém-instalado</li>
+                <li><strong>Downloads do upstream:</strong> um <code>.deb</code> da página de releases do GitHub ou o instalador <code>curl | bash</code>, atualizado à mão a cada nova versão; este pacote tem o mesmo nome e os mesmos arquivos que o <code>.deb</code> do upstream, e o apt passa você para ele na próxima versão do croc</li>
+                <li><strong>Compilar do código-fonte:</strong> uma toolchain Go e <code>go install github.com/schollz/croc/v11@latest</code>, que deixa o binário em <code>~/go/bin</code>, onde o apt nunca o vê, sem página de manual nem autocompletes</li>
+                <li><strong>deb.griffo.io:</strong> versão mais recente com atualizações automáticas</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>A única fonte apt:</strong> o croc não está nem nos arquivos do Debian nem nos do Ubuntu; este repositório empacota a versão oficial do upstream</li>
+            <li>✅ <strong>Um nome só:</strong> o pacote se chama <code>croc</code> e o comando também: <code>sudo apt install croc</code>, depois <code>croc send</code></li>
+            <li>✅ <strong>Substitui o .deb do upstream:</strong> mesmo nome de pacote e mesmos arquivos: o binário, a página de manual, os autocompletes de bash, zsh e fish, <code>Depends: ca-certificates</code>. <code>11.7.5-1~griffo</code> fica logo abaixo da <code>11.7.5-1</code> do upstream, então, se você instalou o <code>.deb</code> do upstream, o apt o troca por este na próxima versão do croc</li>
+            <li>✅ <strong>O build oficial:</strong> o próprio <code>.deb</code> do upstream, conferido com as somas SHA-256 que o upstream publica e entregue sem mudanças, exceto o autocomplete do zsh, que vai para <code>/usr/share/zsh/vendor-completions</code>, onde o zsh do Ubuntu o encontra. As atualizações vêm pelo apt: <code>croc update</code> se recusa a mexer no binário empacotado, e <code>--no-update-check</code> ou <code>CROC_NO_UPDATE_CHECK=1</code> desliga a verificação de versão ao enviar e receber</li>
+            <li>✅ <strong>Atualizações automáticas:</strong> os pacotes são atualizados poucas horas após cada lançamento upstream</li>
+            <li>✅ <strong>Quatro arquiteturas:</strong> amd64, arm64, armhf e riscv64 em todas as versões do Ubuntu; os builds armel e i386 são só para o Debian</li>
+            <li>✅ <strong>Multi-distribuição:</strong> funciona no Ubuntu 22.04, 24.04, 25.10, 26.04 e 26.10</li>
+            <li>✅ <strong>Manutenção simples:</strong> atualizações com os comandos apt de sempre</li>
+        </ul>
+
+        <h3>📦 Repositório de build do pacote</h3>
+        <p>Os pacotes Ubuntu são construídos e mantidos automaticamente neste repositório do GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/croc-debian" target="_blank" rel="noopener">🐊 croc-debian</a> - Builds dos últimos lançamentos</li>
+        </ul>
+
+        <h3>🔗 Pacotes relacionados</h3>
+        <p>Também disponíveis no deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-rclone-in-ubuntu.html">rclone</a> - rsync para armazenamento em nuvem, quando os arquivos devem ir para um bucket e não para outro computador</li>
+            <li><a href="/install-latest-restic-in-ubuntu.html">restic</a> - Backups criptografados e deduplicados, para arquivos que precisam ficar guardados em vez de mudar de lugar uma vez</li>
+            <li><a href="/install-latest-ouch-in-ubuntu.html">ouch</a> - Compacta ou extrai tar, zip, 7z e mais com um comando, antes ou depois de uma transferência</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal para:</strong> quem precisa levar um arquivo de uma máquina para outra sem configurar chaves SSH, uma pasta compartilhada ou uma conta na nuvem, administradores que movem logs ou backups entre servidores atrás de firewalls diferentes, e quem manda um arquivo para um colega em outro sistema operacional.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ Perguntas frequentes</h2>
+<details><summary>O croc está nos repositórios oficiais do Ubuntu?</summary><p>Não, croc não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo croc 11.7.5.</p></details>
+<details><summary>Como instalo o croc mais recente no Ubuntu?</summary><p>Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install croc. Novos lançamentos chegam pelo sudo apt upgrade normal.</p></details>
+<details><summary>Os pacotes são assinados e como são construídos?</summary><p>Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar.</p></details>
+<details><summary>Quais versões do Ubuntu são suportadas?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble e 25.10 Questing.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O croc está nos repositórios oficiais do Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Não, croc não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo croc 11.7.5."}}, {"@type": "Question", "name": "Como instalo o croc mais recente no Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install croc. Novos lançamentos chegam pelo sudo apt upgrade normal."}}, {"@type": "Question", "name": "Os pacotes são assinados e como são construídos?", "acceptedAnswer": {"@type": "Answer", "text": "Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar."}}, {"@type": "Question", "name": "Quais versões do Ubuntu são suportadas?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble e 25.10 Questing."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/pt-br/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Ferramentas de desenvolvimento atualizadas para Debian e Ubuntu, empacotadas, assinadas e entregues pelo apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Ferramentas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminais</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Ferramentas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes e linguagens</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Armazenamento e backup</a></li><li><a href="/media-for-debian-ubuntu.html">Mídia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Saiba mais</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Como os pacotes são construídos</a></li>
+        <li><a href="/supported-architectures.html">Arquiteturas</a></li>
+        <li><a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projeto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositório gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Termos e Condições</a></li>
+        <li><a href="/pt-br/privacy.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Alternar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest croc on Ubuntu",
+ "description": "Complete guide to installing the latest croc file transfer tool on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "croc",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A command-line tool that sends files, folders and text between any two computers with a short code phrase, end-to-end encrypted with PAKE, with resumable transfers, public or self-hosted relays and a local-network mode",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/croc-logo.webp",
+   "width": 118,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html",
+  "url": "https://deb.griffo.io/pt-br/install-latest-croc-in-ubuntu.html",
+  "inLanguage": "pt-BR"
+ },
+ "inLanguage": "pt-BR"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

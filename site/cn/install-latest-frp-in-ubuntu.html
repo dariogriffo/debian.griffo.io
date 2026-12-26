@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 frp</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 frp 0.72.1，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。通过公网服务器暴露 NAT 后的本地服务。">
+<meta name="keywords" content="frp ubuntu, 安装 frp, 内网穿透, 反向代理 nat, frpc, frps, 自托管 ngrok 替代, 暴露本地服务, frp apt, ubuntu 软件包, jammy, noble, questing, apt frp">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 frp">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 frp 0.72.1，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。通过公网服务器暴露 NAT 后的本地服务。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 frp">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 frp 0.72.1，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。通过公网服务器暴露 NAT 后的本地服务。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-frp-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-frp-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 127 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-frp-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 127 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>127 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：127 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/frp-logo.webp" alt="frp 标志" width="56" height="56" decoding="async"></div>
+        <h1>在 Ubuntu 上安装最新版 frp</h1>
+        <p class="subtitle">通过公网服务器暴露位于 NAT 或防火墙后的本地服务</p>
+        <div class="version-badge">最新版本：0.72.1 · 更新于 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.72.1 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-frp-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-frp-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-frp-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-frp-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-frp-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 frp？</h2>
+        <p>frp 是<strong>一个快速的反向代理，用来访问位于 NAT 或防火墙后的服务</strong>。它由两个程序组成：服务端 <code>frps</code> 运行在有公网 IP 的机器上；客户端 <code>frpc</code> 运行在私有服务旁边，主动连接 frps 并声明代理，这样公网服务器上的一个端口或一个域名就能访问到你内网里的服务。它支持转发 TCP、UDP、HTTP 和 HTTPS，可按域名路由 Web 流量，还提供只有持有共享密钥的客户端才能使用的 STCP、SUDP 和 XTCP 私密代理，其中 XTCP 在 NAT 打洞成功时建立点对点直连。它由 fatedier 用 Go 编写，采用 Apache-2.0 许可证。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> frp 发布很规律：0.69.0 到 0.72.1 在 2026 年 5 月到 12 月之间陆续发布，配置格式在 0.52 改为 TOML，旧的 INI 格式已被上游弃用。Ubuntu 根本没有打包 frp：没有本仓库，就只能每个版本手动下载压缩包并自己编写 systemd 单元，或者准备 Go 工具链。在这里只需一条 <code>apt install</code>，单元已经备好、随时可以启用，每个新版本都随常规的 <code>apt upgrade</code> 到来，并重启你正在运行的服务。
+        </div>
+
+        <h3>⚡ frp 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔁 TCP 和 UDP 端口</h4>
+                <p>一条 <code>type = "tcp"</code> 或 <code>"udp"</code> 的 <code>[[proxies]]</code> 配置把服务器上的 <code>remotePort</code> 映射到客户端一侧的 <code>localIP</code> 和 <code>localPort</code>：SSH、游戏服务器、DNS。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌐 按域名访问 Web 服务</h4>
+                <p>在 frps 上设置 <code>vhostHTTPPort</code> 或 <code>vhostHTTPSPort</code> 后，多个 Web 服务可以共用一个端口，按 <code>customDomains</code> 或子域名路由，需要时还可加上 HTTP 基本认证和 Host 头改写。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔒 私密与 P2P 代理</h4>
+                <p>STCP 和 SUDP 代理没有公网端口：只有持有相同 <code>secretKey</code> 的另一个 frpc 才能访问。XTCP 更进一步，在 NAT 打洞成功时让两个客户端直接相连。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔑 令牌认证与 TLS</h4>
+                <p><code>auth.token</code>（或 OIDC）决定哪些客户端可以注册代理。frpc 与 frps 之间默认启用 TLS，frpc 通过 <code>transport.tls.trustedCaFile</code> 或系统 CA 校验服务器。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📊 仪表盘与指标</h4>
+                <p>frps 提供显示代理和流量统计的仪表盘，frpc 提供管理界面，<code>frpc reload</code> 通过它应用配置变更，frps 还可以输出 Prometheus 指标。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ 自带 systemd 单元</h4>
+                <p><code>frps</code>、<code>frpc</code> 以及模板 <code>frps@</code> 和 <code>frpc@</code> 以临时用户身份在只读系统上运行，可以绑定 1024 以下的端口，在你写好配置并启用之前不会运行。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 127 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 127 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。frp 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 frp</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 frp：frpc（客户端）和 frps（服务端）</span>
+sudo apt install frp
+
+<span class="comment"># 验证安装</span>
+frpc --version
+frps --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 frp：frpc（客户端）和 frps（服务端）</span>
+apt install frp
+
+<span class="comment"># 验证安装</span>
+frpc --version
+frps --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：配置并启动服务端</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 在公网服务器上：在 7000 端口接受客户端连接，必须带令牌</span>
+sudo tee /etc/frp/frps.toml &gt; /dev/null &lt;&lt;&#039;EOF&#039;
+bindPort = 7000
+auth.method = &quot;token&quot;
+auth.token = &quot;{{ .Envs.FRP_AUTH_TOKEN }}&quot;
+EOF
+
+<span class="comment"># 令牌放在只有 root 可读、由单元加载的文件中</span>
+sudo install -m 600 /dev/null /etc/frp/frps.env
+echo &#039;FRP_AUTH_TOKEN=a-long-random-token&#039; | sudo tee /etc/frp/frps.env &gt; /dev/null
+
+<span class="comment"># 在你启用之前什么都不会运行</span>
+sudo systemctl enable --now frps</code></pre><pre class="variant variant-root"><code><span class="comment"># 在公网服务器上：在 7000 端口接受客户端连接，必须带令牌</span>
+tee /etc/frp/frps.toml &gt; /dev/null &lt;&lt;&#039;EOF&#039;
+bindPort = 7000
+auth.method = &quot;token&quot;
+auth.token = &quot;{{ .Envs.FRP_AUTH_TOKEN }}&quot;
+EOF
+
+<span class="comment"># 令牌放在只有 root 可读、由单元加载的文件中</span>
+install -m 600 /dev/null /etc/frp/frps.env
+echo &#039;FRP_AUTH_TOKEN=a-long-random-token&#039; | tee /etc/frp/frps.env &gt; /dev/null
+
+<span class="comment"># 在你启用之前什么都不会运行</span>
+systemctl enable --now frps</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>暴露 SSH：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 在 NAT 后的机器上：服务器的 6000 端口对应本机 SSH</span>
+sudo tee /etc/frp/frpc.toml &gt; /dev/null &lt;&lt;&#039;EOF&#039;
+serverAddr = &quot;203.0.113.10&quot;
+serverPort = 7000
+auth.method = &quot;token&quot;
+auth.token = &quot;{{ .Envs.FRP_AUTH_TOKEN }}&quot;
+
+[[proxies]]
+name = &quot;ssh&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 22
+remotePort = 6000
+EOF
+sudo install -m 600 /dev/null /etc/frp/frpc.env
+echo &#039;FRP_AUTH_TOKEN=a-long-random-token&#039; | sudo tee /etc/frp/frpc.env &gt; /dev/null
+sudo systemctl enable --now frpc
+
+<span class="comment"># 从任何地方：经由公网服务器 SSH 到内网机器</span>
+ssh -p 6000 user@203.0.113.10</code></pre><pre class="variant variant-root"><code><span class="comment"># 在 NAT 后的机器上：服务器的 6000 端口对应本机 SSH</span>
+tee /etc/frp/frpc.toml &gt; /dev/null &lt;&lt;&#039;EOF&#039;
+serverAddr = &quot;203.0.113.10&quot;
+serverPort = 7000
+auth.method = &quot;token&quot;
+auth.token = &quot;{{ .Envs.FRP_AUTH_TOKEN }}&quot;
+
+[[proxies]]
+name = &quot;ssh&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 22
+remotePort = 6000
+EOF
+install -m 600 /dev/null /etc/frp/frpc.env
+echo &#039;FRP_AUTH_TOKEN=a-long-random-token&#039; | tee /etc/frp/frpc.env &gt; /dev/null
+systemctl enable --now frpc
+
+<span class="comment"># 从任何地方：经由公网服务器 SSH 到内网机器</span>
+ssh -p 6000 user@203.0.113.10</code></pre></div>
+
+        <p><strong>按域名访问 Web 应用：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 在 frps.toml 中：在 80 端口提供 HTTP 虚拟主机</span>
+vhostHTTPPort = 80
+
+<span class="comment"># 在 frpc.toml 中：app.example.com（DNS 指向服务器）访问本机 8080 端口上的应用</span>
+[[proxies]]
+name = &quot;web&quot;
+type = &quot;http&quot;
+localPort = 8080
+customDomains = [&quot;app.example.com&quot;]</code></pre></div>
+
+        <p><strong>仪表盘、检查与日志：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># frps.toml 中的仪表盘：示例使用 admin/admin，请修改密码并只监听 localhost</span>
+webServer.addr = &quot;127.0.0.1&quot;
+webServer.port = 7500
+webServer.user = &quot;admin&quot;
+webServer.password = &quot;a-long-random-password&quot;
+
+<span class="comment"># 检查配置文件而不启动任何服务</span>
+frps verify -c /etc/frp/frps.toml
+frpc verify -c /etc/frp/frpc.toml
+
+<span class="comment"># 应用修改并跟踪日志</span>
+sudo systemctl restart frps
+journalctl -u frps -f
+
+<span class="comment"># 第二个客户端，使用自己的配置 /etc/frp/office.toml</span>
+sudo systemctl enable --now frpc@office</code></pre><pre class="variant variant-root"><code><span class="comment"># frps.toml 中的仪表盘：示例使用 admin/admin，请修改密码并只监听 localhost</span>
+webServer.addr = &quot;127.0.0.1&quot;
+webServer.port = 7500
+webServer.user = &quot;admin&quot;
+webServer.password = &quot;a-long-random-password&quot;
+
+<span class="comment"># 检查配置文件而不启动任何服务</span>
+frps verify -c /etc/frp/frps.toml
+frpc verify -c /etc/frp/frpc.toml
+
+<span class="comment"># 应用修改并跟踪日志</span>
+systemctl restart frps
+journalctl -u frps -f
+
+<span class="comment"># 第二个客户端，使用自己的配置 /etc/frp/office.toml</span>
+systemctl enable --now frpc@office</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>软件包如何把 frp 融入系统：</p>
+            <ul>
+                <li><strong>systemd：</strong> 单元以禁用状态安装，在 <code>/etc/frp/&lt;name&gt;.toml</code> 存在之前都拒绝启动，因为没有配置的 frps 会在 <code>0.0.0.0:7000</code> 上无认证监听。已启用的单元在升级时重启、卸载时停止；它以 <code>DynamicUser</code> 运行，只有 <code>/var/log/&lt;unit&gt;</code> 和 <code>/var/lib/&lt;unit&gt;</code> 可写</li>
+                <li><strong>密钥：</strong> TOML 中的 <code>{{ .Envs.NAME }}</code> 会被替换为环境变量，单元以 root 身份加载 <code>/etc/frp/&lt;name&gt;.env</code>，所以令牌可以放在 <code>0600</code> 文件里，而 TOML 仍可被服务读取</li>
+                <li><strong>TLS：</strong> frpc 与 frps 之间默认启用，但只有设置了 <code>transport.tls.trustedCaFile</code> 或 <code>transport.tls.useSystemCa = true</code>，frpc 才会校验服务器证书</li>
+                <li><strong>示例：</strong> <code>/usr/share/doc/frp/examples</code> 中有最小化的 <code>frps.toml</code> 和 <code>frpc.toml</code>，以及包含全部选项的完整示例；Ubuntu 的 minimal 和 Docker 镜像会删掉 <code>/usr/share/doc</code>，此时请从上游的 <code>conf/</code> 目录获取</li>
+                <li><strong>配置格式：</strong> 从 0.52 起使用 TOML，也支持 YAML 和 JSON，INI 格式已被上游弃用并将移除。frp 没有更新检查，也不发送遥测数据：它只连接你的配置指定的地址</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 没有打包 frp，在全新系统上 <code>apt install frp</code> 会失败</li>
+                <li><strong>上游下载：</strong> 从 GitHub 发布页下载包含 <code>frpc</code>、<code>frps</code> 和两份示例配置的压缩包，每个新版本都要手动获取，systemd 单元和补全都得自己配置</li>
+                <li><strong>从源码构建：</strong> 需要 Go 工具链并自行编译仓库，得到的二进制文件 apt 永远看不到，也没有单元、示例和补全</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong> Debian 和 Ubuntu 的官方仓库都没有 frp；本仓库打包的是上游官方发布版本</li>
+            <li>✅ <strong>一个软件包，两个命令：</strong> 软件包叫 <code>frp</code>，它安装 <code>frpc</code>（客户端）和 <code>frps</code>（服务端），与上游的发布压缩包一致，所以两台机器上都执行同一条 <code>sudo apt install frp</code></li>
+            <li>✅ <strong>安装时不启动任何服务：</strong> <code>frps</code>、<code>frpc</code>、<code>frps@</code> 和 <code>frpc@</code> 单元以禁用状态提供，不会打开任何端口，只有在你写好 <code>/etc/frp/&lt;name&gt;.toml</code> 并运行 <code>systemctl enable --now</code> 后才会启动</li>
+            <li>✅ <strong>官方构建：</strong> 上游的静态 Go 二进制文件逐字节保留，经上游发布的 SHA-256 校验和校验，另附 bash、zsh 和 fish 补全、示例配置和一个空的 <code>/etc/frp</code>。更新通过 apt 进行</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>四种架构：</strong> 所有 Ubuntu 版本都提供 amd64、arm64、armhf 和 riscv64；armel 和 loong64 构建仅用于 Debian</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/frp-debian" target="_blank" rel="noopener">🚇 frp-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-headscale-in-ubuntu.html">Headscale</a> - 自托管的 Tailscale 控制服务器，通过 WireGuard 网状网络私密访问机器，而不是开放公网端口</li>
+            <li><a href="/install-latest-uncloud-in-ubuntu.html">uncloud</a> - 把容器化的 Web 应用部署到你自己的机器上，再由 frp 让它们可以从外部访问</li>
+            <li><a href="/install-latest-forgejo-in-ubuntu.html">Forgejo</a> - 自托管的 Git 代码托管平台，是放在家里并通过 frp 发布的典型服务</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 想在不打开路由器端口的情况下从外部访问家中服务器的自托管用户，通过自己的服务器把本地 Web 应用展示给互联网上其他人的开发者，以及需要 SSH 到运营商级 NAT 后机器的管理员，而这一切都经由一台由你掌控的 VPS。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>frp 在官方 Ubuntu 软件源中吗？</summary><p>不在, 官方 Ubuntu 源没有打包 frp。本仓库目前是唯一的 apt 来源，提供 frp 0.72.1。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 frp？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install frp。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble 和 25.10 Questing。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "frp 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Ubuntu 源没有打包 frp。本仓库目前是唯一的 apt 来源，提供 frp 0.72.1。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 frp？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install frp。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble 和 25.10 Questing。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest frp on Ubuntu",
+ "description": "Complete guide to installing the latest frp reverse proxy on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "frp",
+  "applicationCategory": "Networking Tool",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A fast reverse proxy that exposes TCP, UDP, HTTP and HTTPS services behind NAT or a firewall through a server with a public IP: frps runs on the public server, frpc next to the private service, with token auth, TLS, a dashboard and disabled-by-default systemd units",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/frp-logo.webp",
+   "width": 96,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-frp-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
