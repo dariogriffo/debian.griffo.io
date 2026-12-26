@@ -125,6 +125,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [ouch](https://github.com/ouch-org/ouch) - Obvious Unified Compression Helper: painless compression and decompression in the terminal, picking the format from the file extension (`ouch compress`, `ouch decompress`, `ouch list`); tar, zip, 7z, gz, xz, lzma, lzip, bz2, bz3, lz4, Snappy, zstd and brotli, plus RAR decompression, all built in; with man pages and bash/fish/zsh completions (command: ouch)
 - [scc](https://github.com/boyter/scc) - Sloc, Cloc and Code: a very fast code counter that reports lines of code, blanks and comments for 300+ languages, with complexity estimates, COCOMO/LOCOMO cost estimates, git hotspot and coupling reports, HTML output and an MCP server mode (command: scc)
 - [Glow](https://github.com/charmbracelet/glow) - Render Markdown in the terminal with pizzazz: styled headings, tables, syntax-highlighted code, clickable links and inline images in Kitty/Sixel terminals, plus a TUI to browse your Markdown files; reads files, directories, stdin, URLs and github.com/owner/repo READMEs (command: glow)
+- [NetBird](https://github.com/netbirdio/netbird) - NetBird client and daemon: a WireGuard-based zero trust mesh VPN with peer-to-peer WireGuard tunnels, NAT traversal, relays, access policies, network routes, private DNS and SSH between peers, managed on netbird.io's cloud or a self-hosted management server; installs and starts netbird.service, then `sudo netbird up` connects (desktop tray app netbird-ui not included) (command: netbird)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -249,6 +250,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [ouch-debian](https://github.com/dariogriffo/ouch-debian) - ouch, compress and decompress any archive format from the terminal
 - [scc-debian](https://github.com/dariogriffo/scc-debian) - scc, fast code counter with complexity and COCOMO estimates
 - [glow-debian](https://github.com/dariogriffo/glow-debian) - Glow, render Markdown in the terminal
+- [netbird-debian](https://github.com/dariogriffo/netbird-debian) - NetBird client and daemon, WireGuard-based zero trust mesh VPN
 
 ## 🐧 Supported Debian Distributions
 
@@ -419,6 +421,7 @@ sudo apt install -y forgejo-runner  # CI/CD runner for Forgejo Actions
 sudo apt install -y headscale       # Self-hosted Tailscale control server
 sudo apt install -y rustdesk        # Remote desktop client (service off until enabled)
 sudo apt install -y frp             # Reverse proxy through NAT (frpc, frps)
+sudo apt install -y netbird         # WireGuard mesh VPN client (starts netbird.service)
 sudo apt install -y garage          # S3-compatible object storage
 sudo apt install -y jujutsu         # Git-compatible version control system
 sudo apt install -y jjui            # Terminal UI for Jujutsu (jj)
@@ -433,7 +436,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird
 ```
 
 ## ⚠️ Important Information
