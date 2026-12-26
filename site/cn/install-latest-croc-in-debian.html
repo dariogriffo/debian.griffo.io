@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Debian 上用 apt 安装 croc</title>
+<meta name="description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 croc 11.7.5，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。用简短口令在两台电脑之间加密传送文件和文件夹。">
+<meta name="keywords" content="croc debian, 安装 croc, 电脑之间传文件, 命令行文件传输, croc send, croc relay, 端到端加密文件传输, magic wormhole 替代, croc apt, debian 软件包, bookworm, trixie, sid, apt croc">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-croc-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-croc-in-debian.html">
+<meta property="og:title" content="在 Debian 上用 apt 安装 croc">
+<meta property="og:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 croc 11.7.5，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。用简短口令在两台电脑之间加密传送文件和文件夹。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-croc-in-debian.html">
+<meta property="twitter:title" content="在 Debian 上用 apt 安装 croc">
+<meta property="twitter:description" content="用 apt 在 Bookworm、Trixie、Forky 和 Sid 上安装 croc 11.7.5，官方 Debian 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。用简短口令在两台电脑之间加密传送文件和文件夹。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-croc-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-croc-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 127 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-croc-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 127 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>127 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：127 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/croc-logo.webp" alt="croc 标志" width="69" height="56" decoding="async"></div>
+        <h1>在 Debian 上安装最新版 croc</h1>
+        <p class="subtitle">用一个简短的口令在电脑之间发送文件和文件夹</p>
+        <div class="version-badge">最新版本：11.7.5 · 更新于 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">11.7.5 ✅</td></tr>
+<tr><td>官方 Debian</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-croc-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-croc-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-croc-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-croc-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>什么是 croc？</h2>
+        <p>croc 是<strong>一个在两台电脑之间发送文件和文件夹的命令行工具</strong>。<code>croc send report.pdf</code> 会打印一个口令；在另一台电脑上运行 <code>croc</code>，输入口令，文件就到了。口令用于基于密码认证的密钥交换（PAKE），因此数据是端到端加密的，中间的中继只转发密文。两端都不需要公网 IP、开放端口或账号，中断的传输可以续传，同样的命令在 Linux、macOS 和 Windows 上都能用，没有装 croc 的机器还可以用 getcroc.com 上的浏览器客户端。它由 Zack Scholl 用 Go 编写，采用 MIT 许可证。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> croc 发布很频繁：仅 2026 年 12 月就发布了 11.6.8 到 11.7.5 共八个版本。Debian 根本没有打包 croc：没有本仓库，就只能每个版本手动下载上游的 <code>.deb</code>、用 <code>curl | bash</code> 安装脚本，或者准备 Go 工具链。在这里只需一条 <code>apt install</code>，每个新版本都随常规的 <code>apt upgrade</code> 到来。
+        </div>
+
+        <h3>⚡ croc 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔐 端到端加密</h4>
+                <p>口令驱动 PAKE 密钥交换，只有两端能读取数据；<code>--confirm</code> 会增加两个校验词，双方核对后才开始发送。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📁 文件、文件夹和文本</h4>
+                <p><code>croc send</code> 接受任意组合的文件和文件夹，<code>--text</code> 发送一段短消息或 URL，通过管道输入 <code>croc send</code> 的内容也会被发送。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⏯️ 断点续传</h4>
+                <p>中断的传输可以继续，而不必从头开始；<code>--overwrite</code> 会替你回答覆盖还是续传的提问。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 任意两台电脑</h4>
+                <p>两端都不需要端口转发或公网 IP：两端都向外连接，优先 IPv6，回退到 IPv4，可在 Linux、macOS、Windows 和浏览器客户端之间互传。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏠 自建中继</h4>
+                <p><code>croc relay</code> 在 TCP 9009-9013 上运行中继；用 <code>--relay</code> 或 <code>CROC_RELAY</code> 让两端都指向它，或者用 <code>--local</code> 只走局域网。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📱 手机扫码</h4>
+                <p><code>croc send --qr</code> 显示一个二维码，打开 getcroc.com 的网页客户端并进入接收模式，手机无需安装任何东西就能接收文件。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">使用 extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 127 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 127 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。croc 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 关于 extrepo 选项。</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> 是 Debian 官方用于管理第三方仓库的工具：它会替你写好 sources 文件并安装签名密钥，并在使用前先对照签名元数据校验该密钥。本仓库以 <code>griffo</code> 之名登记其中，免费仓库则为 <code>griffo-free</code>，因此在 Debian（bookworm、trixie、forky、sid）上，上面的命令就是全部配置。</p>
+  <p>extrepo 只负责 sources 文件和密钥，订阅凭据仍然要写入 <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>。Ubuntu 不在覆盖范围内，因为 extrepo 只发布 Debian 各套件的元数据：在 Ubuntu 上请使用 sudo 或 root 的命令。</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 croc</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 croc</span>
+sudo apt install croc
+
+<span class="comment"># 验证安装</span>
+croc --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 croc</span>
+apt install croc
+
+<span class="comment"># 验证安装</span>
+croc --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：发送第一个文件</h3>
+            <div class="code-block"><pre><code><span class="comment"># 在发送端电脑上：croc 会打印一个口令</span>
+croc send report.pdf
+
+<span class="comment"># 在接收端电脑上：运行 croc，按提示输入口令</span>
+croc</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>发送文件、文件夹和文本：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 一次传输多个文件和一个文件夹</span>
+croc send notes.txt photo.jpg ~/projects/site
+
+<span class="comment"># 自己指定口令（至少 6 个字符）</span>
+croc send --code my-secret-phrase backup.tar.gz
+
+<span class="comment"># 排除所有包含这些字符串的路径</span>
+croc send --exclude &quot;node_modules,.venv&quot; ~/projects/site
+
+<span class="comment"># 一段短文本或一个 URL</span>
+croc send --text &quot;https://example.com/meeting&quot;
+
+<span class="comment"># 显示二维码，在手机上打开浏览器客户端</span>
+croc send --qr photo.jpg</code></pre></div>
+
+        <p><strong>接收：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 在提示处输入口令</span>
+croc
+
+<span class="comment"># 或者通过环境变量传入，这样口令不会出现在进程列表中</span>
+CROC_SECRET=my-secret-phrase croc
+
+<span class="comment"># 不再询问直接接收，并保存到指定文件夹</span>
+CROC_SECRET=my-secret-phrase croc --yes --out ~/Downloads</code></pre></div>
+
+        <p><strong>中继与设置：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 自建中继，放在两端都能访问的主机上（TCP 9009-9013）</span>
+croc relay
+
+<span class="comment"># 让两端都指向它；如果给中继设置了密码，加上 --pass</span>
+croc --relay myrelay.example.com:9009 send report.pdf
+CROC_RELAY=myrelay.example.com:9009 croc
+
+<span class="comment"># 只用局域网连接，适合同一网络中的两台机器</span>
+croc --local send report.pdf
+
+<span class="comment"># 关闭发送和接收时的版本检查</span>
+echo &#039;export CROC_NO_UPDATE_CHECK=1&#039; &gt;&gt; ~/.bashrc</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>croc 会连接到哪里，以及如何更改：</p>
+            <ul>
+                <li><strong>公共中继：</strong> 默认情况下两端在上游运营的中继上会合（<code>croc.schollz.com</code>，通过 DNS 记录 <code>relays.getcroc.com</code> 选出），croc 还会从上游获取一条简短的启动消息；自定义 <code>--relay</code> 会跳过这条消息</li>
+                <li><strong>两个命令行之间的传输：</strong> 两个新版 croc 命令行会建立一条加密的 WireGuard 通道，先经过 Tailscale 的公共 DERP 服务器，NAT 穿透成功后切换为直连；在发送端使用 <code>--transport relay</code> 可让文件数据只经过 croc 中继</li>
+                <li><strong>浏览器客户端：</strong> getcroc.com 使用同一协议，没有 croc 的电脑也能与命令行互相收发，<code>croc send --qr</code> 可在手机上打开它</li>
+                <li><strong>代理与 Tor：</strong> 两端都加上 <code>--socks5</code>（或 <code>SOCKS5_PROXY</code>）即可通过 Tor 等 SOCKS5 代理传输，<code>--connect</code> 则使用 HTTP 代理</li>
+                <li><strong>脚本与 shell：</strong> 把数据通过管道传给 <code>croc send</code>，用 <code>--stdout</code> 接收到标准输出，用 <code>--quiet</code> 关闭进度显示；软件包会安装 bash、zsh 和 fish 补全</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Debian：</strong> 没有打包 croc，在全新系统上 <code>apt install croc</code> 会失败</li>
+                <li><strong>上游下载：</strong> 从 GitHub 发布页下载 <code>.deb</code> 或使用 <code>curl | bash</code> 安装脚本，每个新版本都要手动更新；本软件包与上游 <code>.deb</code> 同名、文件相同，apt 会在 croc 下一个版本发布时切换到本软件包</li>
+                <li><strong>从源码构建：</strong> 需要 Go 工具链和 <code>go install github.com/schollz/croc/v11@latest</code>，二进制文件会放在 <code>~/go/bin</code>，apt 永远看不到它，也没有 man 手册和补全</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>唯一的 apt 来源：</strong> Debian 和 Ubuntu 的官方仓库都没有 croc；本仓库打包的是上游官方发布版本</li>
+            <li>✅ <strong>处处同名：</strong> 软件包叫 <code>croc</code>，命令也叫 <code>croc</code>：先 <code>sudo apt install croc</code>，再运行 <code>croc send</code></li>
+            <li>✅ <strong>接替上游的 .deb：</strong> 软件包名和文件都相同：二进制文件、man 手册、bash、zsh 和 fish 补全，以及 <code>Depends: ca-certificates</code>。<code>11.7.5-1~griffo</code> 的版本排序恰好低于上游的 <code>11.7.5-1</code>，所以如果你装过上游的 <code>.deb</code>，apt 会在 croc 下一个版本发布时用本软件包替换它</li>
+            <li>✅ <strong>官方构建：</strong> 上游自己的 <code>.deb</code>，经上游发布的 SHA-256 校验和校验后原样提供，只是 zsh 补全移到了 <code>/usr/share/zsh/vendor-completions</code>，Debian 的 zsh 会在那里找到它。更新通过 apt 进行：<code>croc update</code> 拒绝修改软件包里的二进制文件，<code>--no-update-check</code> 或 <code>CROC_NO_UPDATE_CHECK=1</code> 可关闭发送和接收时的版本检查</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>六种架构：</strong> amd64、arm64、armhf、armel、i386 和 riscv64；riscv64 从 Trixie 开始提供，Bookworm 上没有</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Bookworm、Trixie、Forky 和 Sid</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Debian 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/croc-debian" target="_blank" rel="noopener">🐊 croc-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-rclone-in-debian.html">rclone</a> - 云存储版的 rsync，适合文件要放进存储桶而不是另一台电脑的情况</li>
+            <li><a href="/install-latest-restic-in-debian.html">restic</a> - 加密、去重的备份工具，适合需要长期保存而不只是搬一次的文件</li>
+            <li><a href="/install-latest-ouch-in-debian.html">ouch</a> - 一条命令压缩或解压 tar、zip、7z 等格式，传输前后都用得上</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 需要把文件从一台机器传到另一台、又不想配置 SSH 密钥、共享文件夹或云账号的人，在不同防火墙后的服务器之间搬运日志或备份的管理员，以及要给使用其他操作系统的同事发文件的人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>croc 在官方 Debian 软件源中吗？</summary><p>不在, 官方 Debian 源没有打包 croc。本仓库目前是唯一的 apt 来源，提供 croc 11.7.5。</p></details>
+<details><summary>如何在 Debian 上安装最新版 croc？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install croc。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Debian 版本？</summary><p>Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "croc 在官方 Debian 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Debian 源没有打包 croc。本仓库目前是唯一的 apt 来源，提供 croc 11.7.5。"}}, {"@type": "Question", "name": "如何在 Debian 上安装最新版 croc？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install croc。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Debian 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm、Debian 13 Trixie、Forky 和 Sid。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest croc on Debian",
+ "description": "Complete guide to installing the latest croc file transfer tool on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "croc",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "A command-line tool that sends files, folders and text between any two computers with a short code phrase, end-to-end encrypted with PAKE, with resumable transfers, public or self-hosted relays and a local-network mode",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/croc-logo.webp",
+   "width": 118,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/cn/install-latest-croc-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-croc-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-croc-in-debian.html",
+  "url": "https://deb.griffo.io/cn/install-latest-croc-in-debian.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

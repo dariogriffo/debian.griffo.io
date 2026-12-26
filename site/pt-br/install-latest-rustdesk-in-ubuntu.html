@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Instalar o RustDesk no Ubuntu via apt</title>
+<meta name="description" content="RustDesk 1.5.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta name="keywords" content="rustdesk ubuntu, instalar rustdesk ubuntu, rustdesk apt, área de trabalho remota linux, alternativa ao teamviewer, acesso remoto auto-hospedado, serviço rustdesk, acesso não assistido, rustdesk wayland, pacotes ubuntu, jammy, noble, questing, apt rustdesk">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html">
+<meta property="og:title" content="Instalar o RustDesk no Ubuntu via apt">
+<meta property="og:description" content="RustDesk 1.5.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html">
+<meta property="twitter:title" content="Instalar o RustDesk no Ubuntu via apt">
+<meta property="twitter:description" content="RustDesk 1.5.5 via apt no Jammy, Noble, Questing, Resolute e Stonking — não está nos arquivos oficiais do Ubuntu. Assinado com GPG, recompilado em horas.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-rustdesk-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/pt-br/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ferramentas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabalho</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminais</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Ferramentas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desenvolvimento</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes e linguagens</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo o resto</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Armazenamento e backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Mídia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/pt-br/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Todas as 127 ferramentas</b><small>O catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Experimente grátis primeiro</b><small>O mirror gratuito não precisa de conta. Fica no máximo dois meses atrás do upstream, e as correções de segurança chegam na hora.</small><span class="mega-card-go">Usar o mirror gratuito →</span></a></div></li>
+    <li><a href="/pt-br/#install">Instalação</a></li>
+    <li><a href="/pt-br/#versions">Versões</a></li>
+    <li><a href="/pt-br/#reviews">Avaliações</a></li>
+    <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/pt-br/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Por dentro</b><small>Assinatura, fontes e pipeline de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Como os pacotes são construídos</b><small>Scripts de build públicos, logs de CI e pacotes fonte</small></span></a><a class="mega-item" href="/pt-br/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Como funciona o acesso</b><small>Credenciais, renovação, cancelamento, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquiteturas</b><small>Qual ferramenta para qual CPU</small></span></a><a class="mega-item" href="/pt-br/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt retornando 401?</b><small>O que significa e as três saídas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repositórios de empacotamento e discussões</small></span></a></div></li>
+    <li><a href="/pt-br/#faq">Perguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Selecionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Português (Brasil)</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-rustdesk-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/pt-br/#pricing" class="nav-cta">Ver planos</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/pt-br/#packages" class="mobile-menu-link" data-index="01">Pacotes</a>
+      <a href="/pt-br/#install" class="mobile-menu-link" data-index="02">Instalação</a>
+      <a href="/pt-br/#versions" class="mobile-menu-link" data-index="03">Versões</a>
+      <a href="/pt-br/#source" class="mobile-menu-link" data-index="04">Código-fonte</a>
+      <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
+      <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
+      <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Ferramentas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminais</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Ferramentas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes e linguagens</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Armazenamento e backup</a><a href="/media-for-debian-ubuntu.html">🎧 Mídia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/pt-br/#packages">📦 Todas as 127 ferramentas</a><a href="/pt-br/#source">🔍 Por dentro</a><a href="/how-packages-are-built.html">🛠️ Como os pacotes são construídos</a><a href="/pt-br/how-subscriptions-work.html">🔑 Como funciona o acesso</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+      <p class="mobile-menu-note"><a href="/free.html">Repositório gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progresso da rolagem">
+  <span class="side-label">Rolar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Faltam {n} dias" data-promo-last="Último dia"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Promoção de Natal: 20% off em todos os planos.</strong> <span data-amount="12">€12</span> por ano ou <span data-amount="120">€120</span> vitalício, só até 31 de dezembro.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/pt-br/#pricing">Garantir 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>127 ferramentas de desenvolvimento, sempre atualizadas</strong> — cada nova versão upstream chega ao <code>apt</code> em poucas horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Entre no Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 O mirror apt exige assinatura.
+      <a href="/pt-br/#pricing">Ver preços</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Repositório gratuito: 7 de 127 ferramentas</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/pt-br/apt-401-unauthorized.html">apt retornando 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="tool-logo-wrap"><img class="tool-logo" src="/assets/img/tools/rustdesk-logo.webp" alt="Logotipo do RustDesk" width="56" height="56" decoding="async"></div>
+        <h1>Instalar o RustDesk mais recente no Ubuntu</h1>
+        <p class="subtitle">Cliente de área de trabalho remota de código aberto, uma alternativa auto-hospedável ao TeamViewer</p>
+        <div class="version-badge">Última versão: 1.5.5 · atualizado em 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Fonte</th><th>Versão</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.5.5 ✅</td></tr>
+<tr><td>Ubuntu oficial</td><td class="vc-lose">🚫 não empacotado</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Voltar ao início</a>
+
+        <div class="notice-box"><strong>📌 Instalando em uma versão específica?</strong> <a href="/install-rustdesk-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-rustdesk-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-rustdesk-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-rustdesk-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-rustdesk-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>O que é o RustDesk?</h2>
+        <p>O RustDesk é um <strong>aplicativo de área de trabalho remota de código aberto, uma alternativa auto-hospedável ao TeamViewer</strong>. Com ele você controla outro computador ou dá a alguém acesso remoto ao seu, com transferência de arquivos, área de transferência sincronizada, áudio e chat na mesma sessão. As máquinas se encontram por um servidor de ID e, quando a conexão direta falha, um servidor de retransmissão leva a sessão criptografada; por padrão são os servidores públicos do RustDesk, e você pode apontar o app para os seus. É escrito em Rust com interface Flutter, licenciado sob AGPL-3.0 e desenvolvido abertamente em rustdesk/rustdesk. Este pacote é o cliente, o app de desktop; o servidor de ID e retransmissão auto-hospedado, rustdesk-server, é um projeto separado e não é empacotado aqui. O pacote e o comando se chamam <code>rustdesk</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Por que a versão mais recente importa:</strong> A verificação de atualizações do RustDesk só avisa que existe uma versão nova: no Linux ela mostra um cartão de download com link para rustdesk.com e nunca baixa nem instala nada sozinha. O Ubuntu não empacota o RustDesk, então sem este repositório cada nova versão significa baixar de novo à mão o .deb do upstream. Aqui um <code>apt upgrade</code> normal o mantém atualizado, junto com o resto do sistema.
+        </div>
+
+        <h3>⚡ Principais recursos do RustDesk</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🖥️ Controle remoto</h4>
+                <p>Veja e controle a área de trabalho de outro computador, ou deixe alguém acessar a sua: enquanto o app está aberto, ele mostra o ID desta máquina e uma senha, e você aceita cada conexão recebida na tela.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📁 Arquivos e área de transferência</h4>
+                <p>Transfira arquivos entre as duas máquinas durante uma sessão, com a área de transferência sincronizada entre elas.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>💬 Áudio e chat</h4>
+                <p>Uma sessão pode levar áudio além da tela, e um chat deixa os dois lados conversarem enquanto trabalham.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏠 Auto-hospedável</h4>
+                <p>Por padrão usa os servidores públicos de ID e retransmissão do RustDesk; em Settings → Network → ID/Relay server você informa seu próprio rustdesk-server e a chave pública dele, e as máquinas passam a se encontrar e retransmitir por um servidor que você mantém.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔐 Acesso não assistido</h4>
+                <p>O pacote traz o <code>rustdesk.service</code>, que roda <code>rustdesk --service</code> como root para que uma máquina possa ser acessada sem ninguém no teclado, tela de login incluída. Ele fica desligado até você ativá-lo.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🪟 X11 e Wayland</h4>
+                <p>Sessões X11 têm suporte completo. No Wayland a tela é capturada pelo portal de compartilhamento de tela do desktop, que o upstream ainda chama de experimental; o RustDesk 1.5 traz um modo opcional de captura DRM para acesso não assistido e para a tela de login.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Sempre à frente dos arquivos oficiais:</strong> Debian e Ubuntu congelam as versões dos pacotes quando lançam uma release — este repositório publica novas versões upstream normalmente em poucas horas. Um simples <code>apt upgrade</code> mantém você na versão mais recente.
+        </div>
+
+        <h2>📦 Instalação a partir do deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Escolha como executar os comandos"><span class="variant-toggle-label">Executar os comandos</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">com sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">como root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Passo 1: Adicionar o repositório</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Um repositório gratuito cobre 7 de 127 ferramentas.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> não exige conta nem assinatura, mas inclui só 7 das 127 ferramentas: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud e Zed. RustDesk não está entre elas, então o repositório acima é a única fonte apt para ela; o próprio .deb continua gratuito no GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Como funciona o repositório gratuito →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Passo 2: Instalar o RustDesk</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Instalar a versão mais recente do RustDesk</span>
+sudo apt install rustdesk
+
+<span class="comment"># Verificar a instalação</span>
+dpkg -s rustdesk | grep Version</code></pre><pre class="variant variant-root"><code><span class="comment"># Instalar a versão mais recente do RustDesk</span>
+apt install rustdesk
+
+<span class="comment"># Verificar a instalação</span>
+dpkg -s rustdesk | grep Version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Passo 3: Primeira execução</h3>
+            <div class="code-block"><pre><code><span class="comment"># Abra o RustDesk pelo menu de aplicativos, ou por um terminal</span>
+rustdesk
+
+<span class="comment"># Enquanto o app está aberto, ele mostra o ID e a senha desta máquina,</span>
+<span class="comment"># e você aceita cada conexão recebida na tela</span>
+
+<span class="comment"># O serviço em segundo plano está instalado, mas desativado e parado</span>
+systemctl status rustdesk</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemplos básicos de uso</h3>
+
+        <p><strong>Acesso não assistido:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># O rustdesk.service roda &quot;rustdesk --service&quot; como root e inicia o servidor</span>
+<span class="comment"># do RustDesk em cada sessão gráfica, tela de login incluída.</span>
+<span class="comment"># Ative uma vez e depois defina uma senha permanente no app:</span>
+sudo systemctl enable --now rustdesk
+
+<span class="comment"># Desativar de novo; as atualizações mantêm a escolha que você fez</span>
+sudo systemctl disable --now rustdesk
+
+<span class="comment"># &quot;Stop service&quot; no app também para o servidor que o próprio app roda</span></code></pre><pre class="variant variant-root"><code><span class="comment"># O rustdesk.service roda &quot;rustdesk --service&quot; como root e inicia o servidor</span>
+<span class="comment"># do RustDesk em cada sessão gráfica, tela de login incluída.</span>
+<span class="comment"># Ative uma vez e depois defina uma senha permanente no app:</span>
+systemctl enable --now rustdesk
+
+<span class="comment"># Desativar de novo; as atualizações mantêm a escolha que você fez</span>
+systemctl disable --now rustdesk
+
+<span class="comment"># &quot;Stop service&quot; no app também para o servidor que o próprio app roda</span></code></pre></div>
+
+        <p><strong>Usando seu próprio servidor:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Por padrão o RustDesk usa os servidores públicos de ID e retransmissão do RustDesk.</span>
+<span class="comment"># Para um rustdesk-server auto-hospedado, abra</span>
+<span class="comment">#   Settings → Network → ID/Relay server</span>
+<span class="comment"># e informe o servidor de ID, o de retransmissão e a chave pública do servidor</span>
+<span class="comment"># (o conteúdo do id_ed25519.pub dele)</span>
+
+<span class="comment"># A verificação de atualizações na inicialização pode ser desligada em</span>
+<span class="comment">#   Settings → General → Check for software update on startup</span></code></pre></div>
+
+        <p><strong>Mantendo atualizado:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># O RustDesk é atualizado junto com o resto do sistema</span>
+sudo apt update &amp;&amp; sudo apt upgrade
+
+<span class="comment"># Qual versão está instalada e qual é a mais nova disponível</span>
+apt policy rustdesk
+
+<span class="comment"># Remover (um purge apaga também o ID, as chaves e a senha do serviço em</span>
+<span class="comment"># /root/.config/rustdesk; o ~/.config/rustdesk de cada usuário fica)</span>
+sudo apt remove rustdesk</code></pre><pre class="variant variant-root"><code><span class="comment"># O RustDesk é atualizado junto com o resto do sistema</span>
+apt update &amp;&amp; apt upgrade
+
+<span class="comment"># Qual versão está instalada e qual é a mais nova disponível</span>
+apt policy rustdesk
+
+<span class="comment"># Remover (um purge apaga também o ID, as chaves e a senha do serviço em</span>
+<span class="comment"># /root/.config/rustdesk; o ~/.config/rustdesk de cada usuário fica)</span>
+apt remove rustdesk</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Integrações</h4>
+            <p>O RustDesk chega a outros clientes RustDesk por um servidor de ID, então o que importa é esse servidor, a sessão de desktop e o serviço:</p>
+            <ul>
+                <li><strong>Servidor auto-hospedado:</strong> o rustdesk-server, servidor de ID/rendezvous e retransmissão, é um projeto separado do upstream; com ele rodando, informe o endereço e a chave pública em Settings → Network → ID/Relay server em cada cliente</li>
+                <li><strong>Servidores públicos:</strong> sem um servidor próprio, as máquinas se encontram pelos servidores públicos do RustDesk (<code>rs-ny.rustdesk.com</code>), que também retransmitem a sessão criptografada quando a conexão direta falha</li>
+                <li><strong>Wayland:</strong> a tela é capturada via <code>xdg-desktop-portal</code> e PipeWire, e cada sessão recebida precisa ser aceita na tela remota; para acesso não assistido ou uma tela de login Wayland, ative a captura DRM quando o app oferecer, ou use uma sessão X11</li>
+                <li><strong>X11:</strong> suporte completo, incluindo acesso não assistido e tela de login, depois que o serviço é ativado</li>
+                <li><strong>systemd:</strong> o <code>rustdesk.service</code> é uma unidade comum: <code>systemctl status rustdesk</code> e <code>journalctl -u rustdesk</code> mostram o que ela está fazendo</li>
+                <li><strong>Verificação de atualizações:</strong> na inicialização o app envia a versão, o sistema, a arquitetura e uma impressão digital do dispositivo para <code>api.rustdesk.com</code>; desligue em Settings → General → Check for software update on startup</li>
+                <li><strong>Links:</strong> o pacote registra um manipulador de links <code>rustdesk://</code> (<code>rustdesk-link.desktop</code>) ao lado da entrada no menu de aplicativos</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Por que escolher o deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparativo de repositórios:</strong>
+            <ul>
+                <li><strong>Ubuntu oficial:</strong> não empacota o RustDesk, <code>apt install rustdesk</code> falha num sistema padrão</li>
+                <li><strong>Downloads do upstream:</strong> um <code>.deb</code> da página de releases do GitHub, baixado de novo à mão a cada versão, já que o app só aponta para o download; o pacote do upstream também ativa o serviço root em toda instalação e atualização</li>
+                <li><strong>Compilar do código-fonte:</strong> as toolchains de Rust e Flutter, mais o submódulo <code>hbb_common</code> e o commit fixado do libdrmtap que o build de release do upstream usa</li>
+                <li><strong>deb.griffo.io:</strong> versão mais recente com atualizações automáticas</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>A única fonte apt:</strong> O RustDesk não está nos arquivos do Debian nem nos do Ubuntu; este repositório empacota a versão oficial do upstream</li>
+            <li>✅ <strong>Serviço desligado até você ligar:</strong> ao contrário do pacote do upstream, este instala o <code>rustdesk.service</code> desativado e parado, então uma instalação nova não abre a máquina para acesso não assistido; <code>sudo systemctl enable --now rustdesk</code> o liga, e as atualizações mantêm sua escolha</li>
+            <li>✅ <strong>Sessões assistidas funcionam sem ele:</strong> enquanto o app está aberto, ele roda o próprio servidor na sua sessão: mostra seu ID e sua senha, você aceita cada conexão recebida na tela, e conectar a outras máquinas funciona normalmente</li>
+            <li>✅ <strong>Pacote completo:</strong> o build Flutter do upstream na mesma estrutura (<code>/usr/share/rustdesk</code>, o comando <code>rustdesk</code>, a entrada de desktop, o manipulador de links <code>rustdesk://</code>, a unidade systemd), com dependências medidas nos binários do upstream, incluindo as bibliotecas carregadas em tempo de execução (libxdo, VA-API, PulseAudio, GStreamer e seu plugin PipeWire), e declaradas para instalar em toda suíte suportada</li>
+            <li>✅ <strong>Substitui o .deb do upstream:</strong> mesmo nome de pacote e mesma estrutura de arquivos do .deb do upstream, então instalar por cima atualiza no lugar. O serviço continua ativado, como o upstream deixou, em vez de cortar em silêncio uma máquina que talvez seja acessada remotamente; <code>sudo systemctl disable --now rustdesk</code> o desliga</li>
+            <li>✅ <strong>Atualizações automáticas:</strong> os pacotes são atualizados poucas horas após cada lançamento upstream</li>
+            <li>✅ <strong>Três arquiteturas:</strong> amd64 e arm64 em todas as versões suportadas do Ubuntu; riscv64 só no Ubuntu 24.04, 25.10 e 26.04, porque o upstream compila contra a glibc 2.38 e a libsodium 23: o 22.04 é antigo demais, e o 26.10 já passou para a libsodium 26. Sem armhf: o único build armv7 do upstream inclui a biblioteca proprietária Sciter</li>
+            <li>✅ <strong>Multi-distribuição:</strong> funciona no Ubuntu 22.04, 24.04, 25.10, 26.04 e 26.10</li>
+            <li>✅ <strong>Manutenção simples:</strong> atualizações com os comandos apt de sempre</li>
+        </ul>
+
+        <h3>📦 Repositório de build do pacote</h3>
+        <p>Os pacotes Ubuntu são construídos e mantidos automaticamente neste repositório do GitHub:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/rustdesk-debian" target="_blank" rel="noopener">🖱️ rustdesk-debian</a> - Builds dos últimos lançamentos</li>
+        </ul>
+
+        <h3>🔗 Pacotes relacionados</h3>
+        <p>Também disponíveis no deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-headscale-in-ubuntu.html">Headscale</a> - Servidor de controle Tailscale auto-hospedado</li>
+            <li><a href="/install-latest-localsend-in-ubuntu.html">LocalSend</a> - Compartilhe arquivos com dispositivos próximos pela rede local, sem nuvem</li>
+            <li><a href="/install-latest-copyq-in-ubuntu.html">CopyQ</a> - Gerenciador de área de transferência que guarda um histórico pesquisável de textos e imagens</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal para:</strong> quem ajuda a família ou os colegas com o computador, quem quer acessar as próprias máquinas em casa ou no escritório, e equipes que querem suporte remoto por um servidor próprio em vez da nuvem de outra empresa.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ Perguntas frequentes</h2>
+<details><summary>O RustDesk está nos repositórios oficiais do Ubuntu?</summary><p>Não, RustDesk não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo RustDesk 1.5.5.</p></details>
+<details><summary>Como instalo o RustDesk mais recente no Ubuntu?</summary><p>Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install rustdesk. Novos lançamentos chegam pelo sudo apt upgrade normal.</p></details>
+<details><summary>Os pacotes são assinados e como são construídos?</summary><p>Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar.</p></details>
+<details><summary>Quais versões do Ubuntu são suportadas?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble e 25.10 Questing.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O RustDesk está nos repositórios oficiais do Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Não, RustDesk não está empacotado nos arquivos oficiais do Ubuntu. Este repositório é atualmente a única fonte apt, oferecendo RustDesk 1.5.5."}}, {"@type": "Question", "name": "Como instalo o RustDesk mais recente no Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Adicione o repositório deb.griffo.io uma única vez com as instruções acima e execute: sudo apt install rustdesk. Novos lançamentos chegam pelo sudo apt upgrade normal."}}, {"@type": "Question", "name": "Os pacotes são assinados e como são construídos?", "acceptedAnswer": {"@type": "Answer", "text": "Cada pacote é assinado com a chave GPG do repositório (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) e construído a partir de lançamentos upstream em repositórios públicos do GitHub que qualquer pessoa pode inspecionar."}}, {"@type": "Question", "name": "Quais versões do Ubuntu são suportadas?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble e 25.10 Questing."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/pt-br/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Ferramentas de desenvolvimento atualizadas para Debian e Ubuntu, empacotadas, assinadas e entregues pelo apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Ferramentas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminais</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Ferramentas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes e linguagens</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Armazenamento e backup</a></li><li><a href="/media-for-debian-ubuntu.html">Mídia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Saiba mais</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Como os pacotes são construídos</a></li>
+        <li><a href="/supported-architectures.html">Arquiteturas</a></li>
+        <li><a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projeto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositório gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Termos e Condições</a></li>
+        <li><a href="/pt-br/privacy.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Alternar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest RustDesk on Ubuntu",
+ "description": "Complete guide to installing the latest RustDesk open-source remote desktop client on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "RustDesk",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An open-source remote desktop client and self-hostable TeamViewer alternative: control other computers or give remote access to yours, with file transfer, clipboard sync, audio and chat, through public or self-hosted ID and relay servers",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "image": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/assets/img/tools/rustdesk-logo.webp",
+   "width": 96,
+   "height": 96
+  },
+  "url": "https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html",
+  "url": "https://deb.griffo.io/pt-br/install-latest-rustdesk-in-ubuntu.html",
+  "inLanguage": "pt-BR"
+ },
+ "inLanguage": "pt-BR"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
