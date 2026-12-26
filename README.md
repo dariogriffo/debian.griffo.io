@@ -124,6 +124,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [OpenCode](https://github.com/anomalyco/opencode) - Open source AI coding agent: opencode is the desktop app, opencode-cli the terminal agent (install side by side)
 - [ouch](https://github.com/ouch-org/ouch) - Obvious Unified Compression Helper: painless compression and decompression in the terminal, picking the format from the file extension (`ouch compress`, `ouch decompress`, `ouch list`); tar, zip, 7z, gz, xz, lzma, lzip, bz2, bz3, lz4, Snappy, zstd and brotli, plus RAR decompression, all built in; with man pages and bash/fish/zsh completions (command: ouch)
 - [scc](https://github.com/boyter/scc) - Sloc, Cloc and Code: a very fast code counter that reports lines of code, blanks and comments for 300+ languages, with complexity estimates, COCOMO/LOCOMO cost estimates, git hotspot and coupling reports, HTML output and an MCP server mode (command: scc)
+- [Glow](https://github.com/charmbracelet/glow) - Render Markdown in the terminal with pizzazz: styled headings, tables, syntax-highlighted code, clickable links and inline images in Kitty/Sixel terminals, plus a TUI to browse your Markdown files; reads files, directories, stdin, URLs and github.com/owner/repo READMEs (command: glow)
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -247,6 +248,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [opencode-debian](https://github.com/dariogriffo/opencode-debian) - OpenCode desktop app (opencode) and terminal agent (opencode-cli)
 - [ouch-debian](https://github.com/dariogriffo/ouch-debian) - ouch, compress and decompress any archive format from the terminal
 - [scc-debian](https://github.com/dariogriffo/scc-debian) - scc, fast code counter with complexity and COCOMO estimates
+- [glow-debian](https://github.com/dariogriffo/glow-debian) - Glow, render Markdown in the terminal
 
 ## 🐧 Supported Debian Distributions
 
@@ -314,6 +316,7 @@ sudo apt install -y television   # Fuzzy finder (command: tv)
 sudo apt install -y btm          # Process/system monitor
 sudo apt install -y rgrc         # Colorize command output (grc-style, fast)
 sudo apt install -y tldr         # Simplified man pages (Debian trixie+ only)
+sudo apt install -y glow         # Render Markdown in the terminal, with a TUI file browser
 
 # Development Tools
 sudo apt install -y lazygit         # Git terminal UI
@@ -430,7 +433,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow
 ```
 
 ## ⚠️ Important Information
