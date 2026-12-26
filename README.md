@@ -45,6 +45,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [difftastic](https://difftastic.wilfred.me.uk/) - Structural diff that compares syntax, not lines (difft)
 - [GitUI](https://github.com/gitui-org/gitui) - Blazing fast terminal UI for git
 - [rclone](https://rclone.org) - rsync for cloud storage, with mount and serve
+- [croc](https://github.com/schollz/croc) - Send files and folders between computers with a short code
 - [Serie](https://github.com/lusingander/serie) - Rich git commit graph in your terminal
 - [Television](https://github.com/alexpasmantier/television) - Very fast, hackable fuzzy finder (tv)
 - [workmux](https://github.com/raine/workmux) - git worktrees + tmux windows for parallel development
@@ -163,6 +164,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [difftastic-debian](https://github.com/dariogriffo/difftastic-debian) - Structural diff tool
 - [gitui-debian](https://github.com/dariogriffo/gitui-debian) - Terminal UI for git
 - [rclone-debian](https://github.com/dariogriffo/rclone-debian) - Cloud storage sync
+- [croc-debian](https://github.com/dariogriffo/croc-debian) - croc, send files with a code phrase
 - [serie-debian](https://github.com/dariogriffo/serie-debian) - Git commit graph viewer
 - [television-debian](https://github.com/dariogriffo/television-debian) - Fuzzy finder
 - [workmux-debian](https://github.com/dariogriffo/workmux-debian) - git worktree + tmux workflow tool
@@ -382,6 +384,7 @@ sudo apt install -y unregistry   # Container registry
 sudo apt install -y uncloud      # Container orchestration
 sudo apt install -y docker-pussh # Docker over SSH
 sudo apt install -y rclone       # Sync files with cloud storage
+sudo apt install -y croc            # Send files between computers with a code
 sudo apt install -y restic       # Deduplicating, encrypted backups
 
 # Application Launchers & Runtimes
@@ -415,7 +418,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc
 ```
 
 ## ⚠️ Important Information
