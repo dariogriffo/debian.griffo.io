@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 ty Python 类型检查器</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 ty 1.5.0，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。极快的 Python 类型检查器和语言服务器。">
+<meta name="keywords" content="ty ubuntu, 安装 ty, ty apt, ty 类型检查器, python 类型检查, astral ty, ty 语言服务器, mypy 替代, pyright 替代, ubuntu 软件包, jammy, noble, questing, resolute, stonking, apt ty">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 ty Python 类型检查器">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 ty 1.5.0，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。极快的 Python 类型检查器和语言服务器。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 ty Python 类型检查器">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 ty 1.5.0，官方 Ubuntu 软件源中并没有收录。GPG 签名，上游发布后数小时内重新构建。极快的 Python 类型检查器和语言服务器。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-ty-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 124 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 124 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>124 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：124 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🩺 在 Ubuntu 上安装最新版 ty</h1>
+        <p class="subtitle">由 Astral 用 Rust 编写的极快 Python 类型检查器和语言服务器</p>
+        <div class="version-badge">最新版本：1.5.0 · 更新于 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.5.0 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">🚫 未收录</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-ty-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-ty-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-ty-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-ty-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-ty-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 ty？</h2>
+        <p>ty 是一个<strong>极快的 Python 类型检查器和语言服务器</strong>，由 Ruff 和 uv 的开发者 Astral 用 Rust 编写。<code>ty check</code> 对整个项目或你指定的文件和目录做类型检查，配置读取自 <code>pyproject.toml</code> 中的 <code>[tool.ty]</code> 表或 <code>ty.toml</code>。<code>ty server</code> 把同一个检查器作为语言服务器运行，为编辑器提供诊断、补全、跳转到定义、查找引用、悬停提示和内嵌提示。上游自己的基准测试显示它比 mypy 和 Pyright 快 10 到 100 倍。采用 MIT 许可证，软件包和命令都叫 <code>ty</code>。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> ty 在经历了一长串 0.0.x 预览版之后，于 2026 年 12 月 1 日发布 1.0，而上游的版本策略说明次版本可能报告新的类型错误，所以本机上的版本应当与 CI 中的一致。从 22.04 到 26.10，没有任何 Ubuntu 版本提供 ty。本仓库使用与 Debian 相同的包名 <code>ty</code>，所以 <code>apt install ty</code> 在每个版本上都能用，<code>apt upgrade</code> 会让它保持最新。
+        </div>
+
+        <h3>⚡ ty 的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔎 理解项目结构的检查</h4>
+                <p><code>ty check</code> 向上查找最近的 <code>pyproject.toml</code> 或 <code>ty.toml</code>，把它所在目录当作项目根目录，使用那里的 <code>.venv</code> 解析第三方导入，并从 <code>requires-python</code> 取得目标 Python 版本。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧠 同时也是语言服务器</h4>
+                <p><code>ty server</code> 实现语言服务器协议：边输入边诊断、补全、跳转到定义、查找引用、悬停提示和内嵌提示，可用于 VS Code、Neovim、Zed、PyCharm、Emacs 或任何支持 LSP 的编辑器。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📋 带上下文的诊断</h4>
+                <p>每个错误都会显示出问题的代码以及解释它的位置，例如类型不匹配的那个参数。<code>--output-format</code> 可以切换为每行一条诊断、GitHub 或 GitLab 注释、JUnit XML 或 SARIF。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ 规则级别与覆盖</h4>
+                <p>每条规则都可以在 <code>[tool.ty.rules]</code> 中设为 <code>error</code>、<code>warn</code> 或 <code>ignore</code>，在 <code>[[tool.ty.overrides]]</code> 中按路径设置，或用 <code>--error</code>、<code>--warn</code> 和 <code>--ignore</code> 只对单次运行生效。<code>ty explain rule</code> 会说明每条规则。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🤫 渐进式采用</h4>
+                <p><code># ty: ignore[规则]</code> 在一行上屏蔽一条规则，标准的 <code># type: ignore</code> 同样有效。<code>ty check --add-ignore</code> 会为当前每条诊断加上这样的注释，让已有代码库从零错误开始，再逐步修复。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>👀 监视模式</h4>
+                <p><code>ty check --watch</code> 持续运行，并在你修改文件时重新检查相关文件，适合在编辑器旁开一个终端，而不用语言服务器。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 124 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 124 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。ty 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 ty</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 ty</span>
+sudo apt install ty
+
+<span class="comment"># 验证安装</span>
+ty --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 ty</span>
+apt install ty
+
+<span class="comment"># 验证安装</span>
+ty --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 在 Python 项目中：检查项目根目录下的所有内容</span>
+<span class="comment">#（ty 会向上查找最近的 pyproject.toml 或 ty.toml）</span>
+ty check
+
+<span class="comment"># 或者只检查你指定的文件和目录</span>
+ty check src/ tests/
+
+<span class="comment"># 查看某条规则检查什么、为什么</span>
+ty explain rule invalid-argument-type</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>在 pyproject.toml 中配置 ty：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 目标版本、规则级别和按路径的覆盖都放在 [tool.ty] 下</span>
+cat &gt;&gt; pyproject.toml &lt;&lt;&#039;EOF&#039;
+
+[tool.ty.environment]
+python-version = &quot;3.12&quot;
+
+[tool.ty.rules]
+possibly-unresolved-reference = &quot;warn&quot;
+
+[[tool.ty.overrides]]
+include = [&quot;tests/**&quot;]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = &quot;ignore&quot;
+EOF
+
+<span class="comment"># ty.toml 使用相同的键，只是不带 tool.ty 前缀，并且优先于 pyproject.toml</span>
+ty check</code></pre></div>
+
+        <p><strong>虚拟环境与 CI：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 从指定的虚拟环境或解释器解析第三方导入</span>
+ty check --python .venv
+
+<span class="comment"># 按与本机不同的 Python 版本或平台检查</span>
+ty check --python-version 3.10 --python-platform linux
+
+<span class="comment"># 每行一条诊断，或输出 GitHub Actions 注释</span>
+ty check --output-format concise
+ty check --output-format github
+
+<span class="comment"># 有警告时也以 1 退出</span>
+ty check --error-on-warning</code></pre></div>
+
+        <p><strong>在已有代码库中引入 ty：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 为当前每条诊断添加 ty: ignore 注释，之后再逐步修复</span>
+ty check --add-ignore
+
+<span class="comment"># 只在本次运行中调整规则级别，不改配置</span>
+ty check --warn invalid-assignment --ignore possibly-unresolved-reference
+
+<span class="comment"># 文件变化时重新检查相关文件</span>
+ty check --watch
+
+<span class="comment"># 手动启动语言服务器（编辑器通常会替你启动）</span>
+ty server</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>ty 是 <code>PATH</code> 上的一个二进制文件，Python 环境中的其他工具可以直接调用它：</p>
+            <ul>
+                <li><strong>uv：</strong> ty 使用 uv 在项目根目录创建的 <code>.venv</code> 来解析第三方导入，并从同一个 <code>pyproject.toml</code> 读取 <code>requires-python</code>；uv 也由本仓库提供</li>
+                <li><strong>Ruff：</strong> Ruff 负责 lint 和格式化，ty 负责类型检查；两者都在 <code>pyproject.toml</code> 中配置，分别位于 <code>[tool.ruff]</code> 和 <code>[tool.ty]</code>，都出自 Astral</li>
+                <li><strong>VS Code：</strong> VS Code Marketplace 中 Astral 的 ty 扩展提供语言服务器，并关闭 Python 扩展自带的语言服务器</li>
+                <li><strong>Neovim、Zed 和其他编辑器：</strong> nvim-lspconfig 自带 <code>ty</code> 配置（<code>vim.lsp.enable('ty')</code>），Zed 开箱即带 ty，任何支持 LSP 的编辑器都可以启动 <code>ty server</code></li>
+                <li><strong>CI：</strong> <code>--output-format github</code>、<code>gitlab</code>、<code>junit</code> 或 <code>sarif</code> 用于注释和报告，<code>--error-on-warning</code> 或 <code>--exit-zero</code> 决定什么情况下构建失败</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 从 22.04 到 26.10 的所有版本都没有打包 ty</li>
+                <li><strong>上游的 .deb：</strong> 上游不提供 .deb，只有 PyPI（<code>pip</code>、<code>pipx</code>、<code>uv tool install ty</code>）、一个 <code>curl | sh</code> 安装脚本和 GitHub 上的压缩包，apt 都无法更新它们</li>
+                <li><strong>从源码构建：</strong> ty 在 Ruff 仓库中开发，需要 Rust 工具链和那个仓库的克隆，得到的是 apt 一无所知的二进制文件</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>与官方源相同的包名：</strong> <code>ty</code>，与 Debian 的叫法完全一致，所以一句普通的 <code>sudo apt install ty</code> 在每个版本上都能安装。在 Forky 和 Sid 上，一次普通的 <code>apt upgrade</code> 就会原地替换官方源中较旧的构建</li>
+            <li>✅ <strong>官方构建：</strong> 上游自己的发布版二进制文件原样放在 <code>/usr/bin/ty</code>，并对照上游的 sha256 文件核对；手册页放在 Debian 软件包所用的位置，另外加上 bash、zsh 和 fish 补全</li>
+            <li>✅ <strong>通过 apt 更新：</strong> ty 没有自我更新功能，新版本通过 <code>apt upgrade</code> 到来</li>
+            <li>✅ <strong>依赖轻量：</strong> amd64、arm64、armel、armhf 和 i386 上是无依赖的静态 musl 构建；ppc64el、s390x 和 riscv64 上是 glibc 构建，后者还需要 <code>libatomic1</code></li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>八种架构：</strong> amd64、arm64、armhf、ppc64el 和 s390x 支持所有版本，riscv64 支持除 Bookworm 外的所有版本，armel 和 i386 仅限 Debian</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/ty-debian" target="_blank" rel="noopener">🩺 ty-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-ruff-in-ubuntu.html">Ruff</a> - 极快的 Python linter 和代码格式化工具，同样出自 Astral</li>
+            <li><a href="/install-latest-uv-in-ubuntu.html">uv</a> - Astral 的 Python 包和项目管理器，ty 会读取它创建的 <code>.venv</code></li>
+            <li><a href="/install-latest-prek-in-ubuntu.html">prek</a> - 快速的 Git hook 管理器，可以在每次提交前运行 ty 之类的检查</li>
+            <li><a href="/install-latest-zed-in-ubuntu.html">Zed</a> - 快速的代码编辑器，内置 ty 作为 Python 语言服务器</li>
+            <li><a href="/install-latest-typos-in-ubuntu.html">typos</a> - 源代码拼写检查器，可放进同一条 CI 流水线</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> 想用一个二进制文件同时在 CI 和编辑器里做类型检查的 Python 开发者，逐步为已有代码库添加类型注解的团队，想通过 apt 获得 Astral 其余工具的 Ruff 和 uv 用户，以及想在 Forky 或 Sid 上用当前 ty 而不是官方源旧构建的人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>ty 在官方 Ubuntu 软件源中吗？</summary><p>不在, 官方 Ubuntu 源没有打包 ty。本仓库目前是唯一的 apt 来源，提供 ty 1.5.0。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 ty？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install ty。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ty 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "不在, 官方 Ubuntu 源没有打包 ty。本仓库目前是唯一的 apt 来源，提供 ty 1.5.0。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 ty？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install ty。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest ty on Ubuntu",
+ "description": "Complete guide to installing the latest ty Python type checker and language server on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "ty",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An extremely fast Python type checker and language server from Astral, written in Rust: ty check type-checks a project configured in pyproject.toml or ty.toml, and ty server gives editors diagnostics, completions and code navigation",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

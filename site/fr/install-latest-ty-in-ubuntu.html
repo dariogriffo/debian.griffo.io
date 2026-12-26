@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Installer ty, vérificateur de types Python, sur Ubuntu</title>
+<meta name="description" content="Le vérificateur de types Python ty 1.5.0 via apt sur Jammy, Noble, Questing, Resolute et Stonking — absent des dépôts Ubuntu.">
+<meta name="keywords" content="ty ubuntu, installer ty ubuntu, ty apt, vérificateur de types ty, vérificateur de types python, astral ty, serveur de langage ty, alternative à mypy, alternative à pyright, paquets ubuntu, jammy, noble, questing, resolute, stonking, apt ty">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html">
+<meta property="og:title" content="Installer ty, vérificateur de types Python, sur Ubuntu">
+<meta property="og:description" content="Le vérificateur de types Python ty 1.5.0 via apt sur Jammy, Noble, Questing, Resolute et Stonking — absent des dépôts Ubuntu.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html">
+<meta property="twitter:title" content="Installer ty, vérificateur de types Python, sur Ubuntu">
+<meta property="twitter:description" content="Le vérificateur de types Python ty 1.5.0 via apt sur Jammy, Noble, Questing, Resolute et Stonking — absent des dépôts Ubuntu.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-ty-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-ty-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/fr/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Outils<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Travail</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminaux</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Éditeurs et IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Outils shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Développement</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes et langages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Tout le reste</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Stockage et sauvegarde</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Médias</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/fr/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Les 124 outils</b><small>Le catalogue complet</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Essayez d'abord gratuitement</b><small>Le miroir gratuit ne demande aucun compte. Il a au plus deux mois de retard sur upstream, et les correctifs de sécurité arrivent immédiatement.</small><span class="mega-card-go">Utiliser le miroir gratuit →</span></a></div></li>
+    <li><a href="/fr/#install">Installation</a></li>
+    <li><a href="/fr/#versions">Versions</a></li>
+    <li><a href="/fr/#reviews">Avis</a></li>
+    <li><a href="/fr/#pricing">Tarifs</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/fr/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Sous le capot</b><small>Signature, sources et chaîne de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Comment les paquets sont construits</b><small>Scripts de build publics, logs CI et paquets source</small></span></a><a class="mega-item" href="/fr/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Comment fonctionne l'accès</b><small>Identifiants, renouvellement, résiliation, remboursements</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Quel outil pour quel processeur</small></span></a><a class="mega-item" href="/fr/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt renvoie 401 ?</b><small>Ce qu'elle signifie et les trois solutions</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Dépôts de packaging et discussions</small></span></a></div></li>
+    <li><a href="/fr/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Choisir la langue"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Français</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-ty-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/fr/#pricing" class="nav-cta">Voir les offres</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Afficher le menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/fr/#packages" class="mobile-menu-link" data-index="01">Paquets</a>
+      <a href="/fr/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/fr/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/fr/#source" class="mobile-menu-link" data-index="04">Sources</a>
+      <a href="/fr/#reviews" class="mobile-menu-link" data-index="05">Avis</a>
+      <a href="/fr/#pricing" class="mobile-menu-link" data-index="06">Tarifs</a>
+      <a href="/fr/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Outils</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminaux</a><a href="/editors-for-debian-ubuntu.html">✍️ Éditeurs et IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Outils shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes et langages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Stockage et sauvegarde</a><a href="/media-for-debian-ubuntu.html">🎧 Médias</a></div><p class="mobile-menu-h">Ressources</p><div class="mobile-menu-grid"><a href="/fr/#packages">📦 Les 124 outils</a><a href="/fr/#source">🔍 Sous le capot</a><a href="/how-packages-are-built.html">🛠️ Comment les paquets sont construits</a><a href="/fr/how-subscriptions-work.html">🔑 Comment fonctionne l'accès</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/fr/#pricing" class="btn-primary">Voir les offres</a>
+      <p class="mobile-menu-note"><a href="/free.html">Dépôt gratuit</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progression du défilement">
+  <span class="side-label">Défiler</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Statut">
+  <span class="side-label">Statut</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Plus que {n} jours" data-promo-last="Dernier jour"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Soldes de Noël : −20 % sur toutes les formules.</strong> <span data-amount="12">€12</span> par an ou <span data-amount="120">€120</span> à vie, jusqu’au 31 décembre seulement.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/fr/#pricing">Profiter de −20 % &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>124 outils de développement, toujours à jour</strong> — chaque nouvelle version upstream arrive dans <code>apt</code> en quelques heures.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Rejoindre le Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Le miroir apt nécessite un abonnement.
+      <a href="/fr/#pricing">Voir les tarifs</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Dépôt gratuit : 7 outils sur 124</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/fr/apt-401-unauthorized.html">apt renvoie 401 ?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🩺 Installer le dernier ty sur Ubuntu</h1>
+        <p class="subtitle">Un vérificateur de types et serveur de langage Python extrêmement rapide, écrit en Rust par Astral</p>
+        <div class="version-badge">Dernière version : 1.5.0 · mis à jour le 2026-12-26</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.5.0 ✅</td></tr>
+<tr><td>Ubuntu officiel</td><td class="vc-lose">🚫 non empaqueté</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Retour à l'accueil</a>
+
+        <div class="notice-box"><strong>📌 Installation sur une version précise ?</strong> <a href="/install-ty-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-ty-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-ty-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-ty-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-ty-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>Qu'est-ce que ty ?</h2>
+        <p>ty est un <strong>vérificateur de types et serveur de langage Python extrêmement rapide</strong>, écrit en Rust par Astral, les créateurs de Ruff et uv. <code>ty check</code> vérifie les types d'un projet, ou seulement des fichiers et répertoires que vous indiquez, et lit sa configuration dans la table <code>[tool.ty]</code> de <code>pyproject.toml</code> ou dans un <code>ty.toml</code>. <code>ty server</code> lance le même vérificateur comme serveur de langage, pour que votre éditeur en tire diagnostics, complétion, aller à la définition, recherche de références, survol et inlay hints. Selon les benchmarks d'upstream lui-même, il est 10 à 100 fois plus rapide que mypy et Pyright. Il est sous licence MIT, et le paquet comme la commande s'appellent <code>ty</code>.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Pourquoi la dernière version compte :</strong> ty est passé en 1.0 le 1er décembre 2026 après une longue série de préversions 0.0.x, et la politique de versions d'upstream indique qu'une version mineure peut signaler de nouvelles erreurs de type : la version sur votre machine doit donc correspondre à celle de la CI. Aucune version d'Ubuntu de 22.04 à 26.10 ne fournit ty. Ce dépôt utilise le même nom de paquet que Debian, <code>ty</code>, donc <code>apt install ty</code> fonctionne sur chaque version et <code>apt upgrade</code> le garde à jour.
+        </div>
+
+        <h3>⚡ Fonctionnalités clés de ty</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>🔎 Une vérification qui connaît le projet</h4>
+                <p><code>ty check</code> remonte jusqu'au <code>pyproject.toml</code> ou <code>ty.toml</code> le plus proche, en fait la racine du projet, utilise le <code>.venv</code> qui s'y trouve pour les imports tiers et prend la version de Python cible dans <code>requires-python</code>.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🧠 Aussi un serveur de langage</h4>
+                <p><code>ty server</code> parle le Language Server Protocol : diagnostics pendant la frappe, complétion, aller à la définition, recherche de références, survol et inlay hints, dans VS Code, Neovim, Zed, PyCharm, Emacs ou tout autre éditeur LSP.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📋 Des diagnostics avec contexte</h4>
+                <p>Chaque erreur montre le code fautif et l'endroit qui l'explique, comme le paramètre dont le type ne correspondait pas. <code>--output-format</code> passe à une ligne par diagnostic, aux annotations GitHub ou GitLab, à JUnit XML ou à SARIF.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚙️ Niveaux de règles et surcharges</h4>
+                <p>Chaque règle peut valoir <code>error</code>, <code>warn</code> ou <code>ignore</code> dans <code>[tool.ty.rules]</code>, par chemin dans <code>[[tool.ty.overrides]]</code>, ou pour une seule exécution avec <code>--error</code>, <code>--warn</code> et <code>--ignore</code>. <code>ty explain rule</code> documente chacune.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🤫 Adoption progressive</h4>
+                <p><code># ty: ignore[règle]</code> fait taire une règle sur une ligne, et le <code># type: ignore</code> standard fonctionne aussi. <code>ty check --add-ignore</code> ajoute un tel commentaire pour chaque diagnostic actuel, pour qu'une base de code existante parte propre et se corrige au fil du temps.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>👀 Mode watch</h4>
+                <p><code>ty check --watch</code> reste lancé et revérifie les fichiers liés à ce que vous modifiez, pour un terminal à côté de l'éditeur plutôt qu'un serveur de langage.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Toujours en avance sur les dépôts officiels :</strong> Debian et Ubuntu gèlent les versions des paquets à la sortie d'une release. Ce dépôt publie les nouvelles versions upstream généralement en quelques heures. Un simple <code>apt upgrade</code> vous maintient sur la dernière version.
+        </div>
+
+        <h2>📦 Installation depuis deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choisissez comment exécuter les commandes"><span class="variant-toggle-label">Exécuter les commandes</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">avec sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">en root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Étape 1 : ajouter le dépôt</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Un dépôt gratuit couvre 7 outils sur 124.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> ne demande ni compte ni abonnement, mais ne contient que 7 des 124 outils : cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud et Zed. ty n'en fait pas partie, le dépôt ci-dessus est donc sa seule source apt ; le .deb lui-même reste gratuit sur GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">Comment fonctionne le dépôt gratuit →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Étape 2 : installer ty</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Installer le dernier ty</span>
+sudo apt install ty
+
+<span class="comment"># Vérifier l&#039;installation</span>
+ty --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Installer le dernier ty</span>
+apt install ty
+
+<span class="comment"># Vérifier l&#039;installation</span>
+ty --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Étape 3 : premier lancement</h3>
+            <div class="code-block"><pre><code><span class="comment"># Dans un projet Python : vérifier tout ce qui se trouve sous la racine du projet</span>
+<span class="comment"># (ty remonte jusqu&#039;au pyproject.toml ou ty.toml le plus proche)</span>
+ty check
+
+<span class="comment"># Ou vérifier seulement les fichiers et répertoires indiqués</span>
+ty check src/ tests/
+
+<span class="comment"># Lire ce qu&#039;une règle détecte, et pourquoi</span>
+ty explain rule invalid-argument-type</code></pre></div>
+        </div>
+
+        <h3>🎯 Exemples d'utilisation de base</h3>
+
+        <p><strong>Configurer ty dans pyproject.toml :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Version cible, niveaux de règles et surcharges par chemin se placent sous [tool.ty]</span>
+cat &gt;&gt; pyproject.toml &lt;&lt;&#039;EOF&#039;
+
+[tool.ty.environment]
+python-version = &quot;3.12&quot;
+
+[tool.ty.rules]
+possibly-unresolved-reference = &quot;warn&quot;
+
+[[tool.ty.overrides]]
+include = [&quot;tests/**&quot;]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = &quot;ignore&quot;
+EOF
+
+<span class="comment"># Un ty.toml prend les mêmes clés sans le préfixe tool.ty, et l&#039;emporte sur pyproject.toml</span>
+ty check</code></pre></div>
+
+        <p><strong>Environnements et CI :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Résoudre les imports tiers depuis un environnement virtuel ou un interpréteur donné</span>
+ty check --python .venv
+
+<span class="comment"># Vérifier pour une autre version de Python ou une autre plateforme que la locale</span>
+ty check --python-version 3.10 --python-platform linux
+
+<span class="comment"># Un diagnostic par ligne, ou des annotations pour GitHub Actions</span>
+ty check --output-format concise
+ty check --output-format github
+
+<span class="comment"># Sortir avec 1 aussi sur les avertissements, pas seulement sur les erreurs</span>
+ty check --error-on-warning</code></pre></div>
+
+        <p><strong>Adopter ty dans une base de code existante :</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Ajouter un commentaire ty: ignore pour chaque diagnostic actuel, puis corriger au fil du temps</span>
+ty check --add-ignore
+
+<span class="comment"># Changer le niveau d&#039;une règle pour une exécution sans toucher à la configuration</span>
+ty check --warn invalid-assignment --ignore possibly-unresolved-reference
+
+<span class="comment"># Revérifier les fichiers liés à chaque modification</span>
+ty check --watch
+
+<span class="comment"># Lancer soi-même le serveur de langage (les éditeurs le font normalement pour vous)</span>
+ty server</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Intégrations</h4>
+            <p>ty est un seul binaire dans votre <code>PATH</code>, le reste d'un environnement Python peut donc l'appeler directement :</p>
+            <ul>
+                <li><strong>uv :</strong> ty utilise le <code>.venv</code> créé par uv à la racine du projet pour résoudre les imports tiers, et lit <code>requires-python</code> dans le même <code>pyproject.toml</code> ; uv est aussi servi par ce dépôt</li>
+                <li><strong>Ruff :</strong> Ruff analyse et formate, ty vérifie les types ; les deux se configurent dans <code>pyproject.toml</code>, sous <code>[tool.ruff]</code> et <code>[tool.ty]</code>, et les deux viennent d'Astral</li>
+                <li><strong>VS Code :</strong> l'extension ty d'Astral, sur le VS Code Marketplace, fournit le serveur de langage et désactive celui de l'extension Python</li>
+                <li><strong>Neovim, Zed et autres éditeurs :</strong> nvim-lspconfig fournit une configuration <code>ty</code> (<code>vim.lsp.enable('ty')</code>), Zed inclut ty d'office, et tout éditeur LSP peut lancer <code>ty server</code></li>
+                <li><strong>CI :</strong> <code>--output-format github</code>, <code>gitlab</code>, <code>junit</code> ou <code>sarif</code> pour les annotations et les rapports, et <code>--error-on-warning</code> ou <code>--exit-zero</code> pour choisir ce qui fait échouer le build</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Pourquoi choisir deb.griffo.io ?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Comparaison des dépôts :</strong>
+            <ul>
+                <li><strong>Ubuntu officiel :</strong> ne package ty dans aucune version de 22.04 à 26.10</li>
+                <li><strong>Le .deb upstream :</strong> il n'y en a pas ; upstream propose PyPI (<code>pip</code>, <code>pipx</code>, <code>uv tool install ty</code>), un installeur <code>curl | sh</code> et des archives sur GitHub, qu'apt ne sait mettre à jour pour aucun</li>
+                <li><strong>Compiler depuis les sources :</strong> ty est développé dans le dépôt de Ruff, donc une toolchain Rust et un clone de ce dépôt, pour un binaire dont apt ne sait rien</li>
+                <li><strong>deb.griffo.io:</strong> dernière version avec mises à jour automatiques</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Même nom de paquet que les archives :</strong> <code>ty</code>, exactement comme Debian l'appelle, donc un simple <code>sudo apt install ty</code> fonctionne sur chaque version. Sur Forky et Sid, un <code>apt upgrade</code> normal remplace sur place le build plus ancien de l'archive</li>
+            <li>✅ <strong>Le build officiel :</strong> le binaire de la version upstream dans <code>/usr/bin/ty</code>, inchangé et vérifié avec les fichiers sha256 d'upstream, avec la page de manuel là où le paquet Debian la met, plus des complétions bash, zsh et fish</li>
+            <li>✅ <strong>Mises à jour par apt :</strong> ty n'a pas de mise à jour automatique intégrée ; les nouvelles versions arrivent avec <code>apt upgrade</code></li>
+            <li>✅ <strong>Dépendances légères :</strong> des builds statiques musl sans dépendance sur amd64, arm64, armel, armhf et i386 ; des builds glibc sur ppc64el, s390x et riscv64, ce dernier tirant aussi <code>libatomic1</code></li>
+            <li>✅ <strong>Mises à jour automatiques :</strong> les paquets sont mis à jour quelques heures après chaque version upstream</li>
+            <li>✅ <strong>Huit architectures :</strong> amd64, arm64, armhf, ppc64el et s390x sur chaque version, riscv64 partout sauf Bookworm, armel et i386 sur Debian uniquement</li>
+            <li>✅ <strong>Multi-distribution :</strong> fonctionne sur Ubuntu 22.04, 24.04, 25.10, 26.04 et 26.10</li>
+            <li>✅ <strong>Maintenance simple :</strong> des mises à jour avec les commandes apt habituelles</li>
+        </ul>
+
+        <h3>📦 Dépôt de construction du paquet</h3>
+        <p>Les paquets Ubuntu sont construits et maintenus automatiquement dans ce dépôt GitHub :</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/ty-debian" target="_blank" rel="noopener">🩺 ty-debian</a> - Constructions des dernières versions</li>
+        </ul>
+
+        <h3>🔗 Paquets associés</h3>
+        <p>Également disponibles sur deb.griffo.io :</p>
+        <ul>
+            <li><a href="/install-latest-ruff-in-ubuntu.html">Ruff</a> - Un linter et formateur Python extrêmement rapide, lui aussi d'Astral</li>
+            <li><a href="/install-latest-uv-in-ubuntu.html">uv</a> - Le gestionnaire de paquets et de projets Python d'Astral, dont ty lit le <code>.venv</code></li>
+            <li><a href="/install-latest-prek-in-ubuntu.html">prek</a> - Un gestionnaire de hooks Git rapide, pour lancer des vérifications comme ty avant chaque commit</li>
+            <li><a href="/install-latest-zed-in-ubuntu.html">Zed</a> - Un éditeur de code rapide qui intègre ty comme serveur de langage Python</li>
+            <li><a href="/install-latest-typos-in-ubuntu.html">typos</a> - Un correcteur orthographique de code source pour la même pipeline de CI</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Parfait pour :</strong> les développeurs Python qui veulent la vérification de types en CI et dans l'éditeur avec un seul binaire, les équipes qui ajoutent des annotations de types petit à petit à une base de code existante, les utilisateurs de Ruff et uv qui veulent le reste des outils d'Astral via apt, et quiconque, sur Forky ou Sid, préfère le ty actuel au build plus ancien de l'archive.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ Questions fréquentes</h2>
+<details><summary>ty est-il dans les dépôts officiels de Ubuntu ?</summary><p>Non, ty n&#x27;est pas empaqueté dans les archives officielles de Ubuntu. Ce dépôt est actuellement la seule source apt et propose ty 1.5.0.</p></details>
+<details><summary>Comment installer le dernier ty sur Ubuntu ?</summary><p>Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install ty. Les nouvelles versions arrivent via le sudo apt upgrade habituel.</p></details>
+<details><summary>Les paquets sont-ils signés et comment sont-ils construits ?</summary><p>Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter.</p></details>
+<details><summary>Quelles versions de Ubuntu sont prises en charge ?</summary><p>Ubuntu 22.04 Jammy.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ty est-il dans les dépôts officiels de Ubuntu ?", "acceptedAnswer": {"@type": "Answer", "text": "Non, ty n'est pas empaqueté dans les archives officielles de Ubuntu. Ce dépôt est actuellement la seule source apt et propose ty 1.5.0."}}, {"@type": "Question", "name": "Comment installer le dernier ty sur Ubuntu ?", "acceptedAnswer": {"@type": "Answer", "text": "Ajoutez le dépôt deb.griffo.io une seule fois (instructions ci-dessus), puis exécutez : sudo apt install ty. Les nouvelles versions arrivent via le sudo apt upgrade habituel."}}, {"@type": "Question", "name": "Les paquets sont-ils signés et comment sont-ils construits ?", "acceptedAnswer": {"@type": "Answer", "text": "Chaque paquet est signé avec la clé GPG du dépôt (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) et construit à partir des versions upstream dans des dépôts GitHub publics que chacun peut inspecter."}}, {"@type": "Question", "name": "Quelles versions de Ubuntu sont prises en charge ?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/fr/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Des outils de développement à jour pour Debian et Ubuntu, empaquetés, signés et livrés par apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Outils</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminaux</a></li><li><a href="/editors-for-debian-ubuntu.html">Éditeurs et IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Outils shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes et langages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Stockage et sauvegarde</a></li><li><a href="/media-for-debian-ubuntu.html">Médias</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Comprendre</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Comment les paquets sont construits</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/fr/how-subscriptions-work.html">Comment fonctionne l'accès</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projet</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Dépôt gratuit</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Conditions Générales</a></li>
+        <li><a href="/fr/privacy.html">Confidentialité</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Tous droits réservés.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Changer de thème</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest ty on Ubuntu",
+ "description": "Complete guide to installing the latest ty Python type checker and language server on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-26",
+ "dateModified": "2026-12-26",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "ty",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "An extremely fast Python type checker and language server from Astral, written in Rust: ty check type-checks a project configured in pyproject.toml or ty.toml, and ty server gives editors diagnostics, completions and code navigation",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html",
+  "url": "https://deb.griffo.io/fr/install-latest-ty-in-ubuntu.html",
+  "inLanguage": "fr"
+ },
+ "inLanguage": "fr"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
