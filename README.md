@@ -127,6 +127,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [Glow](https://github.com/charmbracelet/glow) - Render Markdown in the terminal with pizzazz: styled headings, tables, syntax-highlighted code, clickable links and inline images in Kitty/Sixel terminals, plus a TUI to browse your Markdown files; reads files, directories, stdin, URLs and github.com/owner/repo READMEs (command: glow)
 - [NetBird](https://github.com/netbirdio/netbird) - NetBird client and daemon: a WireGuard-based zero trust mesh VPN with peer-to-peer WireGuard tunnels, NAT traversal, relays, access policies, network routes, private DNS and SSH between peers, managed on netbird.io's cloud or a self-hosted management server; installs and starts netbird.service, then `sudo netbird up` connects (desktop tray app netbird-ui not included) (command: netbird)
 - [age](https://github.com/FiloSottile/age) - A simple, modern and secure file encryption tool with small explicit keys, post-quantum keys by default, no config options and UNIX-style composability; encrypt to age recipients, SSH keys or a passphrase, with age-keygen, age-inspect and upstream's plugins (age-plugin-pq, -tag, -tagpq, -batchpass) (commands: age, age-keygen, age-inspect)
+- [rage](https://github.com/str4d/rage) - A Rust implementation of age: simple, modern and secure file encryption with post-quantum keys by default, SSH keys and passphrases; files are interchangeable with the Go age, and rage-mount mounts encrypted tar/zip archives read-only through FUSE (commands: rage, rage-keygen, rage-mount (amd64))
 
 Since Debian has a freeze and slow release policy, this repository provides **the latest versions** of these tools, updated automatically when new releases are available upstream.
 
@@ -253,6 +254,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [glow-debian](https://github.com/dariogriffo/glow-debian) - Glow, render Markdown in the terminal
 - [netbird-debian](https://github.com/dariogriffo/netbird-debian) - NetBird client and daemon, WireGuard-based zero trust mesh VPN
 - [age-debian](https://github.com/dariogriffo/age-debian) - age, simple modern and secure file encryption
+- [rage-debian](https://github.com/dariogriffo/rage-debian) - rage, Rust implementation of age file encryption
 
 ## 🐧 Supported Debian Distributions
 
@@ -360,6 +362,7 @@ sudo apt install -y terraform-docs  # Docs from Terraform/OpenTofu modules
 sudo apt install -y argocd          # Argo CD CLI, GitOps for Kubernetes
 sudo apt install -y sops            # Encrypted secrets in YAML/JSON/ENV/INI
 sudo apt install -y age             # Simple, modern file encryption (age, age-keygen, age-inspect)
+sudo apt install -y rage            # Rust age implementation (rage, rage-keygen, rage-mount)
 sudo apt install -y terragrunt      # OpenTofu/Terraform orchestrator
 sudo apt install -y flux            # Flux CD, GitOps for Kubernetes
 sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
@@ -439,7 +442,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage
 ```
 
 ## ⚠️ Important Information
