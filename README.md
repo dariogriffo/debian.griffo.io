@@ -113,6 +113,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [pnpm](https://github.com/pnpm/pnpm) - Fast, disk-space-efficient package manager for Node.js (standalone build, no Node needed)
 - [Biome](https://github.com/biomejs/biome) - Fast formatter and linter for JavaScript, TypeScript, JSON and CSS
 - [fnm](https://github.com/Schniz/fnm) - Fast and simple Node.js version manager
+- [mise](https://github.com/jdx/mise) - Dev tools, env vars and tasks in one CLI
 - [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
 - [grpcurl](https://github.com/fullstorydev/grpcurl) - Like cURL, but for gRPC: call and explore gRPC servers from the terminal
 - [restish](https://github.com/rest-sh/restish) - A CLI for REST-ish HTTP APIs with commands generated from OpenAPI
@@ -241,6 +242,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [pnpm-debian](https://github.com/dariogriffo/pnpm-debian) - pnpm, Node.js package manager (standalone)
 - [biome-debian](https://github.com/dariogriffo/biome-debian) - biome, JS/TS formatter and linter
 - [fnm-debian](https://github.com/dariogriffo/fnm-debian) - fnm, Node.js version manager
+- [mise-debian](https://github.com/dariogriffo/mise-debian) - mise, dev tools, env vars and tasks
 - [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
 - [grpcurl-debian](https://github.com/dariogriffo/grpcurl-debian) - grpcurl, curl for gRPC
 - [restish-debian](https://github.com/dariogriffo/restish-debian) - restish, a CLI for REST-ish HTTP APIs
@@ -339,6 +341,7 @@ sudo apt install -y ty              # Python type checker and language server
 sudo apt install -y pnpm            # Fast Node.js package manager (pn, pnpx, pnx)
 sudo apt install -y biome           # Formatter and linter for JS/TS/JSON/CSS
 sudo apt install -y fnm             # Node.js version manager
+sudo apt install -y mise            # Dev tool versions, env vars and tasks
 sudo apt install -y gitui           # Terminal UI for git
 sudo apt install -y difftastic      # Structural diff (command: difft)
 sudo apt install -y git-delta       # Syntax-highlighting pager for git (command: delta)
@@ -445,7 +448,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise
 ```
 
 ## ⚠️ Important Information
