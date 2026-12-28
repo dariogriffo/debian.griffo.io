@@ -24,6 +24,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [fd](https://github.com/sharkdp/fd) - A simple, fast and user-friendly alternative to find (command: fdfind, as in Debian)
 - [zoxide](https://github.com/ajeetdsouza/zoxide/) - Smarter cd command
 - [termusic](https://github.com/tramhao/termusic/) - Terminal music and podcast player
+- [qView](https://github.com/jurplel/qView) - A practical and minimal Qt image viewer that gets out of your way
 - [unregistry](https://github.com/psviderski/unregistry/) - Lightweight container registry
 - [uncloud](https://github.com/psviderski/uncloud/) - Container orchestration tool
 - [docker-pussh](https://github.com/psviderski/docker-pussh/) - Push Docker images over SSH
@@ -154,6 +155,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [fd-find-debian](https://github.com/dariogriffo/fd-find-debian) - fd-find, fast find alternative (fdfind)
 - [zoxide-debian](https://github.com/dariogriffo/zoxide-debian/) - Smart cd command
 - [termusic-debian](https://github.com/dariogriffo/termusic-debian/) - Terminal music player
+- [qview-debian](https://github.com/dariogriffo/qview-debian) - qView, a minimal Qt image viewer
 - [unregistry-debian](https://github.com/dariogriffo/unregistry-debian) - Container registry
 - [uncloud-debian](https://github.com/dariogriffo/uncloud-debian) - Container orchestration
 - [docker-pussh-debian](https://github.com/dariogriffo/docker-pussh-debian) - Docker over SSH
@@ -395,6 +397,7 @@ sudo apt install -y rtk-oss         # Cuts AI agent tokens spent on command outp
 sudo apt install -y lowfi               # Lofi music player
 sudo apt install -y lowfi-mpris         # Lofi music player with MPRIS media controls (instead of lowfi)
 sudo apt install -y termusic            # Terminal music player
+sudo apt install -y qview           # Minimal Qt image viewer
 sudo apt install -y cliamp              # Winamp-style terminal music player
 sudo apt install -y spotifast          # Native Spotify client
 sudo apt install -y yt-dlp              # Audio/video downloader
@@ -451,7 +454,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview
 ```
 
 ## ⚠️ Important Information
