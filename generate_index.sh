@@ -42,6 +42,69 @@ try_include_in() {
 
 try_include() { try_include_in "$reprepro_dir" main "$@"; }
 
+# Batched includes. Every run re-includes every staged file, and one reprepro
+# process per file opens the whole database each time: with thousands of
+# files that took the index step from minutes to most of an hour. reprepro
+# takes many .debs in one includedeb, includes every good one even when
+# another is rejected (exit status non-zero), and skips files it already has.
+# A rejected file is recorded from reprepro's own "ERROR: '<file>' cannot be
+# included" line, in the same "!! FAILED ... <file>" form auto_publish.sh
+# reads; if a batch fails and no file can be named, that batch falls back to
+# one include per file so the culprit is still recorded.
+include_debs_in() {
+    # include_debs_in <reprepro-dir> <lane> <dist> <deb...>
+    local rdir=$1 lane=$2 dist=$3; shift 3
+    local -a files=("$@") chunk
+    local i out rc bad named f
+    for ((i = 0; i < ${#files[@]}; i += 400)); do
+        chunk=("${files[@]:i:400}")
+        out=$(reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" --export=never \
+                       -C main includedeb "$dist" "${chunk[@]}" 2>&1) && rc=0 || rc=$?
+        printf '%s\n' "$out" | grep -v -e '^Skipping inclusion of ' \
+            -e "was modified but no index file was exported" \
+            -e "^Changes will only be visible after the next 'export'" || true
+        [[ $rc -eq 0 ]] && continue
+        named=0
+        while IFS= read -r bad; do
+            [[ -n "$bad" ]] || continue
+            echo "  !! FAILED ${lane} includedeb ${dist}: ${bad}" | tee -a "$FAILURES_FILE"
+            named=1
+        done < <(printf '%s\n' "$out" | sed -n "s/^ERROR: '\([^']*\.deb\)' .*/\1/p" | sort -u)
+        if [[ $named -eq 0 ]]; then
+            echo "  batch include failed without naming a file; retrying one by one"
+            for f in "${chunk[@]}"; do try_include_in "$rdir" "$lane" includedeb "$dist" "$f"; done
+        fi
+    done
+}
+
+# includedsc takes one .dsc per call, so sources the suite already holds at
+# that version are skipped up front instead of costing a process each. The
+# version in a .dsc file name has no epoch; the database's may (golang-defaults).
+include_dscs_in() {
+    # include_dscs_in <reprepro-dir> <lane> <dist> <dsc...>
+    local rdir=$1 lane=$2 dist=$3; shift 3
+    local -A have=()
+    local name ver dsc base
+    while read -r name ver; do
+        [[ -n "$name" ]] && have["${name}_${ver#*:}"]=1
+    done < <(reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" -T dsc \
+                      --list-format '${package} ${version}\n' list "$dist" 2>/dev/null)
+    for dsc in "$@"; do
+        base=$(basename "$dsc" .dsc)
+        [[ -n "${have[$base]:-}" ]] && continue
+        try_include_in "$rdir" "$lane" includedsc "$dist" "$dsc"
+    done
+}
+
+# Staged files for one suite, as real paths (dist-agnostic files are symlinks
+# into deb/common and src/common; reprepro needs the real location).
+staged() {
+    # staged <glob...>: prints the real path of each existing match
+    local f
+    for f in "$@"; do [[ -e "$f" ]] && readlink -f "$f"; done
+    return 0
+}
+
 # Versioned source series that keep only the newest series on the mirror.
 # Go ships each minor under its own source name (golang-1.27, golang-1.28),
 # so reprepro would keep every old minor alongside the new one. Once a
@@ -90,29 +153,22 @@ for dist in "${DISTS[@]}"; do
     # A dist-agnostic .deb is one file in deb/common/ linked from every suite
     # that serves it (download_bin.sh). Including the real path into each suite
     # stores it once in the pool: reprepro keys the pool by filename+checksum.
-    if ls "$current/deb/$dist/"*deb >/dev/null 2>&1; then
-        for deb in "$current/deb/$dist/"*deb; do
-            try_include includedeb "$dist" "$(readlink -f "$deb")"
-        done
+    mapfile -t debs < <(staged "$current/deb/$dist/"*deb)
+    if [[ ${#debs[@]} -gt 0 ]]; then
+        include_debs_in "$reprepro_dir" main "$dist" "${debs[@]}"
     else
         echo "  No .deb files for $dist, skipping."
     fi
 
-    if ls "$current/src/"*~${dist}.dsc >/dev/null 2>&1; then
-        for dsc in "$current/src/"*~${dist}.dsc; do
-            try_include includedsc "$dist" "$dsc"
-        done
+    # Per-suite sources (src/*~<dist>.dsc) and dist-agnostic ones: src/<dist>/
+    # *.dsc link into src/common/, where the orig and debian tarballs live;
+    # reprepro looks for them next to the .dsc path it is given, hence the
+    # real path.
+    mapfile -t dscs < <(staged "$current/src/"*~${dist}.dsc "$current/src/$dist/"*.dsc)
+    if [[ ${#dscs[@]} -gt 0 ]]; then
+        include_dscs_in "$reprepro_dir" main "$dist" "${dscs[@]}"
     else
         echo "  No .dsc files for $dist, skipping."
-    fi
-
-    # Dist-agnostic sources: src/<dist>/*.dsc link into src/common/, where the
-    # orig and debian tarballs live; reprepro looks for them next to the .dsc
-    # path it is given, hence the real path.
-    if ls "$current/src/$dist/"*.dsc >/dev/null 2>&1; then
-        for dsc in "$current/src/$dist/"*.dsc; do
-            try_include includedsc "$dist" "$(readlink -f "$dsc")"
-        done
     fi
 
     retire_old_series "$dist"
@@ -149,26 +205,18 @@ if ls "$current/free/deb/"*/*deb >/dev/null 2>&1 || ls "$current/free/src/"*.dsc
     for dist in "${DISTS[@]}"; do
         echo "Processing free-lane distribution: $dist"
 
-        if ls "$current/free/deb/$dist/"*deb >/dev/null 2>&1; then
-            for deb in "$current/free/deb/$dist/"*deb; do
-                try_include_free includedeb "$dist" "$(readlink -f "$deb")"
-            done
+        mapfile -t debs < <(staged "$current/free/deb/$dist/"*deb)
+        if [[ ${#debs[@]} -gt 0 ]]; then
+            include_debs_in "$reprepro_free_dir" free "$dist" "${debs[@]}"
         else
             echo "  No free-lane .deb files for $dist, skipping."
         fi
 
-        if ls "$current/free/src/"*~${dist}.dsc >/dev/null 2>&1; then
-            for dsc in "$current/free/src/"*~${dist}.dsc; do
-                try_include_free includedsc "$dist" "$dsc"
-            done
+        mapfile -t dscs < <(staged "$current/free/src/"*~${dist}.dsc "$current/free/src/$dist/"*.dsc)
+        if [[ ${#dscs[@]} -gt 0 ]]; then
+            include_dscs_in "$reprepro_free_dir" free "$dist" "${dscs[@]}"
         else
             echo "  No free-lane .dsc files for $dist, skipping."
-        fi
-
-        if ls "$current/free/src/$dist/"*.dsc >/dev/null 2>&1; then
-            for dsc in "$current/free/src/$dist/"*.dsc; do
-                try_include_free includedsc "$dist" "$(readlink -f "$dsc")"
-            done
         fi
 
         export_suite_in "$reprepro_free_dir" free "$dist"
