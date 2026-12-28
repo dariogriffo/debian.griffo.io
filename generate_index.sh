@@ -41,6 +41,35 @@ try_include_in() {
 }
 
 try_include() { try_include_in "$reprepro_dir" main "$@"; }
+
+# Versioned source series that keep only the newest series on the mirror.
+# Go ships each minor under its own source name (golang-1.27, golang-1.28),
+# so reprepro would keep every old minor alongside the new one. Once a
+# series' source is staged for a suite, every other source with the same
+# prefix is removed from that suite. Aliases are rebuilt from scratch below,
+# so they follow automatically.
+RETIRE_SERIES=("golang-1.")
+retire_old_series() {
+    # retire_old_series <dist>
+    local dist=$1 prefix staged dsc name src
+    for prefix in "${RETIRE_SERIES[@]}"; do
+        staged=""
+        for dsc in "$current/src/$dist/${prefix}"*.dsc; do
+            [[ -e "$dsc" ]] || continue
+            name=$(basename "$dsc"); staged="${name%%_*}"
+        done
+        [[ -n "$staged" ]] || continue
+        for src in $(reprepro --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
+                       --list-format '${$source}\n' listfilter "$dist" "\$Source (% ${prefix}*)" \
+                       2>/dev/null | sort -u); do
+            [[ "$src" == "$staged" ]] && continue
+            echo "  Retiring $src from $dist (superseded by $staged)"
+            reprepro --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
+                     --export=never removesrc "$dist" "$src" \
+                || echo "retire:$dist:$src" >> "$FAILURES_FILE"
+        done
+    done
+}
 try_include_free() { try_include_in "$reprepro_free_dir" free "$@"; }
 
 export_suite_in() {
@@ -85,6 +114,8 @@ for dist in "${DISTS[@]}"; do
             try_include includedsc "$dist" "$(readlink -f "$dsc")"
         done
     fi
+
+    retire_old_series "$dist"
 
     export_suite_in "$reprepro_dir" main "$dist"
 

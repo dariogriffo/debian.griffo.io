@@ -186,6 +186,10 @@ def read_other(repo, kind, src):
         return {"fp": rel["tag_name"], "published": pub, "assets_changed": max(assets + [pub])}
     if kind == "url-json":
         return {"fp": str(http_json(src)["version"]), "published": None, "assets_changed": None}
+    if kind == "go-dl":
+        # go.dev/dl/?mode=json: newest first; first stable entry, "go1.27.5" -> "1.27.5"
+        rel = next(r for r in http_json(src) if r.get("stable"))
+        return {"fp": rel["version"].removeprefix("go"), "published": None, "assets_changed": None}
     if kind == "git-tags":
         out = run(["git", "ls-remote", "--tags", "--refs", src])
         tags = [l.split("refs/tags/", 1)[1] for l in out.splitlines() if "refs/tags/" in l]

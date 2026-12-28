@@ -11,6 +11,7 @@
 This repository contains _unofficial_ Debian packages (.deb) for the **most up-to-date versions** of popular development tools:
 
 - [Zig](https://ziglang.org/) - General-purpose programming language and toolchain
+- [Go](https://github.com/golang/go) - The Go toolchain, latest stable release in Debian's golang-go layout
 - [ZLS](https://github.com/zigtools/zls) - Language Server Protocol for Zig
 - [Ghostty](https://ghostty.org) - Fast, feature-rich terminal emulator
 - [lazydocker](https://github.com/jesseduffield/lazydocker/) - Terminal UI for Docker
@@ -140,6 +141,7 @@ Since Debian has a freeze and slow release policy, this repository provides **th
 Each package is built through dedicated GitHub repositories with automated CI/CD:
 
 - [zig-debian](https://github.com/dariogriffo/zig-debian) - Zig stable & oldstable releases
+- [golang-debian](https://github.com/dariogriffo/golang-debian) - Go toolchain (golang-defaults + golang-1.NN), latest minor
 - [zig-master-debian](https://github.com/dariogriffo/zig-master-debian) - Zig nightly builds
 - [zls-debian](https://github.com/dariogriffo/zls-debian) - ZLS stable releases
 - [zls-master-debian](https://github.com/dariogriffo/zls-master-debian) - ZLS nightly builds
@@ -309,6 +311,7 @@ none for Ubuntu, so on Ubuntu use the manual commands above.
 ```bash
 # Programming Languages & Tools
 sudo apt install -y zig             # Current stable Zig (meta-package → zig-stable)
+sudo apt install -y golang-go       # Latest stable Go toolchain
 sudo apt install -y zig-oldstable   # Previous stable Zig (installable alongside zig-stable)
 sudo apt install -y zig-master      # Nightly Zig builds
 sudo apt install -y zls             # Zig Language Server (stable)
@@ -454,7 +457,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go
 ```
 
 ## ⚠️ Important Information
