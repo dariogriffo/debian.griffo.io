@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>在 Ubuntu 上用 apt 安装 Go (golang-go)</title>
+<meta name="description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Go 1.27.5，官方 Ubuntu 只有 1.26.8。同样的 golang-go 包名，原地升级，GPG 签名，上游发布后数小时内重新构建。Go 项目自己的发布版工具链。">
+<meta name="keywords" content="golang ubuntu, 安装 go ubuntu, golang-go, 最新版 go, go 工具链, gofmt, golang apt, golang-src, ubuntu 软件包, jammy, noble, questing, resolute, stonking, apt golang-go">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html">
+<meta property="og:title" content="在 Ubuntu 上用 apt 安装 Go (golang-go)">
+<meta property="og:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Go 1.27.5，官方 Ubuntu 只有 1.26.8。同样的 golang-go 包名，原地升级，GPG 签名，上游发布后数小时内重新构建。Go 项目自己的发布版工具链。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html">
+<meta property="twitter:title" content="在 Ubuntu 上用 apt 安装 Go (golang-go)">
+<meta property="twitter:description" content="用 apt 在 Jammy、Noble、Questing、Resolute 和 Stonking 上安装 Go 1.27.5，官方 Ubuntu 只有 1.26.8。同样的 golang-go 包名，原地升级，GPG 签名，上游发布后数小时内重新构建。Go 项目自己的发布版工具链。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-golang-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-golang-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 138 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-golang-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 138 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>138 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：138 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🐹 在 Ubuntu 上安装最新版 Go (golang-go)</h1>
+        <p class="subtitle">最新的稳定版 Go 工具链，打包方式与 Debian 自己的 golang-go 相同</p>
+        <div class="version-badge">最新版本：1.27.5 · 更新于 2026-12-28</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>来源</th><th>版本</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">1.27.5 ✅</td></tr>
+<tr><td>官方 Ubuntu</td><td class="vc-lose">1.26.8 🛑</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← 返回首页</a>
+
+        <div class="notice-box"><strong>📌 要在特定版本上安装？</strong> <a href="/install-golang-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-golang-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-golang-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-golang-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-golang-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>什么是 Go？</h2>
+        <p>Go 是一门<strong>开源编程语言及其工具链</strong>，由 Go 项目开发，采用 BSD-3-Clause 许可证。一个命令 <code>go</code> 就能构建、测试、运行和格式化代码并管理模块依赖，<code>gofmt</code> 让每个项目都使用同样的格式，两个环境变量 <code>GOOS</code> 和 <code>GOARCH</code> 就能为另一个系统交叉编译程序。每六个月发布一个新的次版本，其间还有补丁版本。本仓库提供 Go 项目自己的发布版工具链，即 go.dev 上发布的 <code>go&lt;版本&gt;.linux-&lt;架构&gt;.tar.gz</code>，并按照 Debian 完全相同的软件包拆分和路径重新打包：安装 <code>golang-go</code>，你就会得到 <code>/usr/bin/go</code> 和 <code>/usr/bin/gofmt</code>，和官方源中的软件包一样，只是更新。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 为什么最新版本很重要：</strong> 每个 Go 次版本都会带来语言变化、标准库新包和工具链改进，而 <code>go.mod</code> 声明了 <code>go 1.NN</code> 的模块需要该版本或更新的版本才能构建。Ubuntu 26.04 提供 1.26.8，24.04 LTS 提供 1.22.2，各自在整个发行周期内冻结。本仓库使用相同的软件包名（<code>golang-go</code> 及其配套包）和 Debian 的文件布局，所以 <code>apt install golang-go</code> 和 <code>apt upgrade</code> 给你的是当前版本，而不是官方源中的旧版本。
+        </div>
+
+        <h3>⚡ 这个 Go 软件包的主要功能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📦 Debian 的软件包拆分</h4>
+                <p><code>golang-go</code>、<code>golang-src</code>、<code>golang-doc</code>、<code>golang</code> 和 <code>golang-any</code> 来自 golang-defaults，指向一组 <code>golang-1.NN</code>：位于 <code>/usr/lib/go-1.NN</code> 的工具链、它的源码和文档，以及放在 Debian 相同位置的 <code>/usr/bin/go</code> 和 <code>/usr/bin/gofmt</code> 链接。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏗️ Go 项目自己的构建</h4>
+                <p>工具链就是上游在 go.dev/dl 发布的 <code>go&lt;版本&gt;.linux-&lt;架构&gt;.tar.gz</code>，经过已发布的 SHA-256 校验，逐字节原样提供。Go 的发布构建是可复现的，所以这就是 Go 项目分发的那套工具链。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔁 替换官方源中的 Go</h4>
+                <p>在 Debian 12 和 13 以及 Ubuntu 22.04 到 26.10 上，<code>apt upgrade</code> 会原地升级官方源中的 <code>golang-go</code>。依赖 <code>golang-go</code> 的软件包照常工作：Debian 的反向依赖只要求最低版本。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⬆️ 一次只保留一个次版本</h4>
+                <p>仓库只保留最新的稳定次版本。新版本发布时，<code>apt upgrade</code> 会把 <code>golang-go</code> 切换到新的 <code>golang-1.NN-go</code>，<code>apt autoremove</code> 则清理旧的一组。普通的 <code>apt-get upgrade</code> 会暂缓它，和 Debian 自己升级次版本时一样。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌐 上游的 go.env</h4>
+                <p><code>GOPROXY=https://proxy.golang.org,direct</code>、<code>GOSUMDB=sum.golang.org</code> 和 <code>GOTOOLCHAIN=auto</code>，未经修改，与 Debian 的完全相同。遥测保持 Go 的默认值 <code>local</code>：除非你运行 <code>go telemetry on</code>，否则不会上传任何内容。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔢 Debian 的版本方案</h4>
+                <p>golang-defaults 软件包使用 Debian 的 epoch，即 <code>2:&lt;版本&gt;-&lt;构建号&gt;~griffo</code>，因此排序高于官方源中同一次版本的构建。如果 Debian 自己发布了相同的补丁版本（sid 中可能出现），则以 Debian 的构建为准，这是有意为之。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 始终领先于官方软件源：</strong> Debian 和 Ubuntu 在发布时冻结软件包版本，而本仓库通常在上游发布后数小时内就发布新版本。一条简单的 <code>apt upgrade</code> 就能让你保持最新。
+        </div>
+
+        <h2>📦 从 deb.griffo.io 安装</h2>
+
+        <div class="variant-toggle" role="group" aria-label="选择运行命令的方式"><span class="variant-toggle-label">运行命令</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">使用 sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">以 root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">第 1 步：添加仓库</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 免费仓库收录 138 个工具中的 7 个。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> 无需账号或订阅，但只收录 138 个工具中的 7 个：cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud 和 Zed。Go 不在其中，因此上面的仓库是它唯一的 apt 来源；.deb 文件本身在 GitHub 上仍可免费下载。</p>
+  <p class="free-lane-more"><a href="/free.html">免费仓库的工作方式 →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">第 2 步：安装 Go</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 安装最新版 Go：golang-go 会拉取当前的 golang-1.NN-go</span>
+sudo apt install golang-go
+
+<span class="comment"># 验证安装</span>
+go version</code></pre><pre class="variant variant-root"><code><span class="comment"># 安装最新版 Go：golang-go 会拉取当前的 golang-1.NN-go</span>
+apt install golang-go
+
+<span class="comment"># 验证安装</span>
+go version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>第 3 步：第一次运行</h3>
+            <div class="code-block"><pre><code><span class="comment"># 工具链的位置和配置</span>
+go env GOROOT GOPROXY GOTOOLCHAIN
+
+<span class="comment"># 第一个模块</span>
+mkdir hello
+cd hello
+go mod init example.com/hello
+printf &#039;package main\n\nimport &quot;fmt&quot;\n\nfunc main() { fmt.Println(&quot;hello&quot;) }\n&#039; &gt; main.go
+go run .</code></pre></div>
+        </div>
+
+        <h3>🎯 基本用法示例</h3>
+
+        <p><strong>构建和测试：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 构建模块中的所有包</span>
+go build ./...
+
+<span class="comment"># 运行测试</span>
+go test ./...
+
+<span class="comment"># 报告可疑的写法</span>
+go vet ./...
+
+<span class="comment"># 原地格式化代码</span>
+gofmt -w .</code></pre></div>
+
+        <p><strong>依赖和工具：</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 添加或升级一个依赖</span>
+go get golang.org/x/text@latest
+
+<span class="comment"># 删除未使用的依赖，补上缺失的依赖</span>
+go mod tidy
+
+<span class="comment"># 把 Go 程序安装到 ~/go/bin</span>
+go install golang.org/x/tools/gopls@latest
+
+<span class="comment"># 把 ~/go/bin 加入 PATH</span>
+echo &#039;export PATH=&quot;$PATH:$HOME/go/bin&quot;&#039; &gt;&gt; ~/.bashrc</code></pre></div>
+
+        <p><strong>交叉编译和升级：</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 在 Linux 上构建 Windows 二进制文件，纯 Go</span>
+GOOS=windows GOARCH=amd64 go build -o hello.exe .
+
+<span class="comment"># 为 arm64 进行 cgo 构建需要设置 C 交叉编译器</span>
+CGO_ENABLED=1 GOARCH=arm64 CC=aarch64-linux-gnu-gcc go build .
+
+<span class="comment"># 新的 Go 次版本：用 apt upgrade，而不是 apt-get upgrade</span>
+sudo apt update
+sudo apt upgrade
+
+<span class="comment"># 然后删除之前的 golang-1.NN 软件包</span>
+sudo apt autoremove</code></pre><pre class="variant variant-root"><code><span class="comment"># 在 Linux 上构建 Windows 二进制文件，纯 Go</span>
+GOOS=windows GOARCH=amd64 go build -o hello.exe .
+
+<span class="comment"># 为 arm64 进行 cgo 构建需要设置 C 交叉编译器</span>
+CGO_ENABLED=1 GOARCH=arm64 CC=aarch64-linux-gnu-gcc go build .
+
+<span class="comment"># 新的 Go 次版本：用 apt upgrade，而不是 apt-get upgrade</span>
+apt update
+apt upgrade
+
+<span class="comment"># 然后删除之前的 golang-1.NN 软件包</span>
+apt autoremove</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 工具集成</h4>
+            <p>这些软件包保留了 Debian 的名称、路径和默认设置，因此 Go 周边的工具能找到它们预期的东西：</p>
+            <ul>
+                <li><strong>需要 Go 的 Debian 软件包：</strong> 凡是运行时或构建时依赖 <code>golang-go</code>、<code>golang-any</code> 或 <code>golang-src</code> 的软件包，都能由这些软件包满足，因为 Debian 的反向依赖只要求最低版本</li>
+                <li><strong>GOTOOLCHAIN=auto：</strong> 如果某个模块的 <code>go.mod</code> 需要比已安装版本更新的 Go，<code>go</code> 会下载那个工具链，和 Debian 的构建一样；<code>GOTOOLCHAIN=local</code> 则让它保持在已安装的版本</li>
+                <li><strong>模块代理和校验和数据库：</strong> 模块通过 <code>proxy.golang.org</code> 获取，并与 <code>sum.golang.org</code> 核对；<code>go env -w GOPRIVATE=git.example.com/*</code> 让你的私有模块远离这两者</li>
+                <li><strong>使用 cgo 交叉编译：</strong> cgo 交叉编译器的默认值没有内置，所以要设置 <code>CC</code>，例如 <code>CC=aarch64-linux-gnu-gcc</code>；纯 Go 的交叉构建不需要额外设置</li>
+                <li><strong>遥测：</strong> 保持 Go 的默认值 <code>local</code>；<code>go telemetry off</code> 连本地收集也会停止，只有 <code>go telemetry on</code> 才会开启上传</li>
+                <li><strong>你的编辑器：</strong> 用 <code>go install</code> 安装的 gopls 和编辑器插件通过 <code>/usr/bin/go</code> 找到工具链，路径和官方源中的软件包相同</li>
+                <li><strong>你的 shell：</strong> 用 <code>go install</code> 安装的程序会放在 <code>~/go/bin</code>，它默认不在 <code>PATH</code> 中；在 <code>~/.bashrc</code> 或你所用 shell 的对应文件中添加一次即可</li>
+            </ul>
+        </div>
+
+        <h2>🚀 为什么选择 deb.griffo.io？</h2>
+
+        <div class="integration-box">
+            <strong>📊 仓库对比：</strong>
+            <ul>
+                <li><strong>官方 Ubuntu：</strong> 26.04 中是 Go 1.26.8，24.04 中是 1.22.2，各自在整个发行周期内冻结</li>
+                <li><strong>go.dev 压缩包：</strong> 同样的上游构建，需要手动解压到 <code>/usr/local/go</code> 并加入 <code>PATH</code>，绕开了 apt：依赖 <code>golang-go</code> 的软件包仍会拉取官方源中较旧的 Go，而且每次发布都要再手动下载一次</li>
+                <li><strong>GOTOOLCHAIN 下载：</strong> <code>go</code> 1.21 及更新版本可以为需要它的模块把更新的工具链下载到模块缓存中，但你 <code>PATH</code> 中的 <code>go</code> 仍是官方源中的版本</li>
+                <li><strong>deb.griffo.io:</strong> 最新版本，并自动更新</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>与官方源相同的软件包名：</strong> <code>golang-go</code>、<code>golang-src</code>、<code>golang-doc</code>、<code>golang</code> 和 <code>golang-any</code>，与 Debian 和 Ubuntu 的叫法完全一致，文件布局也相同，所以一句 <code>sudo apt install golang-go</code> 就会选中这个更新的版本，<code>apt upgrade</code> 会原地替换官方源中较旧的副本</li>
+            <li>✅ <strong>Debian 的 epoch：</strong> golang-defaults 的版本号为 <code>2:&lt;版本&gt;-&lt;构建号&gt;~griffo</code>，高于官方源中同一次版本的构建；当 Debian 发布相同的补丁版本时，以 Debian 的构建为准，这是有意为之</li>
+            <li>✅ <strong>官方构建：</strong> Go 项目的发布版工具链，经过 go.dev 的 SHA-256 校验，原样放在 <code>/usr/lib/go-1.NN</code>，附带 <code>/usr/bin/go</code> 和 <code>/usr/bin/gofmt</code> 链接以及来自 Debian golang-defaults 的手册页</li>
+            <li>✅ <strong>只保留最新次版本：</strong> 新的 Go 次版本通过 <code>apt upgrade</code> 或 <code>apt full-upgrade</code> 到达；普通的 <code>apt-get upgrade</code> 会暂缓 <code>golang-go</code>，和 Debian 自己升级次版本时一样，<code>apt autoremove</code> 会删除之前的 <code>golang-1.NN</code> 软件包</li>
+            <li>✅ <strong>自动更新：</strong> 上游发布后数小时内更新软件包</li>
+            <li>✅ <strong>六种架构：</strong> amd64、arm64、armhf、ppc64el、s390x 和 riscv64 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10；没有 i386 或 loong64 构建</li>
+            <li>✅ <strong>多发行版：</strong> 支持 Ubuntu 22.04、24.04、25.10、26.04 和 26.10</li>
+            <li>✅ <strong>易于维护：</strong> 使用标准 apt 命令即可更新</li>
+        </ul>
+
+        <h3>📦 软件包构建仓库</h3>
+        <p>Ubuntu 软件包在这个 GitHub 仓库中自动构建和维护：</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/golang-debian" target="_blank" rel="noopener">🐹 golang-debian</a> - 最新版本构建</li>
+        </ul>
+
+        <h3>🔗 相关软件包</h3>
+        <p>deb.griffo.io 同样提供：</p>
+        <ul>
+            <li><a href="/install-latest-golangci-lint-in-ubuntu.html">golangci-lint</a> - 一次运行多个 Go linter，可在本地和 CI 中使用</li>
+            <li><a href="/install-latest-rust-in-ubuntu.html">Rust</a> - 以系统级软件包提供的官方稳定版 Rust 工具链</li>
+            <li><a href="/install-latest-zig-in-ubuntu.html">Zig</a> - 最新版本的 Zig 编译器和工具链</li>
+            <li><a href="/install-latest-mise-in-ubuntu.html">mise</a> - 按项目管理工具版本的版本管理器</li>
+            <li><a href="/install-latest-lazygit-in-ubuntu.html">lazygit</a> - 用 Go 编写的 git 终端界面</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 特别适合：</strong> <code>go.mod</code> 需要比官方源更新的 Go 的 Debian 或 Ubuntu 上的 Go 开发者，通过 apt 安装 <code>golang-go</code> 的构建服务器和 CI 镜像，以及想用上当前 Go、又不想放弃 Debian 软件包名和路径的所有人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>❓ 常见问题</h2>
+<details><summary>Go 在官方 Ubuntu 软件源中吗？</summary><p>在，但官方 Ubuntu 源只提供 Go 1.26.8，而本仓库提供 Go 1.27.5，每次上游发布后数小时内重新构建。</p></details>
+<details><summary>如何在 Ubuntu 上安装最新版 Go？</summary><p>按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install golang-go。之后通过常规的 sudo apt upgrade 获取新版本。</p></details>
+<details><summary>软件包是否有签名？如何构建？</summary><p>每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。</p></details>
+<details><summary>支持哪些 Ubuntu 版本？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Go 在官方 Ubuntu 软件源中吗？", "acceptedAnswer": {"@type": "Answer", "text": "在，但官方 Ubuntu 源只提供 Go 1.26.8，而本仓库提供 Go 1.27.5，每次上游发布后数小时内重新构建。"}}, {"@type": "Question", "name": "如何在 Ubuntu 上安装最新版 Go？", "acceptedAnswer": {"@type": "Answer", "text": "按上方说明一次性添加 deb.griffo.io 仓库，然后运行：sudo apt install golang-go。之后通过常规的 sudo apt upgrade 获取新版本。"}}, {"@type": "Question", "name": "软件包是否有签名？如何构建？", "acceptedAnswer": {"@type": "Answer", "text": "每个软件包都使用仓库的 GPG 密钥（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）签名，并基于上游发布在公开的 GitHub 仓库中构建，任何人都可以审查。"}}, {"@type": "Question", "name": "支持哪些 Ubuntu 版本？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute 和 26.10 Stonking。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Go (golang-go) on Ubuntu",
+ "description": "Complete guide to installing the latest stable Go toolchain (go, gofmt) on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-28",
+ "dateModified": "2026-12-28",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Go",
+  "applicationCategory": "Programming Language",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "The Go project's own release toolchain from go.dev, checked against the published SHA-256 and packaged in Debian's exact split and paths: golang-go, golang-src, golang-doc and the current golang-1.NN set, with go and gofmt in /usr/bin",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html",
+  "url": "https://deb.griffo.io/cn/install-latest-golang-in-ubuntu.html",
+  "inLanguage": "zh-CN"
+ },
+ "inLanguage": "zh-CN"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
