@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="de" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Nala unter Debian per apt installieren</title>
+<meta name="description" content="Nala 0.18.6 per apt auf Bookworm, Trixie, Forky und Sid — offizielles Debian liefert nur 0.16.0. Gleicher Paketname nala, pro Release gebaut.">
+<meta name="keywords" content="nala debian, nala debian installieren, nala apt frontend, apt frontend, nala history undo, nala fetch mirrors, nala rust, debian pakete, bookworm, trixie, sid, apt nala">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/de/install-latest-nala-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/de/install-latest-nala-in-debian.html">
+<meta property="og:title" content="Nala unter Debian per apt installieren">
+<meta property="og:description" content="Nala 0.18.6 per apt auf Bookworm, Trixie, Forky und Sid — offizielles Debian liefert nur 0.16.0. Gleicher Paketname nala, pro Release gebaut.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/de/install-latest-nala-in-debian.html">
+<meta property="twitter:title" content="Nala unter Debian per apt installieren">
+<meta property="twitter:description" content="Nala 0.18.6 per apt auf Bookworm, Trixie, Forky und Sid — offizielles Debian liefert nur 0.16.0. Gleicher Paketname nala, pro Release gebaut.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-nala-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-nala-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/de/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Arbeiten</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editoren & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell-Tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Entwickeln</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & Sprachen</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Alles andere</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Speicher & Backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Medien</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/de/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Alle 139 Tools</b><small>Der ganze Katalog</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Erst kostenlos testen</b><small>Der kostenlose Mirror braucht kein Konto. Er liegt höchstens zwei Monate hinter Upstream, Sicherheitsupdates kommen sofort.</small><span class="mega-card-go">Kostenlosen Mirror nutzen →</span></a></div></li>
+    <li><a href="/de/#install">Installation</a></li>
+    <li><a href="/de/#versions">Versionen</a></li>
+    <li><a href="/de/#reviews">Bewertungen</a></li>
+    <li><a href="/de/#pricing">Preise</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ressourcen<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/de/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Unter der Haube</b><small>Signatur, Quellen und Build-Pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Wie Pakete gebaut werden</b><small>Öffentliche Build-Skripte, CI-Logs und Quellpakete</small></span></a><a class="mega-item" href="/de/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>So funktioniert der Zugang</b><small>Zugangsdaten, Verlängerung, Kündigung, Erstattung</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architekturen</b><small>Welches Tool für welche CPU</small></span></a><a class="mega-item" href="/de/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt meldet 401?</b><small>Was er bedeutet und drei Lösungen</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Paketierungs-Repos und Diskussionen</small></span></a></div></li>
+    <li><a href="/de/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Sprache wählen"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Deutsch</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-nala-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/de/#pricing" class="nav-cta">Pläne ansehen</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menü umschalten" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/de/#packages" class="mobile-menu-link" data-index="01">Pakete</a>
+      <a href="/de/#install" class="mobile-menu-link" data-index="02">Installation</a>
+      <a href="/de/#versions" class="mobile-menu-link" data-index="03">Versionen</a>
+      <a href="/de/#source" class="mobile-menu-link" data-index="04">Quellcode</a>
+      <a href="/de/#reviews" class="mobile-menu-link" data-index="05">Bewertungen</a>
+      <a href="/de/#pricing" class="mobile-menu-link" data-index="06">Preise</a>
+      <a href="/de/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editoren & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell-Tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & Sprachen</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Speicher & Backup</a><a href="/media-for-debian-ubuntu.html">🎧 Medien</a></div><p class="mobile-menu-h">Ressourcen</p><div class="mobile-menu-grid"><a href="/de/#packages">📦 Alle 139 Tools</a><a href="/de/#source">🔍 Unter der Haube</a><a href="/how-packages-are-built.html">🛠️ Wie Pakete gebaut werden</a><a href="/de/how-subscriptions-work.html">🔑 So funktioniert der Zugang</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/de/#pricing" class="btn-primary">Pläne ansehen</a>
+      <p class="mobile-menu-note"><a href="/free.html">Kostenloses Repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll-Fortschritt">
+  <span class="side-label">Scrollen</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Noch {n} Tage" data-promo-last="Letzter Tag"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Weihnachts-Sale: 20 % auf alle Pläne.</strong> <span data-amount="12">€12</span> im Jahr oder <span data-amount="120">€120</span> für immer, nur bis 31. Dezember.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/de/#pricing">20 % sparen &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>139 Entwickler-Tools, immer aktuell</strong> — neue Upstream-Releases landen innerhalb von Stunden in <code>apt</code>.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord beitreten</a>
+    </p>
+    <p class="announce-notice">
+      🎁 Der apt-Mirror erfordert ein Abo.
+      <a href="/de/#pricing">Preise ansehen</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Kostenloses Repository: 7 von 139 Tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/de/apt-401-unauthorized.html">apt meldet 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🦁 Neuestes Nala unter Debian installieren</h1>
+        <p class="subtitle">Ein Frontend für apt, das zeigt, was sich ändert, bevor du bestätigst</p>
+        <div class="version-badge">Neueste Version: 0.18.6 · aktualisiert 2026-12-28</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Quelle</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.18.6 ✅</td></tr>
+<tr><td>Offizielles Debian</td><td class="vc-lose">0.16.0 🛑</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Zurück zur Startseite</a>
+
+        <div class="notice-box"><strong>📌 Installation auf einer bestimmten Version?</strong> <a href="/install-nala-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-nala-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-nala-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-nala-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Was ist Nala?</h2>
+        <p>Nala ist ein <strong>Frontend für apt, das zeigt, was sich ändert, bevor du bestätigst</strong>. Es arbeitet über dieselbe libapt-pkg wie <code>apt</code>, deine Quellen, Pins und die Paketdatenbank bleiben also, wie sie sind, aber jede Installation, jedes Upgrade und jedes Entfernen beginnt mit einer übersichtlichen Tabelle der betroffenen Pakete, und nichts ändert sich, bevor du ja sagst. Downloads laufen parallel und werden vor der Installation per Prüfsumme kontrolliert, jede Transaktion wird gespeichert, sodass <code>nala history undo</code> sie rückgängig machen kann, und <code>nala fetch</code> bewertet Mirrors für dich. Seit 0.17 ist Nala eine Neuentwicklung des ursprünglichen Python-Programms in Rust; entwickelt wird es von Volian, lizenziert unter GPL-3.0. Das Paket heißt <code>nala</code>, der Befehl ebenso.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Warum die neueste Version zählt:</strong> Nala 0.17 hat das ursprüngliche Python-Programm durch eine Neuentwicklung in Rust ersetzt, die libapt-pkg direkt einbindet. Debian trixie ist bei 0.16.0 eingefroren und Bookworm bei 0.12.2 (0.15.4 in bookworm-backports), beides noch das Python-Nala. Dieses Repository verwendet denselben Paketnamen, <code>nala</code>, und dasselbe Dateilayout wie Debians Paket, daher bekommst du mit <code>apt install nala</code> und <code>apt upgrade</code> das aktuelle Release statt dem aus dem Archiv.
+        </div>
+
+        <h3>⚡ Hauptfunktionen von Nala</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📋 Erst sehen, dann bestätigen</h4>
+                <p><code>nala install</code>, <code>remove</code> und <code>upgrade</code> zeigen eine Tabelle aller Pakete, die installiert, aktualisiert oder entfernt werden, und fragen dann. <code>--simple</code> verkürzt die Übersicht, <code>-y</code> antwortet mit ja und <code>-n</code> mit nein.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ Parallele Downloads</h4>
+                <p>Pakete werden parallel geladen, mit einer Grenze für Verbindungen pro Server, und jede Datei wird per Prüfsumme kontrolliert, bevor etwas installiert wird. <code>-d</code> lädt nur herunter; <code>nala download</code> speichert ein Paket im aktuellen Verzeichnis.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🕘 Verlauf, Undo, Redo</h4>
+                <p>Jede Transaktion wird als Verlaufseintrag gespeichert. <code>nala history</code> listet sie auf, <code>nala history last</code> oder eine ID zeigt einen im Detail, <code>undo</code> spielt die Umkehrung ab und <code>redo</code> wendet ihn erneut an.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 Schnelle Mirrors</h4>
+                <p><code>nala fetch</code> liest die öffentliche Mirror-Liste von Debian, Ubuntu oder Devuan, bewertet die Mirrors und lässt dich wählen oder wählt mit <code>--auto</code> selbst. <code>--https-only</code> und <code>--country</code> grenzen die Liste ein.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🎚️ Upgrade-Modi</h4>
+                <p><code>nala upgrade</code> aktualisiert vorher die Paketlisten, außer du übergibst <code>--no-update</code>. <code>--safe</code> installiert und entfernt nie Pakete, <code>--full</code> erlaubt Entfernungen bei geänderten Abhängigkeiten, und <code>--exclude</code> überspringt Pakete per Glob.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔍 Suchen und Nachsehen</h4>
+                <p><code>nala search</code> prüft einen regulären Ausdruck gegen Namen und Beschreibungen (<code>--names</code> nur gegen Namen), <code>nala list --upgradable</code> zeigt, was ansteht, und <code>show</code> und <code>policy</code> erklären ein Paket. <code>--machine</code> gibt Rohfelder für Skripte aus.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Immer vor den offiziellen Archiven:</strong> Debian und Ubuntu frieren Paketversionen beim Release ein. Dieses Repository veröffentlicht neue Upstream-Releases in der Regel innerhalb von Stunden. Ein einfaches <code>apt upgrade</code> hält dich auf der neuesten Version.
+        </div>
+
+        <h2>📦 Installation aus deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Wählen Sie, wie die Befehle ausgeführt werden"><span class="variant-toggle-label">Befehle ausführen</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">mit sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">als root</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">mit extrepo</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Schritt 1: Repository hinzufügen</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 Ein kostenloses Repository deckt 7 von 139 Tools ab.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> braucht weder Konto noch Abo, enthält aber nur 7 der 139 Tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud und Zed. Nala ist nicht dabei, daher ist das Repository oben die einzige apt-Quelle dafür; die .deb-Datei selbst bleibt auf GitHub kostenlos.</p>
+  <p class="free-lane-more"><a href="/free.html">So funktioniert das kostenlose Repository →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 Zur extrepo-Option.</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> ist Debians eigenes Werkzeug für externe Repositories: Es legt die Sources-Datei an und installiert den Signaturschlüssel für dich, nachdem es ihn gegen signierte Metadaten geprüft hat. Dieses Repository ist dort als <code>griffo</code> registriert, das kostenlose Repository als <code>griffo-free</code>. Unter Debian (bookworm, trixie, forky und sid) sind die Befehle oben damit die gesamte Einrichtung.</p>
+  <p>extrepo richtet nur die Sources-Datei und den Schlüssel ein; die Zugangsdaten eines Abos gehören weiterhin in <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code>. Ubuntu wird nicht abgedeckt, denn extrepo veröffentlicht Metadaten nur für Debian-Suites: dort nimmst du die Befehle mit sudo oder als root.</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Schritt 2: Nala installieren</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Neuestes Nala installieren</span>
+sudo apt install nala
+
+<span class="comment"># Installation prüfen</span>
+nala --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Neuestes Nala installieren</span>
+apt install nala
+
+<span class="comment"># Installation prüfen</span>
+nala --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Schritt 3: Der erste Start</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Paketlisten aktualisieren</span>
+sudo nala update
+
+<span class="comment"># Upgrade: Nala zeigt die Tabelle der Änderungen und fragt dann</span>
+sudo nala upgrade
+
+<span class="comment"># Bisherige Transaktionen, neueste zuerst</span>
+sudo nala history</code></pre><pre class="variant variant-root"><code><span class="comment"># Paketlisten aktualisieren</span>
+nala update
+
+<span class="comment"># Upgrade: Nala zeigt die Tabelle der Änderungen und fragt dann</span>
+nala upgrade
+
+<span class="comment"># Bisherige Transaktionen, neueste zuerst</span>
+nala history</code></pre></div>
+        </div>
+
+        <h3>🎯 Grundlegende Verwendungsbeispiele</h3>
+
+        <p><strong>Installieren und entfernen:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Ein Paket installieren, nachdem du alles gesehen hast, was mitkommt</span>
+sudo nala install ripgrep
+
+<span class="comment"># Ein lokales .deb, samt seinen Abhängigkeiten</span>
+sudo nala install ./package.deb
+
+<span class="comment"># Ein Paket entfernen, oder es samt Konfigurationsdateien entfernen</span>
+sudo nala remove ripgrep
+sudo nala purge ripgrep
+
+<span class="comment"># Pakete, von denen nichts mehr abhängt</span>
+sudo nala autoremove</code></pre><pre class="variant variant-root"><code><span class="comment"># Ein Paket installieren, nachdem du alles gesehen hast, was mitkommt</span>
+nala install ripgrep
+
+<span class="comment"># Ein lokales .deb, samt seinen Abhängigkeiten</span>
+nala install ./package.deb
+
+<span class="comment"># Ein Paket entfernen, oder es samt Konfigurationsdateien entfernen</span>
+nala remove ripgrep
+nala purge ripgrep
+
+<span class="comment"># Pakete, von denen nichts mehr abhängt</span>
+nala autoremove</code></pre></div>
+
+        <p><strong>Aktualisieren:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Alles, nach dem Aktualisieren der Paketlisten</span>
+sudo nala upgrade
+
+<span class="comment"># Beim Upgrade nie Pakete installieren oder entfernen</span>
+sudo nala upgrade --safe
+
+<span class="comment"># Entfernungen erlauben, wenn sich Abhängigkeiten ändern</span>
+sudo nala upgrade --full
+
+<span class="comment"># Die Kernel-Pakete diesmal zurückhalten</span>
+sudo nala upgrade --exclude &#039;linux-*&#039;
+
+<span class="comment"># Ein Paket nur aktualisieren, wenn es schon installiert ist</span>
+sudo nala install --only-upgrade ripgrep</code></pre><pre class="variant variant-root"><code><span class="comment"># Alles, nach dem Aktualisieren der Paketlisten</span>
+nala upgrade
+
+<span class="comment"># Beim Upgrade nie Pakete installieren oder entfernen</span>
+nala upgrade --safe
+
+<span class="comment"># Entfernungen erlauben, wenn sich Abhängigkeiten ändern</span>
+nala upgrade --full
+
+<span class="comment"># Die Kernel-Pakete diesmal zurückhalten</span>
+nala upgrade --exclude &#039;linux-*&#039;
+
+<span class="comment"># Ein Paket nur aktualisieren, wenn es schon installiert ist</span>
+nala install --only-upgrade ripgrep</code></pre></div>
+
+        <p><strong>Verlauf und Mirrors:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Details der letzten Transaktion</span>
+sudo nala history last
+
+<span class="comment"># Die letzte Transaktion umkehren, oder Eintrag 12 erneut abspielen</span>
+sudo nala history undo last
+sudo nala history redo 12
+
+<span class="comment"># Schnelle Mirrors selbst wählen, oder Nala HTTPS-Mirrors wählen lassen</span>
+sudo nala fetch
+sudo nala fetch --auto --https-only</code></pre><pre class="variant variant-root"><code><span class="comment"># Details der letzten Transaktion</span>
+nala history last
+
+<span class="comment"># Die letzte Transaktion umkehren, oder Eintrag 12 erneut abspielen</span>
+nala history undo last
+nala history redo 12
+
+<span class="comment"># Schnelle Mirrors selbst wählen, oder Nala HTTPS-Mirrors wählen lassen</span>
+nala fetch
+nala fetch --auto --https-only</code></pre></div>
+
+        <p><strong>Suchen und nachsehen:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Ein regulärer Ausdruck über Namen und Beschreibungen, oder nur Namen</span>
+nala search json
+nala search --names apt
+
+<span class="comment"># Was auf ein Upgrade wartet</span>
+nala list --upgradable
+
+<span class="comment"># Paketdetails, und aus welchem Repository jede Version stammt</span>
+nala show nala
+nala policy nala</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Werkzeug-Integrationen</h4>
+            <p>Nala ist ein Frontend, kein zweiter Paketmanager: es arbeitet auf demselben Systemzustand wie apt, beide lassen sich also frei mischen:</p>
+            <ul>
+                <li><strong>apt und dpkg:</strong> Nala bindet libapt-pkg direkt ein und nutzt deine vorhandenen Quellen, Pins und die dpkg-Datenbank, ein mit <code>nala</code> installiertes Paket lässt sich also mit <code>apt</code> entfernen und umgekehrt</li>
+                <li><strong>APT-Optionen:</strong> <code>-o KEY=VALUE</code> reicht Optionen an apt durch, Proxys kommen aus apts Acquire-Konfiguration, und <code>APT::Install-Recommends</code> und <code>APT::Install-Suggests</code> werden beachtet</li>
+                <li><strong>Deine Quellen:</strong> <code>nala fetch</code> schreibt die gewählten Mirrors nach <code>/etc/apt/sources.list.d/nala.sources</code>, und <code>sudo nala clean --fetch</code> entfernt diese Datei wieder</li>
+                <li><strong>Topgrade:</strong> ist Nala installiert, nutzt Topgrades System-Schritt es statt apt</li>
+                <li><strong>Skripte:</strong> <code>-y</code> überspringt die Rückfrage, <code>--machine</code> liefert Rohfelder aus list, search, show und policy, und <code>upgrade --print-uris</code> gibt die Download-URIs als JSON aus, ohne zu aktualisieren</li>
+                <li><strong>Konfiguration:</strong> <code>/etc/nala/nala.conf</code> legt Standards fest, etwa Auto-Remove, das Aktualisieren der Listen vor einem Upgrade, die einfache Übersicht und die Farben; wer vom Python-Nala (0.16 und älter) kommt, sollte <code>/usr/share/doc/nala/NEWS.Debian.gz</code> lesen, denn eine lokal bearbeitete Datei muss eventuell migriert werden</li>
+                <li><strong>Deine Shell:</strong> Vervollständigungen für bash, zsh und fish liegen dort, wo Debian sie ablegt, und ergänzen Paketnamen und lokale <code>.deb</code>-Dateien</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Warum deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository-Vergleich:</strong>
+            <ul>
+                <li><li><strong>Offizielles Debian:</strong> liefert nala 0.16.0 in trixie und 0.12.2 in Bookworm, beides das Python-Programm, eingefroren für die Lebensdauer des Release</li>
+                <li><strong>Aus dem Quellcode bauen:</strong> eine Rust-Toolchain, <code>libapt-pkg-dev</code> und die übrigen Build-Abhängigkeiten, ein Kompiliervorgang pro Release, und keine Manpages oder Vervollständigungen, außer du installierst sie selbst</li>
+                <li><strong>Upstream-Downloads:</strong> keine; upstream veröffentlicht außerhalb von Debians Archiv keine Linux-Pakete</li>
+                <li><strong>deb.griffo.io:</strong> neueste Version mit automatischen Updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Derselbe Paketname wie in den Archiven:</strong> <code>nala</code>, genau wie Debian und Ubuntu es nennen, mit demselben Dateilayout, ein einfaches <code>sudo apt install nala</code> nimmt also diese neuere Version und <code>apt upgrade</code> ersetzt eine ältere Archivkopie an Ort und Stelle</li>
+            <li>✅ <strong>Dasselbe Layout wie Debians Paket:</strong> <code>/usr/bin/nala</code>, die Conffile <code>/etc/nala/nala.conf</code>, 22 Manpages in Sektion 8, von <code>nala(8)</code> bis zu einer pro Unterbefehl, und Vervollständigungen für bash, zsh und fish, alles dort, wo Debian es ablegt</li>
+            <li>✅ <strong>Für dein Release gebaut:</strong> aus upstreams Tag für jede Suite kompiliert, gegen die libapt-pkg genau dieser Suite, jeder Build passt also zu dem apt, mit dem er läuft; er hängt von <code>apt</code> und ein paar Systembibliotheken ab</li>
+            <li>✅ <strong>Keine Telemetrie, keine Update-Prüfung:</strong> Nala geht nur für das online, worum du bittest: Paket-Downloads aus deinen apt-Quellen und die öffentlichen Mirror-Listen, die <code>nala fetch</code> liest</li>
+            <li>✅ <strong>Automatische Updates:</strong> Pakete werden innerhalb von Stunden nach dem Upstream-Release aktualisiert</li>
+            <li>✅ <strong>Zwei Architekturen:</strong> amd64 und arm64 auf Bookworm, Trixie, Forky und Sid; einen Build für armhf, i386, ppc64el, s390x oder riscv64 gibt es nicht</li>
+            <li>✅ <strong>Multi-Distribution:</strong> läuft auf Bookworm, Trixie, Forky und Sid</li>
+            <li>✅ <strong>Einfache Wartung:</strong> Updates mit den üblichen apt-Befehlen</li>
+        </ul>
+
+        <h3>📦 Paket-Build-Repository</h3>
+        <p>Die Debian-Pakete werden in diesem GitHub-Repository automatisch gebaut und gepflegt:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/nala-debian" target="_blank" rel="noopener">🦁 nala-debian</a> - Builds der neuesten Releases</li>
+        </ul>
+
+        <h3>🔗 Verwandte Pakete</h3>
+        <p>Ebenfalls verfügbar über deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-topgrade-in-debian.html">Topgrade</a> - Aktualisiert alles mit einem Befehl und nutzt für den System-Schritt Nala, wenn es installiert ist</li>
+            <li><a href="/install-latest-fastfetch-in-debian.html">Fastfetch</a> - Systeminformationen auf einen Blick, auch wie viele Pakete installiert sind</li>
+            <li><a href="/install-latest-btm-in-debian.html">bottom</a> - Ein Prozess- und Systemmonitor, um ein langes Upgrade im Auge zu behalten</li>
+            <li><a href="/install-latest-fd-find-in-debian.html">fd</a> - Ein weiteres Archivpaket, fd-find, aktuell gehalten unter seinem Debian-Namen</li>
+            <li><a href="/install-latest-fish-in-debian.html">fish</a> - Eine freundliche interaktive Shell; Nala installiert fish-Vervollständigungen dafür</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Ideal für:</strong> alle, die die Ausgabe von apt zweimal lesen, bevor sie Y drücken, Admins, die ein Undo für das letzte Upgrade wollen, alle, die an einem langsamen Mirror hängen, und alle, deren Distribution noch das alte Python-Nala liefert.
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 Neueste Releases aus diesem Repository</h2>
+<ul class="release-list">
+<li><code>0.18.6</code>: 2026-12-28</li>
+</ul>
+<h2>❓ Häufig gestellte Fragen</h2>
+<details><summary>Ist Nala in den offiziellen Debian-Paketquellen?</summary><p>Ja, aber das offizielle Debian-Archiv liefert Nala 0.16.0, während dieses Repository Nala 0.18.6 bereitstellt, wenige Stunden nach jedem Upstream-Release neu gebaut.</p></details>
+<details><summary>Wie installiere ich das neueste Nala unter Debian?</summary><p>Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install nala. Neue Releases kommen über das normale sudo apt upgrade.</p></details>
+<details><summary>Sind die Pakete signiert und wie werden sie gebaut?</summary><p>Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann.</p></details>
+<details><summary>Welche Debian-Versionen werden unterstützt?</summary><p>Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ist Nala in den offiziellen Debian-Paketquellen?", "acceptedAnswer": {"@type": "Answer", "text": "Ja, aber das offizielle Debian-Archiv liefert Nala 0.16.0, während dieses Repository Nala 0.18.6 bereitstellt, wenige Stunden nach jedem Upstream-Release neu gebaut."}}, {"@type": "Question", "name": "Wie installiere ich das neueste Nala unter Debian?", "acceptedAnswer": {"@type": "Answer", "text": "Fügen Sie das deb.griffo.io-Repository einmalig hinzu (Anleitung oben) und führen Sie dann aus: sudo apt install nala. Neue Releases kommen über das normale sudo apt upgrade."}}, {"@type": "Question", "name": "Sind die Pakete signiert und wie werden sie gebaut?", "acceptedAnswer": {"@type": "Answer", "text": "Jedes Paket ist mit dem GPG-Schlüssel des Repositories (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) signiert und wird aus Upstream-Releases in öffentlichen GitHub-Repositories gebaut, die jeder einsehen kann."}}, {"@type": "Question", "name": "Welche Debian-Versionen werden unterstützt?", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm, Debian 13 Trixie, Forky und Sid."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/de/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Aktuelle Entwicklerwerkzeuge für Debian und Ubuntu, paketiert, signiert und per apt ausgeliefert.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editoren & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell-Tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & Sprachen</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Speicher & Backup</a></li><li><a href="/media-for-debian-ubuntu.html">Medien</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Wissen</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Wie Pakete gebaut werden</a></li>
+        <li><a href="/supported-architectures.html">Architekturen</a></li>
+        <li><a href="/de/how-subscriptions-work.html">So funktioniert der Zugang</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projekt</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Kostenloses Repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Nutzungsbedingungen</a></li>
+        <li><a href="/de/privacy.html">Datenschutz</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Alle Rechte vorbehalten.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Design wechseln</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Nala on Debian",
+ "description": "Complete guide to installing the latest Nala apt frontend on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-28",
+ "dateModified": "2026-12-28",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Nala",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "A frontend for apt that shows what will change before you confirm, with parallel downloads, a transaction history with undo and redo, and fast mirror selection. The package and the command are both nala",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/de/install-latest-nala-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/de/install-latest-nala-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/de/install-latest-nala-in-debian.html",
+  "url": "https://deb.griffo.io/de/install-latest-nala-in-debian.html",
+  "inLanguage": "de"
+ },
+ "inLanguage": "de"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Nala を Ubuntu にインストール — 常に最新</title>
+<meta name="description" content="Nala 0.18.6 を apt で Jammy、Noble、Questing、Resolute、Stonking に。公式 Ubuntu は 0.16.0 止まりです。同じ nala パッケージ名で、リリースごとにそのスイートの libapt-pkg に対してビルドしています。apt のフロントエンド。">
+<meta name="keywords" content="nala ubuntu, nala インストール ubuntu, apt フロントエンド, nala history undo, nala fetch ミラー, nala rust, ubuntu パッケージ, jammy, noble, questing, resolute, stonking, apt nala">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html">
+<meta property="og:title" content="Nala を Ubuntu にインストール — 常に最新">
+<meta property="og:description" content="Nala 0.18.6 を apt で Jammy、Noble、Questing、Resolute、Stonking に。公式 Ubuntu は 0.16.0 止まりです。同じ nala パッケージ名で、リリースごとにそのスイートの libapt-pkg に対してビルドしています。apt のフロントエンド。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html">
+<meta property="twitter:title" content="Nala を Ubuntu にインストール — 常に最新">
+<meta property="twitter:description" content="Nala 0.18.6 を apt で Jammy、Noble、Questing、Resolute、Stonking に。公式 Ubuntu は 0.16.0 止まりです。同じ nala パッケージ名で、リリースごとにそのスイートの libapt-pkg に対してビルドしています。apt のフロントエンド。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-nala-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-nala-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/ja/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">ツール<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">作業</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>ターミナル</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>エディタと IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>シェルツール</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">開発</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>ランタイムと言語</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">その他</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>ストレージとバックアップ</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>メディア</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ja/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全 139 ツール</b><small>カタログ全体</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>まずは無料で</b><small>無料ミラーはアカウント不要。アップストリームから最大2か月遅れで、セキュリティ修正は即時に配信されます。</small><span class="mega-card-go">無料ミラーを使う →</span></a></div></li>
+    <li><a href="/ja/#install">インストール</a></li>
+    <li><a href="/ja/#versions">バージョン</a></li>
+    <li><a href="/ja/#reviews">レビュー</a></li>
+    <li><a href="/ja/#pricing">料金</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">リソース<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ja/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>仕組み</b><small>署名、ソース、ビルドの流れ</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>パッケージのビルド方法</b><small>公開ビルドスクリプト、CI ログ、ソースパッケージ</small></span></a><a class="mega-item" href="/ja/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>アクセスの仕組み</b><small>認証情報、更新、解約、返金</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>アーキテクチャ</b><small>どのツールがどの CPU 向けか</small></span></a><a class="mega-item" href="/ja/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt が 401 を返しますか？</b><small>意味と3つの解決策</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>パッケージリポジトリと議論</small></span></a></div></li>
+    <li><a href="/ja/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="言語を選択"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>日本語</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-nala-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/ja/#pricing" class="nav-cta">プランを見る</a>
+    <button class="nav-toggle" id="navToggle" aria-label="メニューを開閉" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/ja/#packages" class="mobile-menu-link" data-index="01">パッケージ</a>
+      <a href="/ja/#install" class="mobile-menu-link" data-index="02">インストール</a>
+      <a href="/ja/#versions" class="mobile-menu-link" data-index="03">バージョン</a>
+      <a href="/ja/#source" class="mobile-menu-link" data-index="04">ソース</a>
+      <a href="/ja/#reviews" class="mobile-menu-link" data-index="05">レビュー</a>
+      <a href="/ja/#pricing" class="mobile-menu-link" data-index="06">料金</a>
+      <a href="/ja/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">ツール</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 ターミナル</a><a href="/editors-for-debian-ubuntu.html">✍️ エディタと IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 シェルツール</a><a href="/runtimes-for-debian-ubuntu.html">⚡ ランタイムと言語</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ ストレージとバックアップ</a><a href="/media-for-debian-ubuntu.html">🎧 メディア</a></div><p class="mobile-menu-h">リソース</p><div class="mobile-menu-grid"><a href="/ja/#packages">📦 全 139 ツール</a><a href="/ja/#source">🔍 仕組み</a><a href="/how-packages-are-built.html">🛠️ パッケージのビルド方法</a><a href="/ja/how-subscriptions-work.html">🔑 アクセスの仕組み</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/ja/#pricing" class="btn-primary">プランを見る</a>
+      <p class="mobile-menu-note"><a href="/free.html">無料リポジトリ</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="スクロールの進捗">
+  <span class="side-label">スクロール</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="ステータス">
+  <span class="side-label">ステータス</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="残り {n} 日" data-promo-last="最終日"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>クリスマスセール：全プラン 20% オフ。</strong>年額 <span data-amount="12">€12</span>、または買い切り <span data-amount="120">€120</span>。12 月 31 日まで。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/ja/#pricing">20% オフで購入 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>139 個の開発ツールを、常に最新に</strong> — 上流の新しいリリースは数時間以内に <code>apt</code> に届きます。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord に参加</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt ミラーの利用にはサブスクリプションが必要です。
+      <a href="/ja/#pricing">料金を見る</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">無料リポジトリ: 139 個中 7 個のツール</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/ja/apt-401-unauthorized.html">apt が 401 を返しますか？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🦁 最新の Nala を Ubuntu にインストール</h1>
+        <p class="subtitle">確定する前に何が変わるかを見せてくれる apt のフロントエンド</p>
+        <div class="version-badge">最新バージョン: 0.18.6 · 更新日 2026-12-28</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>提供元</th><th>バージョン</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.18.6 ✅</td></tr>
+<tr><td>公式 Ubuntu</td><td class="vc-lose">0.16.0 🛑</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← ホームに戻る</a>
+
+        <div class="notice-box"><strong>📌 特定のリリースに入れますか？</strong> <a href="/install-nala-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-nala-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-nala-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-nala-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-nala-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>Nala とは</h2>
+        <p>Nala は<strong>確定する前に何が変わるかを見せてくれる apt のフロントエンド</strong>です。<code>apt</code> と同じ libapt-pkg を通して動くので、ソース、ピン、パッケージデータベースはそのままですが、インストール、アップグレード、削除のたびに対象パッケージをわかりやすい表で示し、あなたが yes と答えるまで何も変更しません。ダウンロードは並列で行われ、インストール前にハッシュで検証されます。すべてのトランザクションが記録されるので <code>nala history undo</code> で元に戻せ、<code>nala fetch</code> はミラーを順位付けしてくれます。0.17 以降の Nala は元の Python 版を Rust で書き直したもので、Volian が開発し、ライセンスは GPL-3.0 です。パッケージ名もコマンド名も <code>nala</code> です。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 最新版が効いてくる理由:</strong> Nala 0.17 で、元の Python 版は libapt-pkg を直接リンクする Rust 版に置き換わりました。Ubuntu 26.04 は 0.16.0、24.04 LTS は 0.15.1 で固定されており、22.04 には backports に 0.11.1 があるだけで、いずれもまだ Python 版の Nala です。このリポジトリは Debian のパッケージと同じパッケージ名 <code>nala</code> と同じファイル配置を使うので、<code>apt install nala</code> と <code>apt upgrade</code> でアーカイブ版ではなく最新リリースが手に入ります。
+        </div>
+
+        <h3>⚡ Nala の主な機能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📋 確定の前に確認</h4>
+                <p><code>nala install</code>、<code>remove</code>、<code>upgrade</code> は、インストール、アップグレード、削除するすべてのパッケージを表で示してから確認を求めます。<code>--simple</code> で要約を簡潔にし、<code>-y</code> は yes、<code>-n</code> は no で答えます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⚡ 並列ダウンロード</h4>
+                <p>パッケージはサーバーごとの接続数を制限しつつ並列にダウンロードされ、インストール前にすべてのファイルがハッシュで検証されます。<code>-d</code> はダウンロードのみ、<code>nala download</code> はパッケージをカレントディレクトリに保存します。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🕘 履歴、取り消し、やり直し</h4>
+                <p>トランザクションはすべて履歴エントリとして保存されます。<code>nala history</code> で一覧、<code>nala history last</code> や ID で詳細を表示し、<code>undo</code> はその逆操作を、<code>redo</code> は同じ操作をもう一度実行します。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 速いミラー</h4>
+                <p><code>nala fetch</code> は Debian、Ubuntu、Devuan の公開ミラー一覧を読み、ミラーを順位付けして選ばせてくれます。<code>--auto</code> なら自動で選びます。<code>--https-only</code> と <code>--country</code> で候補を絞れます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🎚️ アップグレードのモード</h4>
+                <p><code>nala upgrade</code> は <code>--no-update</code> を付けない限り、先にパッケージリストを更新します。<code>--safe</code> はパッケージの追加も削除もせず、<code>--full</code> は依存関係の変化に応じた削除を許し、<code>--exclude</code> は glob でパッケージを除外します。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔍 検索と確認</h4>
+                <p><code>nala search</code> は正規表現を名前と説明に当て (<code>--names</code> なら名前のみ)、<code>nala list --upgradable</code> は更新待ちを表示し、<code>show</code> と <code>policy</code> でパッケージを詳しく確認できます。<code>--machine</code> はスクリプト向けに生のフィールドを出力します。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 公式アーカイブより、いつも先へ:</strong> Debian と Ubuntu は、リリース時点でパッケージのバージョンを固定します。このリポジトリは上流の新しいリリースを、たいてい数時間以内に公開します。<code>apt upgrade</code> を実行するだけで、常に最新版を使い続けられます。
+        </div>
+
+        <h2>📦 deb.griffo.io からインストールする</h2>
+
+        <div class="variant-toggle" role="group" aria-label="コマンドの実行方法を選択"><span class="variant-toggle-label">コマンドの実行方法</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">sudo で実行</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">root で実行</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">ステップ 1: リポジトリを追加する</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 無料リポジトリは 139 個中 7 個のツールを提供しています。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> はアカウントもサブスクリプションも不要ですが、収録しているのは 139 個中 7 個のツールだけです: cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud と Zed。Nala は含まれていないため、apt で入手できるのは上のリポジトリだけです。.deb ファイル自体は GitHub で引き続き無料です。</p>
+  <p class="free-lane-more"><a href="/free.html">無料リポジトリの仕組み →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">ステップ 2: Nala をインストールする</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 最新の Nala をインストール</span>
+sudo apt install nala
+
+<span class="comment"># インストールを確認</span>
+nala --version</code></pre><pre class="variant variant-root"><code><span class="comment"># 最新の Nala をインストール</span>
+apt install nala
+
+<span class="comment"># インストールを確認</span>
+nala --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>ステップ 3: 最初の起動</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># パッケージリストを更新</span>
+sudo nala update
+
+<span class="comment"># アップグレード: Nala が変更の表を示してから確認します</span>
+sudo nala upgrade
+
+<span class="comment"># これまでのトランザクション、新しい順</span>
+sudo nala history</code></pre><pre class="variant variant-root"><code><span class="comment"># パッケージリストを更新</span>
+nala update
+
+<span class="comment"># アップグレード: Nala が変更の表を示してから確認します</span>
+nala upgrade
+
+<span class="comment"># これまでのトランザクション、新しい順</span>
+nala history</code></pre></div>
+        </div>
+
+        <h3>🎯 基本的な使用例</h3>
+
+        <p><strong>インストールと削除:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 一緒に入るものをすべて確認してからパッケージをインストール</span>
+sudo nala install ripgrep
+
+<span class="comment"># ローカルの .deb を、依存パッケージごと</span>
+sudo nala install ./package.deb
+
+<span class="comment"># パッケージを削除、または設定ファイルごと削除</span>
+sudo nala remove ripgrep
+sudo nala purge ripgrep
+
+<span class="comment"># もう何からも依存されていないパッケージ</span>
+sudo nala autoremove</code></pre><pre class="variant variant-root"><code><span class="comment"># 一緒に入るものをすべて確認してからパッケージをインストール</span>
+nala install ripgrep
+
+<span class="comment"># ローカルの .deb を、依存パッケージごと</span>
+nala install ./package.deb
+
+<span class="comment"># パッケージを削除、または設定ファイルごと削除</span>
+nala remove ripgrep
+nala purge ripgrep
+
+<span class="comment"># もう何からも依存されていないパッケージ</span>
+nala autoremove</code></pre></div>
+
+        <p><strong>アップグレード:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># パッケージリストを更新してからすべてを</span>
+sudo nala upgrade
+
+<span class="comment"># アップグレード中にパッケージを追加も削除もしない</span>
+sudo nala upgrade --safe
+
+<span class="comment"># 依存関係が変わったときの削除を許可</span>
+sudo nala upgrade --full
+
+<span class="comment"># 今回はカーネルのパッケージを保留</span>
+sudo nala upgrade --exclude &#039;linux-*&#039;
+
+<span class="comment"># インストール済みの場合だけパッケージを更新</span>
+sudo nala install --only-upgrade ripgrep</code></pre><pre class="variant variant-root"><code><span class="comment"># パッケージリストを更新してからすべてを</span>
+nala upgrade
+
+<span class="comment"># アップグレード中にパッケージを追加も削除もしない</span>
+nala upgrade --safe
+
+<span class="comment"># 依存関係が変わったときの削除を許可</span>
+nala upgrade --full
+
+<span class="comment"># 今回はカーネルのパッケージを保留</span>
+nala upgrade --exclude &#039;linux-*&#039;
+
+<span class="comment"># インストール済みの場合だけパッケージを更新</span>
+nala install --only-upgrade ripgrep</code></pre></div>
+
+        <p><strong>履歴とミラー:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 最新のトランザクションの詳細</span>
+sudo nala history last
+
+<span class="comment"># 最新のトランザクションを取り消す、またはエントリ 12 をやり直す</span>
+sudo nala history undo last
+sudo nala history redo 12
+
+<span class="comment"># 速いミラーを自分で選ぶ、または HTTPS ミラーを Nala に選ばせる</span>
+sudo nala fetch
+sudo nala fetch --auto --https-only</code></pre><pre class="variant variant-root"><code><span class="comment"># 最新のトランザクションの詳細</span>
+nala history last
+
+<span class="comment"># 最新のトランザクションを取り消す、またはエントリ 12 をやり直す</span>
+nala history undo last
+nala history redo 12
+
+<span class="comment"># 速いミラーを自分で選ぶ、または HTTPS ミラーを Nala に選ばせる</span>
+nala fetch
+nala fetch --auto --https-only</code></pre></div>
+
+        <p><strong>検索と確認:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 名前と説明を正規表現で、または名前だけを検索</span>
+nala search json
+nala search --names apt
+
+<span class="comment"># アップグレード待ちのもの</span>
+nala list --upgradable
+
+<span class="comment"># パッケージの詳細と、各バージョンがどのリポジトリから来るか</span>
+nala show nala
+nala policy nala</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 ツール連携</h4>
+            <p>Nala はフロントエンドであって、2 つ目のパッケージマネージャーではありません。apt と同じシステムの状態を扱うので、両者は自由に併用できます:</p>
+            <ul>
+                <li><strong>apt と dpkg:</strong> Nala は libapt-pkg を直接リンクし、既存のソース、ピン、dpkg データベースを使います。<code>nala</code> で入れたパッケージを <code>apt</code> で削除することも、その逆もできます</li>
+                <li><strong>APT のオプション:</strong> <code>-o KEY=VALUE</code> でオプションを apt に渡せます。プロキシは apt の Acquire 設定から取られ、<code>APT::Install-Recommends</code> と <code>APT::Install-Suggests</code> も尊重されます</li>
+                <li><strong>ソース:</strong> <code>nala fetch</code> は選んだミラーを <code>/etc/apt/sources.list.d/nala.sources</code> に書き込み、<code>sudo nala clean --fetch</code> でそのファイルを削除できます</li>
+                <li><strong>Topgrade:</strong> Nala がインストールされていれば、Topgrade のシステムのステップは apt の代わりに Nala を使います</li>
+                <li><strong>スクリプト:</strong> <code>-y</code> で確認を飛ばし、<code>--machine</code> で list、search、show、policy の生のフィールドを得られ、<code>upgrade --print-uris</code> はアップグレードせずにダウンロード URI を JSON で出力します</li>
+                <li><strong>設定:</strong> <code>/etc/nala/nala.conf</code> で自動削除、アップグレード前のリスト更新、簡潔な要約、配色などの既定値を設定します。Python 版の Nala (0.16 以前) から移る場合は <code>/usr/share/doc/nala/NEWS.Debian.gz</code> を読んでください。手で編集したファイルは移行が必要なことがあります</li>
+                <li><strong>シェル:</strong> bash、zsh、fish の補完が Debian と同じ場所にインストールされ、パッケージ名とローカルの <code>.deb</code> ファイルを補完します</li>
+            </ul>
+        </div>
+
+        <h2>🚀 deb.griffo.io を選ぶ理由</h2>
+
+        <div class="integration-box">
+            <strong>📊 リポジトリの比較:</strong>
+            <ul>
+                <li><li><strong>公式 Ubuntu:</strong> 26.04 に nala 0.16.0、24.04 に 0.15.1、22.04 の backports に 0.11.1 があり、それぞれリリースの間ずっと固定</li>
+                <li><strong>ソースからビルド:</strong> Rust ツールチェーン、<code>libapt-pkg-dev</code> などのビルド依存が必要で、リリースのたびにコンパイルし、自分で入れない限り man ページも補完もありません</li>
+                <li><strong>上流のダウンロード:</strong> ありません。上流は Debian のアーカイブ以外に Linux 向けパッケージを公開していません</li>
+                <li><strong>deb.griffo.io:</strong> 最新版を自動更新でお届け</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>アーカイブと同じパッケージ名:</strong> Debian と Ubuntu の呼び名どおりの <code>nala</code> で、ファイル配置も同じです。そのため <code>sudo apt install nala</code> だけでこの新しいバージョンが選ばれ、<code>apt upgrade</code> がアーカイブの古いコピーをその場で置き換えます</li>
+            <li>✅ <strong>Debian のパッケージと同じ配置:</strong> <code>/usr/bin/nala</code>、conffile の <code>/etc/nala/nala.conf</code>、<code>nala(8)</code> からサブコマンドごとのページまでセクション 8 の man ページ 22 本、bash、zsh、fish の補完を、すべて Debian と同じ場所に置きます</li>
+            <li>✅ <strong>リリースごとにビルド:</strong> 上流のタグから各スイート向けに、そのスイート自身の libapt-pkg に対してコンパイルするので、どのビルドも一緒に動く apt に合っています。依存は <code>apt</code> といくつかのシステムライブラリです</li>
+            <li>✅ <strong>テレメトリーも更新チェックもなし:</strong> Nala がネットワークに出るのは頼んだときだけです。apt のソースからのパッケージのダウンロードと、<code>nala fetch</code> が読む公開ミラー一覧です</li>
+            <li>✅ <strong>自動更新:</strong> 上流のリリースから数時間以内にパッケージを更新</li>
+            <li>✅ <strong>2 つのアーキテクチャ:</strong> amd64 と arm64 を Ubuntu 22.04、24.04、25.10、26.04、26.10 で。armhf、i386、ppc64el、s390x、riscv64 のビルドはありません</li>
+            <li>✅ <strong>マルチディストリビューション:</strong> Ubuntu 22.04、24.04、25.10、26.04、26.10 で動作</li>
+            <li>✅ <strong>手間のかからない運用:</strong> 更新は通常の apt コマンドだけ</li>
+        </ul>
+
+        <h3>📦 パッケージのビルドリポジトリ</h3>
+        <p>Ubuntu パッケージは、この GitHub リポジトリで自動的にビルド・管理されています:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/nala-debian" target="_blank" rel="noopener">🦁 nala-debian</a> - 最新リリースのビルド</li>
+        </ul>
+
+        <h3>🔗 関連パッケージ</h3>
+        <p>deb.griffo.io では、こちらも配布しています:</p>
+        <ul>
+            <li><a href="/install-latest-topgrade-in-ubuntu.html">Topgrade</a> - ひとつのコマンドですべてを更新し、Nala がインストールされていればシステムのステップで使います</li>
+            <li><a href="/install-latest-fastfetch-in-ubuntu.html">Fastfetch</a> - インストール済みパッケージ数も含め、システム情報をひと目で</li>
+            <li><a href="/install-latest-btm-in-ubuntu.html">bottom</a> - 長いアップグレードの間、様子を見ておくためのプロセス・システムモニター</li>
+            <li><a href="/install-latest-fd-find-in-ubuntu.html">fd</a> - もうひとつのアーカイブ収録パッケージ fd-find を、Debian の名前のまま最新に</li>
+            <li><a href="/install-latest-fish-in-ubuntu.html">fish</a> - 親しみやすい対話型シェル。Nala は fish 用の補完もインストールします</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 こんな方に:</strong> Y を押す前に apt の出力を二度読む人、直前のアップグレードを取り消せるようにしたい管理者、遅いミラーから抜け出せない人、そしてディストリビューションがまだ古い Python 版の Nala を提供している人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 このリポジトリの最近のリリース</h2>
+<ul class="release-list">
+<li><code>0.18.6</code>: 2026-12-28</li>
+</ul>
+<h2>❓ よくある質問</h2>
+<details><summary>Nala は公式の Ubuntu リポジトリにありますか？</summary><p>あります。ただし公式 Ubuntu アーカイブが配布しているのは Nala 0.16.0 で、このリポジトリは上流のリリースから数時間以内に再ビルドした Nala 0.18.6 を配布しています。</p></details>
+<details><summary>Ubuntu に最新の Nala を入れるには？</summary><p>上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install nala を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。</p></details>
+<details><summary>パッケージは署名されていますか？ どのようにビルドされていますか？</summary><p>すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。</p></details>
+<details><summary>Ubuntu のどのリリースに対応していますか？</summary><p>Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute、26.10 Stonking。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Nala は公式の Ubuntu リポジトリにありますか？", "acceptedAnswer": {"@type": "Answer", "text": "あります。ただし公式 Ubuntu アーカイブが配布しているのは Nala 0.16.0 で、このリポジトリは上流のリリースから数時間以内に再ビルドした Nala 0.18.6 を配布しています。"}}, {"@type": "Question", "name": "Ubuntu に最新の Nala を入れるには？", "acceptedAnswer": {"@type": "Answer", "text": "上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install nala を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。"}}, {"@type": "Question", "name": "パッケージは署名されていますか？ どのようにビルドされていますか？", "acceptedAnswer": {"@type": "Answer", "text": "すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。"}}, {"@type": "Question", "name": "Ubuntu のどのリリースに対応していますか？", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy、24.04 Noble、25.10 Questing、26.04 Resolute、26.10 Stonking。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ja/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Debian と Ubuntu 向けの最新開発ツール。パッケージ化・署名され、apt で届きます。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">ツール</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">ターミナル</a></li><li><a href="/editors-for-debian-ubuntu.html">エディタと IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">シェルツール</a></li><li><a href="/runtimes-for-debian-ubuntu.html">ランタイムと言語</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">ストレージとバックアップ</a></li><li><a href="/media-for-debian-ubuntu.html">メディア</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">詳しく</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">パッケージのビルド方法</a></li>
+        <li><a href="/supported-architectures.html">アーキテクチャ</a></li>
+        <li><a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">プロジェクト</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">無料リポジトリ</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">利用規約</a></li>
+        <li><a href="/ja/privacy.html">プライバシーポリシー</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>テーマ切替</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Nala on Ubuntu",
+ "description": "Complete guide to installing the latest Nala apt frontend on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-28",
+ "dateModified": "2026-12-28",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Nala",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A frontend for apt that shows what will change before you confirm, with parallel downloads, a transaction history with undo and redo, and fast mirror selection. The package and the command are both nala",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html",
+  "url": "https://deb.griffo.io/ja/install-latest-nala-in-ubuntu.html",
+  "inLanguage": "ja"
+ },
+ "inLanguage": "ja"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
