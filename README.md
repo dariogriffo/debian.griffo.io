@@ -66,6 +66,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/) - ShadowPlay-like screen recorder that records on the GPU
 - [mitmproxy](https://mitmproxy.org) - Interactive TLS-capable intercepting HTTP proxy (mitmproxy, mitmdump, mitmweb)
 - [Fresh](https://getfresh.dev/) - Terminal based IDE & text editor: easy, powerful and fast (fresh)
+- [Microsoft Edit](https://github.com/microsoft/edit) - Simple terminal text editor in the spirit of the MS-DOS Editor, with menus, mouse and regex find (command: msedit)
 - [lazyjira](https://github.com/textfuel/lazyjira) - Lazygit-style terminal UI for Jira
 - [rgrc](https://github.com/lazywalker/rgrc) - Rusty Generic Colouriser: grc-style colorized output for ping, df, ls, docker, journalctl and more, but fast
 - [ble.sh](https://github.com/akinomyoga/ble.sh) - Bash Line Editor: syntax highlighting, auto suggestions and vim modes for interactive Bash, written in pure Bash
@@ -206,6 +207,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [gpu-screen-recorder-debian-cli](https://github.com/dariogriffo/gpu-screen-recorder-debian-cli) - GPU screen recorder (amd64)
 - [mitmproxy-debian](https://github.com/dariogriffo/mitmproxy-debian) - Intercepting HTTP proxy
 - [fresh-debian](https://github.com/dariogriffo/fresh-debian) - Terminal IDE and text editor
+- [msedit-debian](https://github.com/dariogriffo/msedit-debian) - msedit, Microsoft Edit terminal text editor
 - [lazyjira-debian](https://github.com/dariogriffo/lazyjira-debian) - Jira terminal UI
 - [rgrc-debian](https://github.com/dariogriffo/rgrc-debian) - Generic command output colorizer
 - [ble.sh-debian](https://github.com/dariogriffo/ble.sh-debian) - Bash line editor
@@ -460,6 +462,7 @@ sudo apt install -y tigerbeetle  # Financial transactions database
 sudo apt install -y helix           # Post-modern modal text editor
 sudo apt install -y typst           # Markup-based typesetting (LaTeX alternative)
 sudo apt install -y fresh-editor    # Terminal IDE and text editor (command: fresh)
+sudo apt install -y msedit          # Microsoft Edit, simple terminal text editor
 sudo apt install -y open-idea       # IntelliJ IDEA-style IDE rebuilt in Rust (command: openidea)
 sudo apt install -y forgejo-runner  # CI/CD runner for Forgejo Actions
 sudo apt install -y headscale       # Self-hosted Tailscale control server
@@ -481,7 +484,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer xh miniserve hl tuicr luarocks lua5.5
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer xh miniserve hl tuicr luarocks lua5.5 msedit
 ```
 
 ## ⚠️ Important Information
