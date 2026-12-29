@@ -40,6 +40,21 @@ def err(*a):
     print(*a, file=sys.stderr)
 
 
+def here(p):
+    """A ledger path as a path under this mirror root.
+
+    Ledgers hold paths relative to the root (deb/<suite>/<file>, src/...);
+    older ones hold absolute paths from the machine that wrote them, which
+    are re-rooted here by their trailing deb/... or src/... part."""
+    if not os.path.isabs(p):
+        return os.path.join(ROOT, p)
+    parts = p.split("/")
+    for k in (3, 2):
+        if len(parts) > k and parts[-k] in ("deb", "src"):
+            return os.path.join(ROOT, *parts[-k:])
+    return p
+
+
 def ledgers(names):
     if not names:
         names = sorted(f for f in os.listdir(LEDGERS)
@@ -48,7 +63,7 @@ def ledgers(names):
         path = os.path.join(LEDGERS, n)
         if os.path.exists(path):
             with open(path) as f:
-                yield n, sorted({l.strip() for l in f if l.strip()})
+                yield n, sorted({here(l.strip()) for l in f if l.strip()})
 
 
 def lint():

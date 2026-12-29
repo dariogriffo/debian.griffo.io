@@ -21,7 +21,9 @@ ledger_record() {
     ledger_active || return 0
     local path="$PWD/$1"
     case "$path" in
-        "$STAGE_ROOT"/deb/*|"$STAGE_ROOT"/src/*) printf '%s\n' "$path" >> "$STAGE_MANIFEST" ;;
+        # relative to the mirror root, so a copy of the mirror elsewhere
+        # (another machine, another path) still reads its ledgers
+        "$STAGE_ROOT"/deb/*|"$STAGE_ROOT"/src/*) printf '%s\n' "${path#"$STAGE_ROOT"/}" >> "$STAGE_MANIFEST" ;;
     esac
     return 0
 }

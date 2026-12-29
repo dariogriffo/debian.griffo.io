@@ -13,6 +13,9 @@ Type=oneshot
 WorkingDirectory=/media/storage001/wks/deb.griffo.io/v2/mirror
 ExecStart=/media/storage001/wks/deb.griffo.io/v2/mirror/auto_publish.sh
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Same scripts as the web server: take what is on main (the web server pulls
+# it too). A failed pull does not stop the run.
+ExecStartPre=-/usr/bin/git pull --ff-only -q origin main
 # none = shadow (build + sign, publish nothing); remote = push to the web server
 Environment=PUBLISH_MODE=none
 Environment=PUBLISH_HOST=dario@100.85.141.110
