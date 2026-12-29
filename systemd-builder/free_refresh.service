@@ -1,0 +1,21 @@
+# User unit for the build machine (the one holding the signing key).
+# Install: cp systemd-builder/*.{service,timer} ~/.config/systemd/user/ &&
+#          systemctl --user daemon-reload &&
+#          systemctl --user enable --now auto_publish.timer free_refresh.timer
+#          (and `loginctl enable-linger $USER` so they run without a login)
+[Unit]
+Description=Advance the deb.griffo.io free lane window (build machine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/media/storage001/wks/deb.griffo.io/v2/mirror
+ExecStart=/media/storage001/wks/deb.griffo.io/v2/mirror/free_refresh.sh
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# none = shadow (build + sign, publish nothing); remote = push to the web server
+Environment=PUBLISH_MODE=none
+Environment=PUBLISH_HOST=dario@100.85.141.110
+Environment=PUBLISH_SSH_KEY=%h/.ssh/deb_publish
+# A first run after a fresh checkout re-stages every package (~1.5 h)
+TimeoutStartSec=4h

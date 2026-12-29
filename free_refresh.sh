@@ -19,7 +19,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MARKERS="${SCRIPT_DIR}/.versions-free"
 LOCK_FILE="/tmp/auto_publish.lock"   # same lock as auto_publish.sh, on purpose
-SYNC_CMD=(sudo "${SCRIPT_DIR}/sync_apt.sh")
+# Where the result goes: publish.sh, PUBLISH_MODE local (default: sudo
+# sync_apt.sh on this machine), remote (push to the web server) or none.
+case "${PUBLISH_MODE:-local}" in
+  local|remote|none) ;;
+  *) echo "Unknown PUBLISH_MODE '${PUBLISH_MODE}' (local, remote or none)" >&2; exit 2 ;;
+esac
 
 DRY_RUN=0
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
@@ -88,7 +93,7 @@ log "Regenerating index (reprepro + sign, paid + free)..."
 ./generate_index.sh
 
 log "Publishing (atomic A/B swap)..."
-"${SYNC_CMD[@]}"
+./publish.sh
 
 for i in "${!PENDING_NAME[@]}"; do
   printf '%s\n' "${PENDING_TAG[$i]}" > "${MARKERS}/${PENDING_NAME[$i]}"
