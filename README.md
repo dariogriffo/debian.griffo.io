@@ -50,7 +50,9 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [GitUI](https://github.com/gitui-org/gitui) - Blazing fast terminal UI for git
 - [rclone](https://rclone.org) - rsync for cloud storage, with mount and serve
 - [croc](https://github.com/schollz/croc) - Send files and folders between computers with a short code
+- [miniserve](https://github.com/svenstaro/miniserve) - Serve files and directories over HTTP from one command (same package as Debian's miniserve)
 - [Serie](https://github.com/lusingander/serie) - Rich git commit graph in your terminal
+- [tuicr](https://github.com/agavra/tuicr) - Review any diff like a GitHub pull request in the terminal, with vim keybindings
 - [Television](https://github.com/alexpasmantier/television) - Very fast, hackable fuzzy finder (tv)
 - [workmux](https://github.com/raine/workmux) - git worktrees + tmux windows for parallel development
 - [cliamp](https://github.com/bjarneo/cliamp) - Retro terminal music player inspired by Winamp 2.x
@@ -76,6 +78,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [LocalSend](https://github.com/localsend/localsend) - Share files with nearby devices over your local network, no cloud needed
 - [DBX](https://github.com/t8y2/dbx) - Lightweight desktop client for MySQL, PostgreSQL, SQLite, Redis, MongoDB and 100+ databases
 - [lnav](https://github.com/tstack/lnav) - The Logfile Navigator: a log file viewer for the terminal that merges logs into one timestamp-ordered view, auto-detects formats, follows files, and supports SQL queries and remote logs over ssh (command: lnav)
+- [hl](https://github.com/pamburus/hl) - Fast viewer for JSON and logfmt logs: filter, sort and follow several files at once
 - [jjui](https://github.com/idursun/jjui) - A terminal UI for the Jujutsu (jj) version control system: browse the revision graph, write revsets with auto-complete, rebase, squash, split, manage bookmarks, view diffs and the op log (command: jjui, needs jujutsu, installed with it)
 - [Rust](https://www.rust-lang.org/) - The official stable Rust toolchain from static.rust-lang.org; extra packages for rust-src, docs, musl and wasm32 targets; replaces the distro rustc/cargo/rustup (command: rustc, cargo)
 - [tmux](https://github.com/tmux/tmux) - The terminal multiplexer: run many terminals in one, split them into panes, and detach and reattach sessions that keep running in the background; built from upstream's release with ncurses linked statically, upgrades the distro tmux in place (command: tmux)
@@ -122,6 +125,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [flyctl](https://github.com/superfly/flyctl) - Fly.io command line tool for deploying and managing apps (commands: fly, flyctl)
 - [grpcurl](https://github.com/fullstorydev/grpcurl) - Like cURL, but for gRPC: call and explore gRPC servers from the terminal
 - [restish](https://github.com/rest-sh/restish) - A CLI for REST-ish HTTP APIs with commands generated from OpenAPI
+- [xh](https://github.com/ducaale/xh) - Friendly and fast HTTP client, HTTPie-style (same package as Debian's xh)
 - [doctl](https://github.com/digitalocean/doctl) - The official DigitalOcean CLI for Droplets, Kubernetes, apps and databases
 - [aws-vault](https://github.com/ByteNess/aws-vault) - Keep AWS keys in your OS keyring and run commands with short-lived credentials (maintained ByteNess fork)
 - [Supabase CLI](https://github.com/supabase/cli) - Run Supabase locally, manage Postgres migrations and deploy Edge Functions
@@ -184,7 +188,9 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [gitui-debian](https://github.com/dariogriffo/gitui-debian) - Terminal UI for git
 - [rclone-debian](https://github.com/dariogriffo/rclone-debian) - Cloud storage sync
 - [croc-debian](https://github.com/dariogriffo/croc-debian) - croc, send files with a code phrase
+- [miniserve-debian](https://github.com/dariogriffo/miniserve-debian) - miniserve, instant HTTP file server
 - [serie-debian](https://github.com/dariogriffo/serie-debian) - Git commit graph viewer
+- [tuicr-debian](https://github.com/dariogriffo/tuicr-debian) - tuicr, code review TUI
 - [television-debian](https://github.com/dariogriffo/television-debian) - Fuzzy finder
 - [workmux-debian](https://github.com/dariogriffo/workmux-debian) - git worktree + tmux workflow tool
 - [cliamp-debian](https://github.com/dariogriffo/cliamp-debian) - Retro terminal music player
@@ -210,6 +216,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [localsend-debian](https://github.com/dariogriffo/localsend-debian) - LocalSend, LAN file sharing
 - [dbx-debian](https://github.com/dariogriffo/dbx-debian) - DBX, a desktop database client
 - [lnav-debian](https://github.com/dariogriffo/lnav-debian) - The Logfile Navigator, terminal log file viewer
+- [hl-debian](https://github.com/dariogriffo/hl-debian) - hl, JSON and logfmt log viewer
 - [jjui-debian](https://github.com/dariogriffo/jjui-debian) - Terminal UI for the Jujutsu (jj) version control system
 - [rust-stable-debian](https://github.com/dariogriffo/rust-stable-debian) - Official stable Rust toolchain (rust-stable, rust-stable-src, rust-stable-doc, rust-stable-std-musl, rust-stable-std-wasm32-*)
 - [tmux-debian](https://github.com/dariogriffo/tmux-debian) - tmux, the terminal multiplexer
@@ -256,6 +263,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [flyctl-debian](https://github.com/dariogriffo/flyctl-debian) - flyctl, the Fly.io CLI
 - [grpcurl-debian](https://github.com/dariogriffo/grpcurl-debian) - grpcurl, curl for gRPC
 - [restish-debian](https://github.com/dariogriffo/restish-debian) - restish, a CLI for REST-ish HTTP APIs
+- [xh-debian](https://github.com/dariogriffo/xh-debian) - xh, friendly HTTP client
 - [doctl-debian](https://github.com/dariogriffo/doctl-debian) - doctl, the DigitalOcean CLI
 - [aws-vault-debian](https://github.com/dariogriffo/aws-vault-debian) - aws-vault, AWS credentials in your keyring
 - [supabase-debian](https://github.com/dariogriffo/supabase-debian) - supabase, the Supabase CLI
@@ -357,6 +365,7 @@ sudo apt install -y gitui           # Terminal UI for git
 sudo apt install -y difftastic      # Structural diff (command: difft)
 sudo apt install -y git-delta       # Syntax-highlighting pager for git (command: delta)
 sudo apt install -y serie           # Git commit graph viewer
+sudo apt install -y tuicr           # Code review TUI: review diffs like a GitHub PR
 sudo apt install -y rumdl           # Markdown linter and formatter
 sudo apt install -y tree-sitter-cli # Tree-sitter parser tooling (command: tree-sitter)
 sudo apt install -y mitmproxy       # Intercepting HTTP proxy (mitmproxy, mitmdump, mitmweb)
@@ -387,6 +396,7 @@ sudo apt install -y k3d             # k3s Kubernetes clusters in Docker
 sudo apt install -y flyctl          # Fly.io CLI (commands: fly, flyctl)
 sudo apt install -y grpcurl         # curl for gRPC servers
 sudo apt install -y restish         # CLI for REST and OpenAPI APIs
+sudo apt install -y xh              # Friendly, fast HTTP client (HTTPie-style)
 sudo apt install -y doctl           # DigitalOcean CLI
 sudo apt install -y aws-vault       # AWS credentials in your keyring
 sudo apt install -y supabase        # Supabase CLI
@@ -426,6 +436,7 @@ sudo apt install -y uncloud      # Container orchestration
 sudo apt install -y docker-pussh # Docker over SSH
 sudo apt install -y rclone       # Sync files with cloud storage
 sudo apt install -y croc            # Send files between computers with a code
+sudo apt install -y miniserve       # Serve files over HTTP, with uploads
 sudo apt install -y restic       # Deduplicating, encrypted backups
 sudo apt install -y grub-btrfs      # btrfs snapshots in the GRUB menu
 
@@ -454,6 +465,7 @@ sudo apt install -y jujutsu         # Git-compatible version control system
 sudo apt install -y jjui            # Terminal UI for Jujutsu (jj)
 sudo apt install -y k9s             # Kubernetes terminal UI
 sudo apt install -y lnav            # Terminal log file viewer with SQL queries
+sudo apt install -y hl              # JSON and logfmt log viewer
 sudo apt install -y zellij          # Terminal workspace and multiplexer
 sudo apt install -y tmux            # Terminal multiplexer
 sudo apt install -y starship        # Minimal, fast shell prompt
@@ -463,7 +475,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer xh miniserve hl tuicr
 ```
 
 ## ⚠️ Important Information
