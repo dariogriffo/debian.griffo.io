@@ -99,6 +99,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [ctlptl](https://github.com/tilt-dev/ctlptl) - Create and delete local Kubernetes clusters from a YAML file
 - [stern](https://github.com/stern/stern) - Tail logs from many Kubernetes pods and containers at once
 - [minikube](https://github.com/kubernetes/minikube) - Run a local Kubernetes cluster in a container or a VM
+- [Apptainer](https://github.com/apptainer/apptainer) - Containers for HPC and shared machines, runs as your own user (successor to Singularity)
 - [terraform-docs](https://github.com/terraform-docs/terraform-docs) - Generate documentation from Terraform and OpenTofu modules
 - [Argo CD CLI](https://github.com/argoproj/argo-cd) - Command-line client for Argo CD, the GitOps delivery tool for Kubernetes
 - [SOPS](https://github.com/getsops/sops) - Edit encrypted secrets in YAML, JSON, ENV and INI files (same package as Debian's sops)
@@ -232,6 +233,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [ctlptl-debian](https://github.com/dariogriffo/ctlptl-debian) - ctlptl, local Kubernetes clusters
 - [stern-debian](https://github.com/dariogriffo/stern-debian) - stern, multi-pod log tailing
 - [minikube-debian](https://github.com/dariogriffo/minikube-debian) - minikube, local Kubernetes
+- [apptainer-debian](https://github.com/dariogriffo/apptainer-debian) - apptainer, HPC containers
 - [terraform-docs-debian](https://github.com/dariogriffo/terraform-docs-debian) - terraform-docs, module documentation generator
 - [argocd-debian](https://github.com/dariogriffo/argocd-debian) - argocd, the Argo CD CLI
 - [sops-debian](https://github.com/dariogriffo/sops-debian) - sops, encrypted secrets editor
@@ -373,6 +375,7 @@ sudo apt install -y kubelogin       # Entra ID login for kubectl (AKS)
 sudo apt install -y ctlptl          # Local Kubernetes clusters from YAML
 sudo apt install -y stern           # Tail logs from many Kubernetes pods
 sudo apt install -y minikube        # Local Kubernetes clusters
+sudo apt install -y apptainer       # Containers for HPC, no root needed
 sudo apt install -y terraform-docs  # Docs from Terraform/OpenTofu modules
 sudo apt install -y argocd          # Argo CD CLI, GitOps for Kubernetes
 sudo apt install -y sops            # Encrypted secrets in YAML/JSON/ENV/INI
@@ -460,7 +463,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer
 ```
 
 ## ⚠️ Important Information
