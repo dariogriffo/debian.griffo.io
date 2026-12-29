@@ -4,7 +4,7 @@ BUILD_VERSION=${2:-1}
 PACKAGE_NAME=ble.sh
 PWD=$(pwd)
 # "*ble.sh*" also matches ble.sh-airline-themes, so this clears both packages.
-find deb/ -mindepth 2 -type f -name "*${PACKAGE_NAME}*" -delete
+find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 
 # ble.sh is pure Bash, so a single Architecture: all package serves every
 # architecture; reprepro fans it into each arch index. One source package builds
@@ -21,5 +21,5 @@ do
   cd ${PWD}
 done
 
-find src/ -type f -name "*${PACKAGE_NAME}*" -delete 2>/dev/null || true
+find src/ -type f -name "${PACKAGE_NAME}_*" -delete 2>/dev/null || true
 ./download_src_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME}

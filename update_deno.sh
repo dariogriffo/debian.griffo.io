@@ -4,9 +4,9 @@ BUILD_VERSION=${2:-1}
 ARCHITECTURES="amd64,arm64"
 
 PACKAGE_NAME=deno
-find deb/ -mindepth 2 -type f -name "*${PACKAGE_NAME}*" -delete
+find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 PACKAGE_NAME=denort
-find deb/ -mindepth 2 -type f -name "*${PACKAGE_NAME}*" -delete
+find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 
 PACKAGE_NAME=deno
 ./download_deb_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
@@ -19,5 +19,5 @@ PACKAGE_NAME=denort
 
 cd ${PWD}
 
-find src/ -type f -name "*deno*" -delete 2>/dev/null || true
+find src/ -type f -name "deno_*" -delete 2>/dev/null || true
 ./download_src_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} deno

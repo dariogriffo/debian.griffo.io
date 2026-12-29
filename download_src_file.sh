@@ -33,6 +33,8 @@ ORIG_PWD=`pwd`
 
 RELEASE_TAG="${PACKAGE_VERSION}%2B${BUILD_VERSION}"
 BASE_URL="${RELEASE_BASE_URL:-https://github.com/dariogriffo/${REPO}/releases/download/${RELEASE_TAG}}"
+TAG="${PACKAGE_VERSION}+${BUILD_VERSION}"
+. "$(dirname "$0")/stage_ledger.sh"
 
 echo "=== download_src_file ==="
 echo "  repo:    ${REPO}"
@@ -54,11 +56,15 @@ download_file() {
     local url=$1
     local dest=$2  # local filename to save as (may differ from url basename)
     local status=$(http_status "$url")
-    if [ "$status" = "200" ]; then
-        wget -q "$url" -O "$dest"
+    if [ "$status" = "200" ] && wget -q "$url" -O "${dest}.part" && mv "${dest}.part" "$dest"; then
         echo "  [OK]     $dest"
+        ledger_record "$dest"
     else
+        rm -f "${dest}.part"
         echo "  [SKIP]   $(basename "$url") (HTTP ${status:-error})"
+        if ledger_listed "$REPO" "$TAG" "$(basename "$url")"; then
+            ledger_error "${REPO} ${TAG}: $(basename "$url") is in the release but did not download"
+        fi
     fi
 }
 
@@ -70,16 +76,22 @@ download_src_pair() {
         local tilde_name="${PACKAGE_NAME}_${PACKAGE_VERSION}-${BUILD_VERSION}~${dist}.${ext}"
         local dot_name="${PACKAGE_NAME}_${PACKAGE_VERSION}-${BUILD_VERSION}.${dist}.${ext}"
         local tilde_status=$(http_status "${BASE_URL}/${tilde_name}")
-        if [ "$tilde_status" = "200" ]; then
-            wget -q "${BASE_URL}/${tilde_name}" -O "$tilde_name"
+        if [ "$tilde_status" = "200" ] && wget -q "${BASE_URL}/${tilde_name}" -O "${tilde_name}.part" \
+           && mv "${tilde_name}.part" "$tilde_name"; then
             echo "  [OK]     $tilde_name"
+            ledger_record "$tilde_name"
         else
             local dot_status=$(http_status "${BASE_URL}/${dot_name}")
-            if [ "$dot_status" = "200" ]; then
-                wget -q "${BASE_URL}/${dot_name}" -O "$tilde_name"
+            if [ "$dot_status" = "200" ] && wget -q "${BASE_URL}/${dot_name}" -O "${tilde_name}.part" \
+               && mv "${tilde_name}.part" "$tilde_name"; then
                 echo "  [OK]     $dot_name -> renamed to $tilde_name"
+                ledger_record "$tilde_name"
             else
+                rm -f "${tilde_name}.part"
                 echo "  [SKIP]   $tilde_name (tried ~ HTTP ${tilde_status:-error}, tried . HTTP ${dot_status:-error})"
+                if ledger_listed "$REPO" "$TAG" "$tilde_name" || ledger_listed "$REPO" "$TAG" "$dot_name"; then
+                    ledger_error "${REPO} ${TAG}: ${tilde_name} is in the release but did not download"
+                fi
             fi
         fi
     done
@@ -131,6 +143,11 @@ if [ -n "$AGNOSTIC_ASSET" ]; then
         download_file "${BASE_URL}/${ORIG_FILE}" "common/${ORIG_FILE}"
     else
         echo "  [SKIP]   ${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.* (not published)"
+        for ext in gz xz bz2; do
+            if ledger_listed "$REPO" "$TAG" "${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.${ext}"; then
+                ledger_error "${REPO} ${TAG}: ${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.${ext} is in the release but did not download"
+            fi
+        done
     fi
 
     # Which suites get this source: the ones serving a binary of it, so a
@@ -149,6 +166,7 @@ if [ -n "$AGNOSTIC_ASSET" ]; then
         mkdir -p "${DIST}"
         ln -sfn "../common/${AGNOSTIC_DSC}" "${DIST}/${AGNOSTIC_DSC}"
         echo "  [LINK]   src/${DIST}/${AGNOSTIC_DSC} -> common"
+        ledger_record "${DIST}/${AGNOSTIC_DSC}"
     done
 else
     echo "Downloading orig tarball..."
@@ -157,6 +175,11 @@ else
         download_file "${BASE_URL}/${ORIG_FILE}" "${ORIG_FILE}"
     else
         echo "  [SKIP]   ${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.* (not published)"
+        for ext in gz xz bz2; do
+            if ledger_listed "$REPO" "$TAG" "${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.${ext}"; then
+                ledger_error "${REPO} ${TAG}: ${PACKAGE_NAME}_${PACKAGE_VERSION}.orig.tar.${ext} is in the release but did not download"
+            fi
+        done
     fi
     echo ""
 

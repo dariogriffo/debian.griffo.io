@@ -38,5 +38,5 @@ for PKG in ghostty ghostty-dbgsym libghostty-vt0 libghostty-vt-dev; do
   ../download_stable_ubuntu_file.sh ${REPO} ${FREE_VERSION} ${FREE_BUILD} ${PKG} amd64,arm64
 done
 
-find src/ -type f -name "*ghostty*" -delete 2>/dev/null || true
+find src/ -type f -name "ghostty_*" -delete 2>/dev/null || true
 ../download_src_file.sh ${REPO} ${FREE_VERSION} ${FREE_BUILD} ghostty

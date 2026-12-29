@@ -68,6 +68,8 @@ RELEASE_BUILD=${RELEASE_BUILD:-$BUILD_VERSION}
 BASE_URL=${RELEASE_BASE_URL:-https://github.com/dariogriffo/${REPO}/releases/download/${RELEASE_VERSION}%2B${RELEASE_BUILD}}
 CURRENT="${PACKAGE_NAME}_${PACKAGE_VERSION}-${BUILD_VERSION}"
 DIST_TAG=${DIST_TAG:-griffo}
+TAG="${RELEASE_VERSION}+${RELEASE_BUILD}"
+. "$(dirname "$0")/stage_ledger.sh"
 
 excluded() {
     case " ${EXCLUDE:-} " in
@@ -106,25 +108,39 @@ for ARCH in "${ARCHS[@]}"; do
             excluded "$suite" "$ARCH" && continue
             ln -sfn "../common/${AGNOSTIC}" "deb/${suite}/${AGNOSTIC}"
             echo "  [LINK]   deb/${suite}/${AGNOSTIC} -> common"
+            ledger_record "deb/${suite}/${AGNOSTIC}"
         done
         continue
     fi
+    if ledger_listed "$REPO" "$TAG" "${AGNOSTIC}" \
+       || ledger_listed "$REPO" "$TAG" "${CURRENT}.${DIST_TAG}_${ARCH}.deb"; then
+        ledger_error "${REPO} ${TAG}: ${AGNOSTIC} is in the release but did not download"
+        continue
+    fi
 
-    # Legacy per-suite assets.
+    # Legacy per-suite assets. Each is fetched to <name>.part and renamed only
+    # when complete, under the name reprepro expects (~ for the GitHub . form).
     for suite in "${SUITES[@]}"; do
         excluded "$suite" "$ARCH" && continue
         TILDE_NAME="${CURRENT}~${suite}_${ARCH}${SUFFIX}.deb"
         DOT_NAME="${CURRENT}.${suite}_${ARCH}${SUFFIX}.deb"
         PLUS_NAME="${CURRENT}+${suite}_${ARCH}${SUFFIX}.deb"
-        (
-            cd "deb/${suite}" || exit 1
-            if wget "${BASE_URL}/${TILDE_NAME}"; then
-                :
-            elif wget "${BASE_URL}/${DOT_NAME}"; then
-                mv "${DOT_NAME}" "${TILDE_NAME}"
-            else
-                wget "${BASE_URL}/${PLUS_NAME}" || true
+        saved=""
+        for pair in "${TILDE_NAME}:${TILDE_NAME}" "${DOT_NAME}:${TILDE_NAME}" "${PLUS_NAME}:${PLUS_NAME}"; do
+            asset=${pair%%:*}; dest=${pair#*:}
+            if wget -nv -O "deb/${suite}/${dest}.part" "${BASE_URL}/${asset}" 2>/dev/null; then
+                mv "deb/${suite}/${dest}.part" "deb/${suite}/${dest}"
+                echo "  [OK]     deb/${suite}/${dest}"
+                saved=$dest
+                break
             fi
-        )
+            rm -f "deb/${suite}/${dest}.part"
+        done
+        if [ -n "$saved" ]; then
+            ledger_record "deb/${suite}/${saved}"
+        elif ledger_listed "$REPO" "$TAG" "$TILDE_NAME" || ledger_listed "$REPO" "$TAG" "$DOT_NAME" \
+             || ledger_listed "$REPO" "$TAG" "$PLUS_NAME"; then
+            ledger_error "${REPO} ${TAG}: ${TILDE_NAME} is in the release but did not download"
+        fi
     done
 done

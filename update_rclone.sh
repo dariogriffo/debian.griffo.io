@@ -7,12 +7,12 @@ ARCHITECTURES="amd64,arm64,armhf,i386"
 # .deb per arch must not start appearing there.
 export EXCLUDE="jammy:i386 noble:i386 questing:i386 resolute:i386 stonking:i386"
 
-find deb/ -mindepth 2 -type f -name "*${PACKAGE_NAME}*" -delete
+find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete
 
 ./download_deb_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
 ./download_ubuntu_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME} ${ARCHITECTURES}
 
 cd ${PWD}
 
-find src/ -type f -name "*${PACKAGE_NAME}*" -delete 2>/dev/null || true
+find src/ -type f -name "${PACKAGE_NAME}_*" -delete 2>/dev/null || true
 ./download_src_file.sh ${REPO} ${PACKAGE_VERSION} ${BUILD_VERSION} ${PACKAGE_NAME}

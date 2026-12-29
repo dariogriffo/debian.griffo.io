@@ -23,10 +23,10 @@ echo "free-lane: staging ${PACKAGE_NAME} ${FREE_VERSION} build ${FREE_BUILD} int
 
 mkdir -p free
 cd free
-find deb/ -mindepth 2 -type f -name "*${PACKAGE_NAME}*" -delete 2>/dev/null || true
+find deb/ -mindepth 2 -type f -name "${PACKAGE_NAME}_*" -delete 2>/dev/null || true
 
 ../download_deb_file.sh ${REPO} ${FREE_VERSION} ${FREE_BUILD} ${PACKAGE_NAME} ${ARCHITECTURES}
 ../download_ubuntu_file.sh ${REPO} ${FREE_VERSION} ${FREE_BUILD} ${PACKAGE_NAME} ${ARCHITECTURES}
 
-find src/ -type f -name "*${PACKAGE_NAME}*" -delete 2>/dev/null || true
+find src/ -type f -name "${PACKAGE_NAME}_*" -delete 2>/dev/null || true
 ../download_src_file.sh ${REPO} ${FREE_VERSION} ${FREE_BUILD} ${PACKAGE_NAME}
