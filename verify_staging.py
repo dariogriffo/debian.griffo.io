@@ -43,7 +43,7 @@ def err(*a):
 def ledgers(names):
     if not names:
         names = sorted(f for f in os.listdir(LEDGERS)
-                       if not f.endswith((".new", ".tag", ".errors"))) if os.path.isdir(LEDGERS) else []
+                       if not f.startswith(".") and not f.endswith((".new", ".tag", ".errors"))) if os.path.isdir(LEDGERS) else []
     for n in names:
         path = os.path.join(LEDGERS, n)
         if os.path.exists(path):
