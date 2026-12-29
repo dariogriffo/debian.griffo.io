@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Pinning no apt: manter a versão do Debian de um pacote</title>
+<meta name="description" content="Mantenha a versão do Debian ou do Ubuntu de um pacote enquanto o resto vem de outro repositório: como funcionam as prioridades do apt, com um arquivo pronto.">
+<meta name="keywords" content="apt pinning, apt pin priority, apt preferences, /etc/apt/preferences.d, prioridade apt, manter versão debian, preferir pacote debian, Pin-Priority 500, Pin-Priority 100, apt policy, downgrade pacote apt, apt_preferences">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<meta property="og:title" content="Pinning no apt: manter a versão do Debian de um pacote">
+<meta property="og:description" content="Como o apt escolhe entre duas versões do mesmo pacote, e o arquivo de três linhas que faz ele escolher a do Debian.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<meta property="twitter:title" content="Pinning no apt: manter a versão do Debian de um pacote">
+<meta property="twitter:description" content="Como o apt escolhe entre duas versões do mesmo pacote, e o arquivo de três linhas que faz ele escolher a do Debian.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/pt-br/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Ferramentas<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Trabalho</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminais</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editores e IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Ferramentas de shell</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Desenvolvimento</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes e linguagens</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Todo o resto</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Armazenamento e backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Mídia</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/pt-br/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>Todas as 139 ferramentas</b><small>O catálogo completo</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Experimente grátis primeiro</b><small>O mirror gratuito não precisa de conta. Fica no máximo dois meses atrás do upstream, e as correções de segurança chegam na hora.</small><span class="mega-card-go">Usar o mirror gratuito →</span></a></div></li>
+    <li><a href="/pt-br/#install">Instalação</a></li>
+    <li><a href="/pt-br/#versions">Versões</a></li>
+    <li><a href="/pt-br/#reviews">Avaliações</a></li>
+    <li><a href="/pt-br/#pricing">Preços</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Recursos<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/pt-br/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Por dentro</b><small>Assinatura, fontes e pipeline de build</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>Como os pacotes são construídos</b><small>Scripts de build públicos, logs de CI e pacotes fonte</small></span></a><a class="mega-item" href="/pt-br/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>Como funciona o acesso</b><small>Credenciais, renovação, cancelamento, reembolsos</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Arquiteturas</b><small>Qual ferramenta para qual CPU</small></span></a><a class="mega-item" href="/pt-br/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt retornando 401?</b><small>O que significa e as três saídas</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Repositórios de empacotamento e discussões</small></span></a></div></li>
+    <li><a href="/pt-br/#faq">Perguntas</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Selecionar idioma"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>Português (Brasil)</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/pt-br/#pricing" class="nav-cta">Ver planos</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Alternar menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/pt-br/#packages" class="mobile-menu-link" data-index="01">Pacotes</a>
+      <a href="/pt-br/#install" class="mobile-menu-link" data-index="02">Instalação</a>
+      <a href="/pt-br/#versions" class="mobile-menu-link" data-index="03">Versões</a>
+      <a href="/pt-br/#source" class="mobile-menu-link" data-index="04">Código-fonte</a>
+      <a href="/pt-br/#reviews" class="mobile-menu-link" data-index="05">Avaliações</a>
+      <a href="/pt-br/#pricing" class="mobile-menu-link" data-index="06">Preços</a>
+      <a href="/pt-br/#faq" class="mobile-menu-link" data-index="07">Perguntas</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Ferramentas</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminais</a><a href="/editors-for-debian-ubuntu.html">✍️ Editores e IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Ferramentas de shell</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes e linguagens</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Armazenamento e backup</a><a href="/media-for-debian-ubuntu.html">🎧 Mídia</a></div><p class="mobile-menu-h">Recursos</p><div class="mobile-menu-grid"><a href="/pt-br/#packages">📦 Todas as 139 ferramentas</a><a href="/pt-br/#source">🔍 Por dentro</a><a href="/how-packages-are-built.html">🛠️ Como os pacotes são construídos</a><a href="/pt-br/how-subscriptions-work.html">🔑 Como funciona o acesso</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/pt-br/#pricing" class="btn-primary">Ver planos</a>
+      <p class="mobile-menu-note"><a href="/free.html">Repositório gratuito</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Progresso da rolagem">
+  <span class="side-label">Rolar</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="Faltam {n} dias" data-promo-last="Último dia"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Promoção de Natal: 20% off em todos os planos.</strong> <span data-amount="12">€12</span> por ano ou <span data-amount="120">€120</span> vitalício, só até 31 de dezembro.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/pt-br/#pricing">Garantir 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>139 ferramentas de desenvolvimento, sempre atualizadas</strong> — cada nova versão upstream chega ao <code>apt</code> em poucas horas.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Entre no Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 O mirror apt exige assinatura.
+      <a href="/pt-br/#pricing">Ver preços</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Repositório gratuito: 7 de 139 ferramentas</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/pt-br/apt-401-unauthorized.html">apt retornando 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>📌 Manter a versão do Debian de um pacote</h1>
+        <p class="subtitle">Prioridades de pin do apt, e como escolher qual repositório vence</p>
+    </div>
+
+    <div class="content">
+        <div class="highlight-box">
+            <strong>⚡ A resposta curta.</strong> Sim, dá. Adicionar este repositório não impõe
+            nada a você. O apt escolhe a versão com a maior <em>prioridade</em>, e só compara números
+            de versão quando as prioridades são iguais. Baixe a prioridade deste repositório para um
+            pacote e a versão do próprio Debian (ou do Ubuntu) volta a vencer, enquanto todos os
+            outros pacotes continuam vindo daqui.
+        </div>
+
+        <h2>🧮 Como o apt escolhe uma versão</h2>
+
+        <p>Cada versão de um pacote que o apt conhece recebe um número. O apt instala a que tem o
+        número mais alto; o número de versão só serve para desempatar. Por padrão, os números
+        são:</p>
+
+        <ul>
+            <li><strong>500</strong>: todo repositório nas suas fontes. Debian, Ubuntu e
+                deb.griffo.io recebem 500, e é por isso que, por padrão, a versão mais nova vence.</li>
+            <li><strong>100</strong>: a versão que você já tem instalada, e os repositórios
+                marcados como "não automático, mas com atualizações automáticas", como o Debian
+                backports.</li>
+            <li><strong>1</strong>: repositórios marcados como "não automático", como o Debian
+                experimental.</li>
+            <li><strong>990</strong>: a release que você indica com <code>-t</code> ou
+                <code>APT::Default-Release</code>.</li>
+        </ul>
+
+        <p>O que cada prioridade faz, segundo o <code>man apt_preferences</code>:</p>
+
+        <ul>
+            <li><strong>1000 ou mais</strong>: instalada mesmo que isso signifique um downgrade.</li>
+            <li><strong>De 990 a 999</strong>: instalada mesmo que não seja da release alvo, a não
+                ser que a versão instalada seja mais nova.</li>
+            <li><strong>De 500 a 989</strong>: instalada a não ser que a release alvo tenha uma
+                versão ou que a versão instalada seja mais nova.</li>
+            <li><strong>De 100 a 499</strong>: instalada a não ser que outra distribuição tenha uma
+                versão com prioridade maior ou que a versão instalada seja mais nova.</li>
+            <li><strong>De 1 a 99</strong>: instalada só se o pacote não estiver instalado de
+                jeito nenhum.</li>
+            <li><strong>Abaixo de 0</strong>: nunca instalada. (O 0 em si não é definido, não o
+                use.)</li>
+        </ul>
+
+        <p>A regra para lembrar: <strong>o apt nunca faz downgrade por conta própria</strong>, a não
+        ser que uma prioridade passe de 1000.</p>
+
+        <h2 id="pin">✅ Manter a versão do Debian de um pacote específico</h2>
+
+        <p>Usando o <code>nala</code> como exemplo, crie
+        <code>/etc/apt/preferences.d/nala</code>:</p>
+
+        <div class="code-block"><pre><code>Package: nala
+Pin: origin deb.griffo.io
+Pin-Priority: 100</code></pre></div>
+
+        <p>Ou em um só comando:</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | sudo tee /etc/apt/preferences.d/nala</code></pre><pre class="variant variant-root"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | tee /etc/apt/preferences.d/nala</code></pre></div>
+
+        <p>Agora o nala do Debian fica em 500 e o deste repositório em 100, então o do Debian
+        vence mesmo sendo mais antigo. Se o Debian não tiver o pacote, o deste repositório
+        continua sendo o único candidato e continua sendo instalado: 100 quer dizer "preferir o
+        Debian", não "bloquear este repositório".</p>
+
+        <p><code>Pin: origin</code> corresponde ao nome de host na sua linha de fontes, então vale
+        para este repositório e para mais nada.</p>
+
+        <h2>↩️ Se você já instalou a versão mais nova</h2>
+
+        <p>Como o apt não faz downgrade por conta própria, o pin sozinho não leva você de volta.
+        Peça a release uma vez, pelo nome:</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo apt install nala/trixie</code></pre><pre class="variant variant-root"><code>apt install nala/trixie</code></pre></div>
+
+        <p>Use o nome da sua própria release (<code>bookworm</code>, <code>noble</code>,
+        <code>trixie-backports</code> e assim por diante), ou uma versão exata com
+        <code>nala=0.16.0</code>. Daí em diante, o pin mantém o pacote ali.</p>
+
+        <h2>🎛️ Outras opções</h2>
+
+        <ul>
+            <li><strong>Preferir o Debian para tudo.</strong> Use <code>Package: *</code> com as
+                mesmas duas linhas. Este repositório passa então a fornecer só as ferramentas que a
+                sua distribuição não tem.</li>
+            <li><strong>Nunca pegar um pacote daqui.</strong> Use
+                <code>Pin-Priority: -1</code>. O apt não vai instalar esse pacote a partir deste
+                repositório, nem como alternativa.</li>
+            <li><strong>Forçar a do Debian, com downgrade.</strong> Faça o pin no Debian, acima de
+                1000:
+                <div class="code-block"><pre><code>Package: nala
+Pin: release o=Debian
+Pin-Priority: 1001</code></pre></div>
+                O próximo <code>apt upgrade</code> leva você para a versão do Debian sem o passo
+                manual. Downgrades podem quebrar coisas, então prefira o pin em 100, a não ser que
+                você saiba que quer isso.</li>
+            <li><strong>Desfazer.</strong> Apague o arquivo em
+                <code>/etc/apt/preferences.d/</code> e rode <code>sudo apt update</code>.</li>
+        </ul>
+
+        <h2>🔍 Verificar o que o apt vai fazer</h2>
+
+        <div class="code-block"><pre><code>apt policy nala</code></pre></div>
+
+        <p>O comando lista todas as versões que o apt enxerga, a prioridade de cada uma e, na
+        linha <code>Candidate:</code>, a que o apt vai instalar. Com o pin aplicado, a linha deste
+        repositório mostra <code>100</code> e a da sua distribuição mostra
+        <code>500</code>.</p>
+
+        <p>A referência completa é a
+        <a href="https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html" rel="noopener nofollow">apt_preferences(5)</a>,
+        também disponível offline com <code>man apt_preferences</code>.</p>
+
+        <h2>🔗 Veja também</h2>
+
+        <ul>
+            <li><a href="/pt-br/debian-13-package-versions-vs-upstream.html">O que o Debian 13 e o
+                Ubuntu oferecem, para cada ferramenta</a>, para ver quais pacotes a sua distribuição
+                tem, e em qual versão.</li>
+            <li><a href="/deb822-sources-debian-13.html"><code>.sources</code> deb822 no Debian 13</a>,
+                o formato moderno da entrada de fontes que o pin reconhece.</li>
+            <li><a href="/how-packages-are-built.html">Como cada pacote daqui é construído</a>.</li>
+        </ul>
+
+        <p class="back-link"><a href="/pt-br/">← Todos os pacotes servidos pelo deb.griffo.io</a></p>
+    </div>
+</div>
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/pt-br/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Ferramentas de desenvolvimento atualizadas para Debian e Ubuntu, empacotadas, assinadas e entregues pelo apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Ferramentas</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminais</a></li><li><a href="/editors-for-debian-ubuntu.html">Editores e IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Ferramentas de shell</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes e linguagens</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Armazenamento e backup</a></li><li><a href="/media-for-debian-ubuntu.html">Mídia</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Saiba mais</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">Como os pacotes são construídos</a></li>
+        <li><a href="/supported-architectures.html">Arquiteturas</a></li>
+        <li><a href="/pt-br/how-subscriptions-work.html">Como funciona o acesso</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Projeto</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Repositório gratuito</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Termos e Condições</a></li>
+        <li><a href="/pt-br/privacy.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. Todos os direitos reservados.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Alternar tema</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "pt-BR",
+  "mainEntity": [
+    {"@type": "Question", "name": "Posso manter a versão do Debian de um pacote depois de adicionar outro repositório apt?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Sim. Crie um arquivo em /etc/apt/preferences.d/ com Package: <nome>, Pin: origin <host do repositório> e Pin-Priority: 100. A versão do outro repositório passa a ter prioridade 100, enquanto a do Debian fica no padrão de 500, então o apt escolhe a do Debian. Se você já instalou a versão mais nova, rode uma vez sudo apt install <nome>/<release>, porque o apt não faz downgrade por conta própria."}},
+    {"@type": "Question", "name": "Qual é a prioridade de pin padrão do apt?",
+     "acceptedAnswer": {"@type": "Answer", "text": "500 para toda versão disponível nos seus repositórios configurados, 100 para a versão instalada, 1 para repositórios marcados como NotAutomatic, como o experimental, 100 para os que também são marcados como ButAutomaticUpgrades, como o backports, e 990 para a release alvo definida com -t ou APT::Default-Release. O apt instala a versão com a maior prioridade e só compara números de versão entre versões de mesma prioridade."}},
+    {"@type": "Question", "name": "O apt faz downgrade de um pacote quando eu fixo uma versão mais antiga?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Não, a não ser que a versão fixada tenha prioridade acima de 1000. Abaixo disso, o apt mantém uma versão instalada mais nova. Ou você instala a versão mais antiga uma vez explicitamente, por exemplo sudo apt install nala/trixie, ou faz o pin em 1001 para que o apt upgrade faça o downgrade."}},
+    {"@type": "Question", "name": "Como impedir o apt de instalar um pacote de um repositório específico?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Faça o pin desse pacote, vindo desse repositório, com uma prioridade negativa, por exemplo Package: nala, Pin: origin deb.griffo.io, Pin-Priority: -1. O apt nunca vai instalá-lo de lá."}}
+  ]
+}
+</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

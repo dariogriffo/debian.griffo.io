@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>apt のピン留め: パッケージを Debian 版のまま使い続ける</title>
+<meta name="description" content="別のリポジトリを追加しても、特定のパッケージだけは Debian や Ubuntu の公式版を使い続けたい場合に。apt が優先度でバージョンを選ぶ仕組みと、そのまま使える 3 行の preferences ファイル、すでに新しい版を入れた場合の戻し方、apt policy での確認方法を説明します。">
+<meta name="keywords" content="apt pinning, apt pin priority, apt preferences, /etc/apt/preferences.d, apt 優先度, apt ピン留め, debian 版を使う, Pin-Priority 500, Pin-Priority 100, apt policy, apt ダウングレード, apt_preferences">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<meta property="og:title" content="apt のピン留め: パッケージを Debian 版のまま使い続ける">
+<meta property="og:description" content="同じパッケージの 2 つのバージョンから apt がどう選ぶのか、そして Debian 版を選ばせる 3 行のファイル。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<meta property="twitter:title" content="apt のピン留め: パッケージを Debian 版のまま使い続ける">
+<meta property="twitter:description" content="同じパッケージの 2 つのバージョンから apt がどう選ぶのか、そして Debian 版を選ばせる 3 行のファイル。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/ja/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">ツール<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">作業</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>ターミナル</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>エディタと IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>シェルツール</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">開発</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>ランタイムと言語</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">その他</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>ストレージとバックアップ</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>メディア</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ja/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全 139 ツール</b><small>カタログ全体</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>まずは無料で</b><small>無料ミラーはアカウント不要。アップストリームから最大2か月遅れで、セキュリティ修正は即時に配信されます。</small><span class="mega-card-go">無料ミラーを使う →</span></a></div></li>
+    <li><a href="/ja/#install">インストール</a></li>
+    <li><a href="/ja/#versions">バージョン</a></li>
+    <li><a href="/ja/#reviews">レビュー</a></li>
+    <li><a href="/ja/#pricing">料金</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">リソース<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ja/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>仕組み</b><small>署名、ソース、ビルドの流れ</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>パッケージのビルド方法</b><small>公開ビルドスクリプト、CI ログ、ソースパッケージ</small></span></a><a class="mega-item" href="/ja/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>アクセスの仕組み</b><small>認証情報、更新、解約、返金</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>アーキテクチャ</b><small>どのツールがどの CPU 向けか</small></span></a><a class="mega-item" href="/ja/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt が 401 を返しますか？</b><small>意味と3つの解決策</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>パッケージリポジトリと議論</small></span></a></div></li>
+    <li><a href="/ja/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="言語を選択"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>日本語</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/ja/#pricing" class="nav-cta">プランを見る</a>
+    <button class="nav-toggle" id="navToggle" aria-label="メニューを開閉" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/ja/#packages" class="mobile-menu-link" data-index="01">パッケージ</a>
+      <a href="/ja/#install" class="mobile-menu-link" data-index="02">インストール</a>
+      <a href="/ja/#versions" class="mobile-menu-link" data-index="03">バージョン</a>
+      <a href="/ja/#source" class="mobile-menu-link" data-index="04">ソース</a>
+      <a href="/ja/#reviews" class="mobile-menu-link" data-index="05">レビュー</a>
+      <a href="/ja/#pricing" class="mobile-menu-link" data-index="06">料金</a>
+      <a href="/ja/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">ツール</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 ターミナル</a><a href="/editors-for-debian-ubuntu.html">✍️ エディタと IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 シェルツール</a><a href="/runtimes-for-debian-ubuntu.html">⚡ ランタイムと言語</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ ストレージとバックアップ</a><a href="/media-for-debian-ubuntu.html">🎧 メディア</a></div><p class="mobile-menu-h">リソース</p><div class="mobile-menu-grid"><a href="/ja/#packages">📦 全 139 ツール</a><a href="/ja/#source">🔍 仕組み</a><a href="/how-packages-are-built.html">🛠️ パッケージのビルド方法</a><a href="/ja/how-subscriptions-work.html">🔑 アクセスの仕組み</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/ja/#pricing" class="btn-primary">プランを見る</a>
+      <p class="mobile-menu-note"><a href="/free.html">無料リポジトリ</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="スクロールの進捗">
+  <span class="side-label">スクロール</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="ステータス">
+  <span class="side-label">ステータス</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="残り {n} 日" data-promo-last="最終日"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>クリスマスセール：全プラン 20% オフ。</strong>年額 <span data-amount="12">€12</span>、または買い切り <span data-amount="120">€120</span>。12 月 31 日まで。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/ja/#pricing">20% オフで購入 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>139 個の開発ツールを、常に最新に</strong> — 上流の新しいリリースは数時間以内に <code>apt</code> に届きます。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord に参加</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt ミラーの利用にはサブスクリプションが必要です。
+      <a href="/ja/#pricing">料金を見る</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">無料リポジトリ: 139 個中 7 個のツール</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/ja/apt-401-unauthorized.html">apt が 401 を返しますか？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>📌 パッケージを Debian 版のまま使い続ける</h1>
+        <p class="subtitle">apt のピン優先度と、どのリポジトリを優先させるかの決め方</p>
+    </div>
+
+    <div class="content">
+        <div class="highlight-box">
+            <strong>⚡ 短い答え。</strong> できます。このリポジトリを追加しても、何かを押し付けられることはありません。apt は<em>優先度</em>がいちばん高いバージョンを選び、優先度が同じときだけバージョン番号を比べます。あるパッケージについてこのリポジトリの優先度を下げれば、Debian（または Ubuntu）自身のバージョンがふたたび選ばれ、ほかのパッケージはすべて引き続きここから入ります。
+        </div>
+
+        <h2>🧮 apt がバージョンを選ぶ仕組み</h2>
+
+        <p>apt が把握しているパッケージの各バージョンには、数値が 1 つ付きます。apt は数値がいちばん大きいものをインストールし、バージョン番号は同点のときの決め手にしか使いません。初期状態の数値は次のとおりです。</p>
+
+        <ul>
+            <li><strong>500</strong>: ソースに登録されているすべてのリポジトリ。Debian も Ubuntu も deb.griffo.io も 500 なので、デフォルトでは新しいほうのバージョンが選ばれます。</li>
+            <li><strong>100</strong>: すでにインストールされているバージョンと、「自動ではないが自動アップグレードはする」と指定されたリポジトリ（Debian backports など）。</li>
+            <li><strong>1</strong>: 「自動ではない」と指定されたリポジトリ（Debian experimental など）。</li>
+            <li><strong>990</strong>: <code>-t</code> や <code>APT::Default-Release</code> で指定したリリース。</li>
+        </ul>
+
+        <p>優先度ごとの動作（<code>man apt_preferences</code> より）:</p>
+
+        <ul>
+            <li><strong>1000 以上</strong>: ダウングレードになってもインストールされます。</li>
+            <li><strong>990 から 999</strong>: ターゲットリリースのものでなくてもインストールされます。ただし、インストール済みのバージョンのほうが新しい場合を除きます。</li>
+            <li><strong>500 から 989</strong>: インストールされます。ただし、ターゲットリリースにそのパッケージのバージョンがある場合や、インストール済みのバージョンのほうが新しい場合を除きます。</li>
+            <li><strong>100 から 499</strong>: インストールされます。ただし、別のディストリビューションにより優先度の高いバージョンがある場合や、インストール済みのバージョンのほうが新しい場合を除きます。</li>
+            <li><strong>1 から 99</strong>: そのパッケージがまったくインストールされていない場合にだけインストールされます。</li>
+            <li><strong>0 未満</strong>: インストールされることはありません。（0 そのものは未定義なので使わないでください。）</li>
+        </ul>
+
+        <p>覚えておくべきルール: <strong>優先度が 1000 を超えない限り、apt が自分からダウングレードすることはありません</strong>。</p>
+
+        <h2 id="pin">✅ 1 つのパッケージだけ Debian 版を使う</h2>
+
+        <p><code>nala</code> を例にすると、<code>/etc/apt/preferences.d/nala</code> を作成します。</p>
+
+        <div class="code-block"><pre><code>Package: nala
+Pin: origin deb.griffo.io
+Pin-Priority: 100</code></pre></div>
+
+        <p>コマンド 1 つで作るなら:</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | sudo tee /etc/apt/preferences.d/nala</code></pre><pre class="variant variant-root"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | tee /etc/apt/preferences.d/nala</code></pre></div>
+
+        <p>これで Debian の nala は 500、このリポジトリの nala は 100 になり、Debian 版のほうが古くても Debian 版が選ばれます。Debian にそのパッケージがまったくない場合は、このリポジトリのものが唯一の候補のままなので、引き続きインストールされます。100 は「Debian を優先する」という意味で、「このリポジトリをブロックする」という意味ではありません。</p>
+
+        <p><code>Pin: origin</code> はソース行のホスト名に一致するので、対象はこのリポジトリだけで、ほかには影響しません。</p>
+
+        <h2>↩️ すでに新しいほうをインストールしてしまった場合</h2>
+
+        <p>apt は自分からダウングレードしないので、ピン留めだけでは元に戻りません。一度だけ、リリースを名前で指定してください。</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo apt install nala/trixie</code></pre><pre class="variant variant-root"><code>apt install nala/trixie</code></pre></div>
+
+        <p>自分の環境のリリース名（<code>bookworm</code>、<code>noble</code>、<code>trixie-backports</code> など）を使うか、<code>nala=0.16.0</code> のように正確なバージョンを指定します。それ以降はピン留めによってそのバージョンが保たれます。</p>
+
+        <h2>🎛️ ほかの選択肢</h2>
+
+        <ul>
+            <li><strong>すべてのパッケージで Debian を優先する。</strong> 同じ 2 行に <code>Package: *</code> を組み合わせます。このリポジトリは、ディストリビューションにまったくないツールだけを提供するようになります。</li>
+            <li><strong>あるパッケージをここからは絶対に入れない。</strong> <code>Pin-Priority: -1</code> を使います。apt はそのパッケージをこのリポジトリからインストールしなくなり、代替の候補にもなりません。</li>
+            <li><strong>ダウングレードも含めて Debian 版を強制する。</strong> 代わりに Debian 側を 1000 より上でピン留めします。
+                <div class="code-block"><pre><code>Package: nala
+Pin: release o=Debian
+Pin-Priority: 1001</code></pre></div>
+                次の <code>apt upgrade</code> で、手作業なしに Debian 版へ切り替わります。ダウングレードは何かを壊すことがあるので、これが本当に必要だとわかっている場合以外は、100 のピン留めを使ってください。</li>
+            <li><strong>元に戻す。</strong> <code>/etc/apt/preferences.d/</code> のファイルを削除して、<code>sudo apt update</code> を実行します。</li>
+        </ul>
+
+        <h2>🔍 apt が何をするか確認する</h2>
+
+        <div class="code-block"><pre><code>apt policy nala</code></pre></div>
+
+        <p>apt から見えるすべてのバージョンとそれぞれの優先度が表示され、<code>Candidate:</code> の行に apt がインストールするバージョンが出ます。ピン留めが効いていれば、このリポジトリの行は <code>100</code>、ディストリビューションの行は <code>500</code> になります。</p>
+
+        <p>完全なリファレンスは <a href="https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html" rel="noopener nofollow">apt_preferences(5)</a> で、オフラインでも <code>man apt_preferences</code> で読めます。</p>
+
+        <h2>🔗 関連ページ</h2>
+
+        <ul>
+            <li><a href="/ja/debian-13-package-versions-vs-upstream.html">Debian 13 と Ubuntu が各ツールをどのバージョンで提供しているか</a>。ディストリビューションにどのパッケージがあり、どのバージョンなのかを確認できます。</li>
+            <li><a href="/deb822-sources-debian-13.html">Debian 13 の deb822 形式 <code>.sources</code></a>。ピン留めが一致するソース設定の新しい形式です。</li>
+            <li><a href="/how-packages-are-built.html">ここにあるパッケージのビルド方法</a>。</li>
+        </ul>
+
+        <p class="back-link"><a href="/ja/">← deb.griffo.io が提供するすべてのパッケージ</a></p>
+    </div>
+</div>
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ja/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Debian と Ubuntu 向けの最新開発ツール。パッケージ化・署名され、apt で届きます。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">ツール</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">ターミナル</a></li><li><a href="/editors-for-debian-ubuntu.html">エディタと IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">シェルツール</a></li><li><a href="/runtimes-for-debian-ubuntu.html">ランタイムと言語</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">ストレージとバックアップ</a></li><li><a href="/media-for-debian-ubuntu.html">メディア</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">詳しく</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">パッケージのビルド方法</a></li>
+        <li><a href="/supported-architectures.html">アーキテクチャ</a></li>
+        <li><a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">プロジェクト</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">無料リポジトリ</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">利用規約</a></li>
+        <li><a href="/ja/privacy.html">プライバシーポリシー</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>テーマ切替</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "ja",
+  "mainEntity": [
+    {"@type": "Question", "name": "別の apt リポジトリを追加したあとも、パッケージを Debian 版のまま使えますか？",
+     "acceptedAnswer": {"@type": "Answer", "text": "使えます。/etc/apt/preferences.d/ にファイルを作り、Package: <パッケージ名>、Pin: origin <リポジトリのホスト名>、Pin-Priority: 100 を書きます。すると別のリポジトリのバージョンは優先度 100 になり、Debian 版はデフォルトの 500 のままなので、apt は Debian 版を選びます。すでに新しいバージョンをインストールしている場合は、apt は自分からダウングレードしないので、sudo apt install <パッケージ名>/<リリース> を一度実行してください。"}},
+    {"@type": "Question", "name": "apt のデフォルトのピン優先度はいくつですか？",
+     "acceptedAnswer": {"@type": "Answer", "text": "設定済みのリポジトリから入手できる各バージョンは 500、インストール済みのバージョンは 100、experimental のように NotAutomatic と指定されたリポジトリは 1、backports のように ButAutomaticUpgrades も指定されたリポジトリは 100、-t や APT::Default-Release で設定したターゲットリリースは 990 です。apt は優先度がいちばん高いバージョンをインストールし、バージョン番号は優先度が同じバージョンどうしでしか比べません。"}},
+    {"@type": "Question", "name": "古いバージョンをピン留めすると、apt はパッケージをダウングレードしますか？",
+     "acceptedAnswer": {"@type": "Answer", "text": "ピン留めしたバージョンの優先度が 1000 を超えていない限り、しません。それより低い場合、apt はインストール済みの新しいバージョンを残します。古いバージョンを一度明示的にインストールする（例: sudo apt install nala/trixie）か、1001 でピン留めして apt upgrade にダウングレードさせてください。"}},
+    {"@type": "Question", "name": "特定のリポジトリからパッケージをインストールさせないようにするには？",
+     "acceptedAnswer": {"@type": "Answer", "text": "そのリポジトリのそのパッケージを負の優先度でピン留めします。例: Package: nala、Pin: origin deb.griffo.io、Pin-Priority: -1。apt がそこからインストールすることはなくなります。"}}
+  ]
+}
+</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

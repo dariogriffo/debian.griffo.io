@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>apt pinning：保留某个软件包的 Debian 版本</title>
+<meta name="description" content="添加了另一个仓库，但某个软件包想继续用 Debian 或 Ubuntu 自带的版本？本页讲清 apt 如何按优先级选择版本，给出一个三行的 preferences 文件，让该软件包用发行版的版本，其余软件包照常从另一个仓库更新，并说明如何退回旧版本、如何用 apt policy 检查结果。">
+<meta name="keywords" content="apt pinning, apt pin priority, apt preferences, /etc/apt/preferences.d, apt 优先级, apt 固定版本, 保留 debian 版本, Pin-Priority 500, Pin-Priority 100, apt policy, apt 降级软件包, apt_preferences">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<meta property="og:title" content="apt pinning：保留某个软件包的 Debian 版本">
+<meta property="og:description" content="apt 如何在同一软件包的两个版本之间做选择，以及让它选择 Debian 版本的那个三行文件。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<meta property="twitter:title" content="apt pinning：保留某个软件包的 Debian 版本">
+<meta property="twitter:description" content="apt 如何在同一软件包的两个版本之间做选择，以及让它选择 Debian 版本的那个三行文件。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/apt-pin-debian-version.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/apt-pin-debian-version.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/cn/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">工具<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">日常工作</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>终端</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>编辑器与 IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell 工具</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">开发</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>运行时与语言</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">更多</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>存储与备份</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>媒体</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/cn/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全部 139 个工具</b><small>完整目录</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>先免费试用</b><small>免费镜像无需账户，最多落后上游两个月，安全修复立即发布。</small><span class="mega-card-go">使用免费镜像 →</span></a></div></li>
+    <li><a href="/cn/#install">安装</a></li>
+    <li><a href="/cn/#versions">版本</a></li>
+    <li><a href="/cn/#reviews">评价</a></li>
+    <li><a href="/cn/#pricing">价格</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">资源<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/cn/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>技术细节</b><small>签名、源码与构建流程</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>软件包如何构建</b><small>公开的构建脚本、CI 日志与源码包</small></span></a><a class="mega-item" href="/cn/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>访问方式说明</b><small>凭据、续订、取消与退款</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>架构</b><small>每个工具支持哪些 CPU</small></span></a><a class="mega-item" href="/cn/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt 报 401？</b><small>含义与三种解决办法</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>打包仓库与讨论</small></span></a></div></li>
+    <li><a href="/cn/#faq">常见问题</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="选择语言"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>中文</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/apt-pin-debian-version.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/cn/#pricing" class="nav-cta">查看方案</a>
+    <button class="nav-toggle" id="navToggle" aria-label="切换菜单" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/cn/#packages" class="mobile-menu-link" data-index="01">软件包</a>
+      <a href="/cn/#install" class="mobile-menu-link" data-index="02">安装</a>
+      <a href="/cn/#versions" class="mobile-menu-link" data-index="03">版本</a>
+      <a href="/cn/#source" class="mobile-menu-link" data-index="04">源码</a>
+      <a href="/cn/#reviews" class="mobile-menu-link" data-index="05">评价</a>
+      <a href="/cn/#pricing" class="mobile-menu-link" data-index="06">价格</a>
+      <a href="/cn/#faq" class="mobile-menu-link" data-index="07">常见问题</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">工具</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 终端</a><a href="/editors-for-debian-ubuntu.html">✍️ 编辑器与 IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell 工具</a><a href="/runtimes-for-debian-ubuntu.html">⚡ 运行时与语言</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ 存储与备份</a><a href="/media-for-debian-ubuntu.html">🎧 媒体</a></div><p class="mobile-menu-h">资源</p><div class="mobile-menu-grid"><a href="/cn/#packages">📦 全部 139 个工具</a><a href="/cn/#source">🔍 技术细节</a><a href="/how-packages-are-built.html">🛠️ 软件包如何构建</a><a href="/cn/how-subscriptions-work.html">🔑 访问方式说明</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/cn/#pricing" class="btn-primary">查看方案</a>
+      <p class="mobile-menu-note"><a href="/free.html">免费仓库</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="滚动进度">
+  <span class="side-label">滚动</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="状态">
+  <span class="side-label">状态</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="还剩 {n} 天" data-promo-last="最后一天"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>圣诞特卖：所有方案 8 折。</strong>每年 <span data-amount="12">€12</span>，或一次性 <span data-amount="120">€120</span> 终身使用，仅限 12 月 31 日前。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/cn/#pricing">立享 8 折 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>139 个开发者工具，始终保持最新</strong> — 上游每次发布后数小时内即可通过 <code>apt</code> 获取。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">加入 Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt 镜像需要订阅。
+      <a href="/cn/#pricing">查看价格</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">免费仓库：139 个工具中的 7 个</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/cn/apt-401-unauthorized.html">apt 报 401？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>📌 保留某个软件包的 Debian 版本</h1>
+        <p class="subtitle">apt 的 pin 优先级，以及如何决定哪个仓库胜出</p>
+    </div>
+
+    <div class="content">
+        <div class="highlight-box">
+            <strong>⚡ 简短回答。</strong> 可以。添加这个仓库不会强迫你接受任何东西。apt 选择<em>优先级</em>最高的版本，只有优先级相同时才比较版本号。为某个软件包调低这个仓库的优先级，Debian（或 Ubuntu）自己的版本就会重新胜出，而其他所有软件包仍然从这里获取。
+        </div>
+
+        <h2>🧮 apt 如何选择版本</h2>
+
+        <p>apt 知道的每个软件包版本都会得到一个数字。apt 安装数字最大的那个；版本号只在数字相同时用来决胜负。默认情况下，这些数字是：</p>
+
+        <ul>
+            <li><strong>500</strong>：你的软件源中的每个仓库。Debian、Ubuntu 和 deb.griffo.io 都是 500，所以默认情况下较新的版本胜出。</li>
+            <li><strong>100</strong>：你已经安装的版本，以及标记为“非自动，但自动升级”的仓库，例如 Debian backports。</li>
+            <li><strong>1</strong>：标记为“非自动”的仓库，例如 Debian experimental。</li>
+            <li><strong>990</strong>：你用 <code>-t</code> 或 <code>APT::Default-Release</code> 指定的发行版本。</li>
+        </ul>
+
+        <p>各个优先级的含义，摘自 <code>man apt_preferences</code>：</p>
+
+        <ul>
+            <li><strong>1000 及以上</strong>：即使意味着降级也会安装。</li>
+            <li><strong>990 到 999</strong>：即使不来自目标发行版本也会安装，除非已安装的版本更新。</li>
+            <li><strong>500 到 989</strong>：会安装，除非目标发行版本中有该软件包的版本，或已安装的版本更新。</li>
+            <li><strong>100 到 499</strong>：会安装，除非另一个发行版有优先级更高的版本，或已安装的版本更新。</li>
+            <li><strong>1 到 99</strong>：只有在该软件包完全没有安装时才会安装。</li>
+            <li><strong>低于 0</strong>：永远不会安装。（0 本身没有定义，不要使用。）</li>
+        </ul>
+
+        <p>要记住的规则：<strong>除非优先级高于 1000，否则 apt 绝不会自行降级</strong>。</p>
+
+        <h2 id="pin">✅ 为单个软件包保留 Debian 版本</h2>
+
+        <p>以 <code>nala</code> 为例，创建 <code>/etc/apt/preferences.d/nala</code>：</p>
+
+        <div class="code-block"><pre><code>Package: nala
+Pin: origin deb.griffo.io
+Pin-Priority: 100</code></pre></div>
+
+        <p>或者用一条命令：</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | sudo tee /etc/apt/preferences.d/nala</code></pre><pre class="variant variant-root"><code>printf &#039;Package: nala\nPin: origin deb.griffo.io\nPin-Priority: 100\n&#039; | tee /etc/apt/preferences.d/nala</code></pre></div>
+
+        <p>现在 Debian 的 nala 是 500，这个仓库的是 100，所以即使 Debian 的版本更旧，也是它胜出。如果 Debian 根本没有这个软件包，这个仓库的版本仍是唯一的候选，照样会安装：100 的意思是“优先用 Debian”，而不是“屏蔽这个仓库”。</p>
+
+        <p><code>Pin: origin</code> 匹配的是你软件源条目中的主机名，因此只作用于这个仓库，不影响其他任何仓库。</p>
+
+        <h2>↩️ 如果你已经装了较新的版本</h2>
+
+        <p>因为 apt 不会自行降级，光有 pin 并不会把你退回旧版本。按名称明确指定一次发行版本：</p>
+
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo apt install nala/trixie</code></pre><pre class="variant variant-root"><code>apt install nala/trixie</code></pre></div>
+
+        <p>换成你自己的发行版本名称（<code>bookworm</code>、<code>noble</code>、<code>trixie-backports</code> 等），或者用 <code>nala=0.16.0</code> 指定确切版本。此后 pin 会让它保持在这个版本。</p>
+
+        <h2>🎛️ 其他选择</h2>
+
+        <ul>
+            <li><strong>所有软件包都优先用 Debian。</strong> 用 <code>Package: *</code> 配上同样的两行。这样这个仓库就只提供你的发行版完全没有的工具。</li>
+            <li><strong>某个软件包永远不从这里安装。</strong> 使用 <code>Pin-Priority: -1</code>。apt 不会从这个仓库安装该软件包，连备选都不算。</li>
+            <li><strong>强制使用 Debian 的版本，包括降级。</strong> 改为 pin Debian，优先级高于 1000：
+                <div class="code-block"><pre><code>Package: nala
+Pin: release o=Debian
+Pin-Priority: 1001</code></pre></div>
+                下一次 <code>apt upgrade</code> 就会把你切换到 Debian 的版本，无需手动操作。降级可能弄坏东西，所以除非你清楚自己就是要这样，否则优先用 100 的 pin。</li>
+            <li><strong>撤销。</strong> 删除 <code>/etc/apt/preferences.d/</code> 中的那个文件，然后运行 <code>sudo apt update</code>。</li>
+        </ul>
+
+        <h2>🔍 检查 apt 会怎么做</h2>
+
+        <div class="code-block"><pre><code>apt policy nala</code></pre></div>
+
+        <p>它会列出 apt 能看到的每个版本及其优先级，并在 <code>Candidate:</code> 一行显示 apt 将要安装的版本。pin 生效后，这个仓库那一行显示 <code>100</code>，你的发行版那一行显示 <code>500</code>。</p>
+
+        <p>完整参考见 <a href="https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html" rel="noopener nofollow">apt_preferences(5)</a>，离线时也可以用 <code>man apt_preferences</code> 查看。</p>
+
+        <h2>🔗 相关内容</h2>
+
+        <ul>
+            <li><a href="/cn/debian-13-package-versions-vs-upstream.html">Debian 13 与 Ubuntu 中每个工具的版本</a>，查看你的发行版有哪些软件包，以及是什么版本。</li>
+            <li><a href="/deb822-sources-debian-13.html">Debian 13 上的 deb822 <code>.sources</code></a>，即 pin 所匹配的软件源条目的新格式。</li>
+            <li><a href="/how-packages-are-built.html">这里的每个软件包是如何构建的</a>。</li>
+        </ul>
+
+        <p class="back-link"><a href="/cn/">← deb.griffo.io 提供的全部软件包</a></p>
+    </div>
+</div>
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/cn/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>适用于 Debian 和 Ubuntu 的最新开发工具，打包、签名并通过 apt 交付。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">工具</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">终端</a></li><li><a href="/editors-for-debian-ubuntu.html">编辑器与 IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell 工具</a></li><li><a href="/runtimes-for-debian-ubuntu.html">运行时与语言</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">存储与备份</a></li><li><a href="/media-for-debian-ubuntu.html">媒体</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">了解</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">软件包如何构建</a></li>
+        <li><a href="/supported-architectures.html">架构</a></li>
+        <li><a href="/cn/how-subscriptions-work.html">访问方式说明</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">项目</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">免费仓库</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">条款和条件</a></li>
+        <li><a href="/cn/privacy.html">隐私政策</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 保留所有权利。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>切换主题</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "zh-CN",
+  "mainEntity": [
+    {"@type": "Question", "name": "添加了另一个 apt 仓库之后，还能保留某个软件包的 Debian 版本吗？",
+     "acceptedAnswer": {"@type": "Answer", "text": "可以。在 /etc/apt/preferences.d/ 中创建一个文件，写入 Package: <软件包名>、Pin: origin <仓库主机名> 和 Pin-Priority: 100。这样另一个仓库的版本优先级为 100，而 Debian 的版本保持默认的 500，apt 就会选择 Debian 的版本。如果你已经装了较新的版本，运行一次 sudo apt install <软件包名>/<发行版本>，因为 apt 不会自行降级。"}},
+    {"@type": "Question", "name": "apt 默认的 pin 优先级是多少？",
+     "acceptedAnswer": {"@type": "Answer", "text": "已配置仓库中可用的每个版本为 500，已安装的版本为 100，标记为 NotAutomatic 的仓库（例如 experimental）为 1，同时标记为 ButAutomaticUpgrades 的仓库（例如 backports）为 100，用 -t 或 APT::Default-Release 设置的目标发行版本为 990。apt 安装优先级最高的版本，只在优先级相同的版本之间比较版本号。"}},
+    {"@type": "Question", "name": "pin 一个较旧的版本时，apt 会降级软件包吗？",
+     "acceptedAnswer": {"@type": "Answer", "text": "不会，除非被 pin 的版本优先级高于 1000。低于这个值时，apt 会保留已安装的较新版本。你可以明确地安装一次旧版本，例如 sudo apt install nala/trixie，或者把它 pin 到 1001，让 apt upgrade 来完成降级。"}},
+    {"@type": "Question", "name": "如何阻止 apt 从某个仓库安装某个软件包？",
+     "acceptedAnswer": {"@type": "Answer", "text": "把来自该仓库的这个软件包 pin 到负的优先级，例如 Package: nala、Pin: origin deb.griffo.io、Pin-Priority: -1。apt 永远不会从那里安装它。"}}
+  ]
+}
+</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
