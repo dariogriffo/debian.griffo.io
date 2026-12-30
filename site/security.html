@@ -49,13 +49,13 @@
 
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://deb.griffo.io/security.html">
-<meta property="og:title" content="Security practices of deb.griffo.io">
-<meta property="og:description" content="The signing key is not on the web server. How signing, publishing and verification work, and what this repository does not claim.">
+<meta property="og:title" content="deb.griffo.io security">
+<meta property="og:description" content="The signing key is not on the web server. How the archive is signed, published and verified.">
 <meta property="og:image" content="https://deb.griffo.io/logo.webp">
 <meta property="twitter:card" content="summary_large_image">
 <meta property="twitter:url" content="https://deb.griffo.io/security.html">
-<meta property="twitter:title" content="Security practices of deb.griffo.io">
-<meta property="twitter:description" content="The signing key is not on the web server. How signing, publishing and verification work, and what this repository does not claim.">
+<meta property="twitter:title" content="deb.griffo.io security">
+<meta property="twitter:description" content="The signing key is not on the web server. How the archive is signed, published and verified.">
 <meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
 
 <!-- The stylesheet first, because it is the only thing here that blocks the
@@ -180,138 +180,73 @@
 
 <div class="container">
     <div class="header">
-        <h1>🔐 Security practices</h1>
-        <p class="subtitle">How the archive is signed and published, and how to check it yourself</p>
+        <h1>Security</h1>
+        <p class="subtitle">How the archive is signed and published</p>
     </div>
 
     <div class="content">
-        <div class="highlight-box">
-            <strong>⚡ The short answer.</strong> Packages are built in public, on GitHub, from
-            public packaging repositories. The apt archive is signed with one dedicated
-            OpenPGP key, and <strong>that key is not on the web server</strong>: signing happens
-            on separate build machines, and the web server only ever receives indexes that are
-            already signed. Two build machines can do that work, so the archive keeps updating
-            if one of them goes down. apt checks that signature before it trusts anything the server
-            sends, so a compromised web server cannot make your system accept a package this
-            repository did not publish.
-        </div>
+        <h2>Signing</h2>
 
-        <h2>🔑 Two keys, two jobs</h2>
+        <p>The archive is signed with one OpenPGP key, used for nothing else:</p>
 
-        <p>The archive signing key does one thing: it signs the <code>InRelease</code> and
-        <code>Release.gpg</code> files of both repositories, deb.griffo.io and
-        deb-free.griffo.io. It is not used for anything else.</p>
+        <div class="code-block"><pre><code>EA0F721D231FDD3A0A17B9AC7808B4DD62C41256  (ed25519)</code></pre></div>
 
-        <div class="code-block"><pre><code>pub   ed25519 [SC]
-      EA0F721D231FDD3A0A17B9AC7808B4DD62C41256</code></pre></div>
+        <p>The key is not on the web server. Two build machines build and sign the indexes and
+        push them to the server. If one is down, the other carries on. The server never
+        connects to them and can't sign anything, so a compromised server can't get apt to
+        accept a modified package.</p>
 
-        <p>The maintainer's git commits are signed with a <strong>different</strong> key, and
-        GitHub shows them as Verified. Keeping the two apart means the key that protects your
-        <code>apt upgrade</code> is never present where commits are made.</p>
+        <p>My git commits are signed with a separate key.</p>
 
-        <h2>🏗️ Where signing happens</h2>
-
-        <p>Signing never happens on the server that the public talks to:</p>
+        <h2>Publishing</h2>
 
         <ul>
-            <li><strong>Two build machines</strong> hold the archive key. Each can download a new
-                release from its public GitHub release, stage the files, build the indexes for
-                all suites with <code>reprepro</code>, and sign them. They take turns, and if one
-                of them is down the other carries on alone, so a hardware failure does not stop
-                updates. They connect out to GitHub and to the web server; the web server never
-                connects to them.</li>
-            <li><strong>The web server</strong> serves the files and nothing more. It holds no
-                private signing key, so it cannot produce a valid signature. If it were
-                compromised, any change to a package or an index would fail apt's signature or
-                checksum checks on your machine.</li>
+            <li>Only published GitHub releases are picked up, no drafts or prereleases.</li>
+            <li>Pushed over SSH, one key per build machine, restricted to that machine's
+                address, non-root login.</li>
+            <li>Pool first, then indexes. The server swaps the new tree in atomically.</li>
+            <li>After the swap, every live <code>InRelease</code> is checked against what was
+                signed.</li>
+            <li>Update scripts can only delete their own package's old files. Every staged file
+                is tracked, and a package that didn't make it into the index is retried, not
+                marked as published.</li>
+            <li>Versions never go backwards.</li>
         </ul>
 
-        <h2>🚚 How a release is published</h2>
+        <h2>Subscriber passwords</h2>
 
-        <ol>
-            <li>A build machine pushes the new tree to the web server over SSH, package files
-                first and indexes second, so the indexes never name a file the server does not
-                have yet. Only one publish runs at a time.</li>
-            <li>Each build machine has its own SSH key, accepted only from that machine's
-                address, with forwarding disabled, and it logs in as an ordinary user, not as
-                root.</li>
-            <li>The web server swaps the new tree in <strong>atomically</strong>: the old tree
-                stays live until the new one is complete, so nobody ever downloads a half-updated
-                archive.</li>
-            <li>After the swap, the build machine compares the checksum of every live
-                <code>InRelease</code> file with the one it signed. If any differ, the publish is
-                reported as failed.</li>
-        </ol>
+        <p>Generated for you, stored as a bcrypt hash, sent by apt over HTTPS. Plain HTTP
+        redirects to HTTPS.</p>
 
-        <h2>🧰 Safeguards on every release</h2>
+        <h2>Source</h2>
 
-        <ul>
-            <li><strong>Only published releases.</strong> Drafts and prereleases of the
-                packaging repositories are never picked up.</li>
-            <li><strong>Each update touches only its own files.</strong> Every update script is
-                checked before it runs, so that its cleanup can only remove older files of its own
-                package, never another package's.</li>
-            <li><strong>Every staged file is accounted for.</strong> The pipeline records which
-                files each release staged, re-downloads any that go missing, and checks that each
-                one really made it into the index. A package whose files were not indexed is held
-                back and retried; it is never marked as published.</li>
-            <li><strong>Versions only move forward.</strong> The archive will not replace a
-                package with a lower version.</li>
-            <li><strong>Nothing is announced before it is live.</strong> A package is marked as
-                published only after the signed tree is live, and the website takes its versions
-                from those same markers.</li>
-        </ul>
+        <p>Packages are built by public GitHub Actions workflows from upstream releases
+        (<a href="/how-packages-are-built.html">details</a>). The publishing scripts are in
+        <a href="https://github.com/dariogriffo/debian.griffo.io" rel="noopener">dariogriffo/debian.griffo.io</a>
+        (<a href="https://github.com/dariogriffo/debian.griffo.io/blob/main/systemd-builder/README.md" rel="noopener">setup</a>).
+        Keys, addresses and two server scripts are not.</p>
 
-        <h2>🌐 Built in the open</h2>
+        <h2>Verify</h2>
 
-        <p>Every package is built by a public GitHub Actions workflow in a public packaging
-        repository, from upstream's own release, after a licence check, in a container matching
-        the target release. The workflow files, build logs and <code>debian/</code> directories
-        can all be read without an account.
-        <a href="/how-packages-are-built.html">How every package is built →</a></p>
-
-        <p>The scripts that download, index, sign and publish the archive are public too, in
-        <a href="https://github.com/dariogriffo/debian.griffo.io" rel="noopener">dariogriffo/debian.griffo.io</a>,
-        with the publishing setup documented in
-        <a href="https://github.com/dariogriffo/debian.griffo.io/blob/main/systemd-builder/README.md" rel="noopener">systemd-builder/README.md</a>.
-        Only keys, addresses and two server-specific scripts are kept out of the repository.</p>
-
-        <h2>✅ Verify it yourself</h2>
-
-        <p>Check the key apt uses for this repository:</p>
         <div class="code-block"><pre><code>gpg --show-keys /etc/apt/keyrings/deb.griffo.io.gpg
-<span class="comment"># fingerprint must be EA0F721D 231F DD3A 0A17 B9AC 7808 B4DD 62C4 1256</span></code></pre></div>
-
-        <p>Check a signed index by hand, outside apt:</p>
-        <div class="code-block"><pre><code>curl -fsSLO https://deb.griffo.io/apt/dists/trixie/InRelease
+curl -fsSLO https://deb.griffo.io/apt/dists/trixie/InRelease
 gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
 
-        <p>apt does the same on every <code>apt update</code>, and then checks each package
-        it downloads against the checksums in those signed indexes. A
-        <code>NO_PUBKEY</code> or <code>BADSIG</code> error means something is wrong: stop and
-        <a href="/apt-gpg-key-error.html">read the GPG error guide</a>.</p>
+        <p>Seeing <code>NO_PUBKEY</code> or <code>BADSIG</code>? See the
+        <a href="/apt-gpg-key-error.html">GPG error guide</a>.</p>
 
-        <h2>🚧 What this does not claim</h2>
+        <h2>Limitations</h2>
 
         <ul>
-            <li><strong>No index expiry yet.</strong> The signed indexes carry no
-                <code>Valid-Until</code> date, so apt cannot detect a mirror that keeps serving
-                an old, correctly signed index.</li>
-            <li><strong>Not bit-for-bit reproducible builds.</strong> The builds are public and
-                scripted, and you can rebuild from the source packages, but byte-identical
-                rebuilds are not claimed.</li>
-            <li><strong>GitHub is part of the chain.</strong> Packages are built on GitHub
-                Actions and fetched from GitHub releases, so this repository relies on GitHub's
-                own security.</li>
-            <li><strong>Upstream checksums.</strong> Not every packaging repository verifies the
-                checksums upstream publishes for its own downloads yet.</li>
+            <li>No <code>Valid-Until</code> on the indexes yet.</li>
+            <li>Builds are not bit-for-bit reproducible.</li>
+            <li>GitHub Actions and GitHub releases are part of the chain.</li>
+            <li>Not every packaging repo verifies upstream checksums yet.</li>
         </ul>
 
-        <h2 id="report">📣 Reporting a security problem</h2>
+        <h2 id="report">Report a problem</h2>
 
-        <p>Found a security problem with this repository or one of its packages? Please report
-        it privately with this form rather than in a public issue. It goes straight to the
-        maintainer by email and is never published.</p>
+        <p>Security issues: use this form, it comes to me privately.</p>
 
         <style>
             .sr-card { position: relative; max-width: 680px; margin: 22px 0; padding: 26px 26px 22px;
@@ -397,15 +332,14 @@ gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
 
                 <div class="sr-actions">
                     <button type="submit" class="sr-send">Send privately</button>
-                    <span class="sr-note">Goes straight to the maintainer by email. Never published.</span>
+                    <span class="sr-note">Private. Never published.</span>
                 </div>
             </form>
 
             <div class="sr-done" role="status" aria-live="polite">
                 <div class="sr-check" aria-hidden="true">✓</div>
-                <h3>Thank you, your report was received</h3>
-                <p>It went straight to the maintainer by email and will be looked at as soon as possible.</p>
-                <p>If you left an email address, you will get a reply there.</p>
+                <h3>Thanks, got it.</h3>
+                <p>I'll reply if you left an email.</p>
                 <button type="button" class="sr-again">Send another report</button>
             </div>
         </div>
@@ -464,12 +398,8 @@ gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
         })();
         </script>
 
-        <p>If the form does not work for you, email the maintainer instead: the address is his
-        first and last name written together, with no dot or separator, at Gmail.</p>
-
-        <p><strong>Everything else</strong>, including packaging bugs, goes to the issues of
-        <a href="https://github.com/dariogriffo/debian.griffo.io/issues" rel="noopener">dariogriffo/debian.griffo.io</a>
-        or of the package's own packaging repository.</p>
+        <p>No JavaScript? Email me: first and last name together, at Gmail. Anything else goes
+        to <a href="https://github.com/dariogriffo/debian.griffo.io/issues" rel="noopener">GitHub issues</a>.</p>
 
         <p class="back-link"><a href="/">← Back to the package list</a></p>
     </div>
