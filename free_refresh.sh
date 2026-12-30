@@ -32,8 +32,11 @@ DRY_RUN=0
 log() { printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$*"; }
 
 exec 9>"$LOCK_FILE"
-if ! flock -w 600 9; then
-  log "Could not acquire publish lock within 10 minutes; exiting."
+# A main-lane run can hold the lock for half an hour on a slow build machine:
+# FREE_LOCK_WAIT (seconds) lets that machine wait longer.
+LOCK_WAIT="${FREE_LOCK_WAIT:-600}"
+if ! flock -w "$LOCK_WAIT" 9; then
+  log "Could not acquire publish lock within ${LOCK_WAIT} seconds; exiting."
   exit 1
 fi
 
