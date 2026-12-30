@@ -25,6 +25,17 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="${PUBLISH_MODE:-local}"
+# "./publish.sh markers": only copy .versions/ (remote mode; a no-op in the
+# others). auto_publish.sh writes the markers after the publish succeeds, so
+# it calls this once they are written.
+ACTION="${1:-publish}"
+case "$ACTION" in
+  publish|markers) ;;
+  *) echo "usage: publish.sh [markers]" >&2; exit 2 ;;
+esac
+if [[ "$ACTION" == markers && "$MODE" != remote ]]; then
+  exit 0
+fi
 
 log() { printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$*"; }
 
@@ -48,6 +59,19 @@ HOST="${PUBLISH_HOST:?PUBLISH_MODE=remote needs PUBLISH_HOST}"
 ROOT="${PUBLISH_ROOT:-/home/dario/debian.griffo.io}"
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30)
 [[ -n "${PUBLISH_SSH_KEY:-}" ]] && SSH+=(-o IdentitiesOnly=yes -i "$PUBLISH_SSH_KEY")
+
+push_markers() {
+  # The site refresh on the web server reads ${ROOT}/.versions to learn what
+  # was published. No --delete: a stale marker there is harmless.
+  if [[ -d "${SCRIPT_DIR}/.versions" ]]; then
+    log "push .versions"
+    rsync -a -e "${SSH[*]}" "${SCRIPT_DIR}/.versions/" "${HOST}:${ROOT}/.versions/"
+  fi
+}
+if [[ "$ACTION" == markers ]]; then
+  push_markers
+  exit 0
+fi
 
 # The web server's copy is not served directly: sync_apt.sh copies it into
 # the inactive slot and swaps the symlink, so users see either the old tree
@@ -79,10 +103,6 @@ if [[ "$local_sums" != "$live_sums" ]]; then
 fi
 log "live InRelease files match ($(echo "$local_sums" | wc -l) suites)"
 
-# The site refresh on the web server reads ${ROOT}/.versions to learn what
-# was published. Copied only after the swap, so it never announces a version
-# that is not live. No --delete: a stale marker there is harmless.
-if [[ -d "${SCRIPT_DIR}/.versions" ]]; then
-  log "push .versions"
-  rsync -a -e "${SSH[*]}" "${SCRIPT_DIR}/.versions/" "${HOST}:${ROOT}/.versions/"
-fi
+# Markers as they stand (free_refresh.sh); auto_publish.sh pushes them again
+# with "markers" once it has written the new ones.
+push_markers
