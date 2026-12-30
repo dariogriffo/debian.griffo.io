@@ -280,7 +280,10 @@
       if (sending) { return; }
       if (!validEmail()) { showMessage(errorBox, 'INVALID_EMAIL'); email.focus(); return; }
       if (!token) { showMessage(errorBox, 'CAPTCHA_FAILED'); return; }
-      if (!/^pk_(test|live)_/.test(cfg.pk || '')) { showMessage(errorBox, 'NOT_CONFIGURED'); return; }
+      if (!/^pk_(test|live)_/.test(cfg.pk || '')) {
+        if (window.console) { console.warn('checkout: no Stripe publishable key on this page (data-pk); request not sent'); }
+        showMessage(errorBox, 'NOT_CONFIGURED'); return;
+      }
 
       sending = true;
       errorBox.hidden = true;
@@ -314,7 +317,7 @@
           }, function () { done('GENERIC'); });
         }
         done({ 404: 'NOT_CONFIGURED', 429: 'RATE_LIMITED', 502: 'STRIPE_FAILED' }[r.status] || 'GENERIC');
-      }).catch(function () { done('GENERIC'); });
+      }).catch(function () { done('NETWORK'); });   // fetch rejects only on network/CORS failure
     });
 
     // ── step 2: pay ──
