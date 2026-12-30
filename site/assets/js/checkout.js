@@ -1,4 +1,4 @@
-/* Self-hosted checkout (test lane: /self-checkout/ and /checkout-complete.html).
+/* Self-hosted checkout: the pricing buttons on every homepage, and /checkout-complete.html.
  *
  * Pricing buttons carry data-checkout + data-price-id. A click opens
  * #checkoutDialog: the buyer gives an email and passes Turnstile, the gate
@@ -101,6 +101,8 @@
       captchaBox.textContent = '';
       widget = window.turnstile.render(captchaBox, {
         sitekey: cfg.sitekey,
+        size: 'flexible',               // full width, like the field and button around it
+        language: cfg.lang || 'auto',
         theme: document.documentElement.getAttribute('data-theme') || 'auto',
         callback: function (t) { token = t; updateContinue(); },
         'expired-callback': function () { token = null; updateContinue(); },
@@ -244,7 +246,7 @@
           actions = loaded.actions;
           var session = actions.getSession();
           if (session && session.total && session.total.total && session.total.total.amount) {
-            payBtn.dataset.label = 'Pay ' + session.total.total.amount;
+            payBtn.dataset.label = (payBtn.dataset.payTemplate || 'Pay {amount}').replace('{amount}', session.total.total.amount);
             payBtn.textContent = payBtn.dataset.label;
           }
           payBtn.disabled = !(session && session.canConfirm);

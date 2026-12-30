@@ -91,10 +91,14 @@
   // scroll the page behind it.
   var trialDialogWorks = !!document.getElementById('trialDialog')
     && typeof document.getElementById('trialDialog').showModal === 'function';
+  // Same for the pricing buttons, which open the checkout dialog (checkout.js).
+  var checkoutDialogWorks = !!document.getElementById('checkoutDialog')
+    && typeof document.getElementById('checkoutDialog').showModal === 'function';
 
   document.querySelectorAll('a[href*="#"]').forEach(function (link) {
     link.addEventListener('click', function (e) {
       if (trialDialogWorks && link.hasAttribute('data-trial')) { return; }
+      if (checkoutDialogWorks && link.hasAttribute('data-checkout')) { return; }
       var hash = sameDocumentHash(link);
       if (!hash) { return; }
       var target = hash === '#' ? null : document.querySelector(hash);
