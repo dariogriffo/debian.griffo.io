@@ -1,0 +1,20 @@
+# User unit for the build machine: publish new releases of our packaging
+# repos within minutes instead of waiting for the auto_publish timer. Only the
+# pickup half of upstream_watch.py: detection and dispatch stay on the web
+# server. Install with the other units in systemd-builder/ and
+# `systemctl --user enable --now upstream_pickup.timer`.
+[Unit]
+Description=Publish new deb.griffo.io releases as soon as they exist (build machine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/media/storage001/wks/deb.griffo.io/v2/mirror
+ExecStart=/media/storage001/wks/deb.griffo.io/v2/mirror/upstream_watch.py --pickup-only
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# pickup runs auto_publish.sh, which publishes to the web server
+Environment=PUBLISH_MODE=remote
+Environment=PUBLISH_HOST=dario@100.85.141.110
+Environment=PUBLISH_SSH_KEY=%h/.ssh/deb_publish
+TimeoutStartSec=4h
