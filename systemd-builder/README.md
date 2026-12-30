@@ -61,8 +61,10 @@ always runs the scripts in this repository.
 - Its own `auto_publish.timer` and `free_refresh.timer` are disabled.
 - A `.publish-elsewhere` file in the mirror checkout makes `upstream_watch.py`
   skip pickup there; it keeps detecting upstreams and dispatching builds.
-- The SSH key used by the build machine is restricted to the build machine's
-  address, with forwarding disabled. Its only privileged command is the swap.
+- The build machine logs in as the mirror's ordinary (non-root) user, with an
+  SSH key accepted only from the build machine's address and with forwarding
+  disabled. The swap itself runs as root through a passwordless sudo rule for
+  `sync_apt.sh`.
 
 ## Setting up a build machine
 
