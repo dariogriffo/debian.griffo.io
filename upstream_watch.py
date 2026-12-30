@@ -271,6 +271,10 @@ def pickup(state, seed=False):
         # not the mirror (no auto_publish markers here): never start a publish
         log("pickup skipped: no .versions/ here")
         return
+    if os.path.exists(os.path.join(HERE, ".publish-elsewhere")):
+        # another machine builds, signs and publishes; this one only serves
+        log("pickup skipped: .publish-elsewhere (another machine publishes)")
+        return
     scripts = update_scripts()
     repos = sorted(set(scripts.values()))
     data = graphql({f"p{i}": repo_field(f"{OWNER}/{r}", "latestRelease{tagName}")

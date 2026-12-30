@@ -19,6 +19,9 @@
 #                     (default /home/dario/debian.griffo.io)
 #   PUBLISH_SSH_KEY   private key for that login (optional)
 #
+# After a remote publish the .versions/ markers are copied too: the web
+# server's site refresh reads them to learn what was published.
+#
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="${PUBLISH_MODE:-local}"
@@ -75,3 +78,11 @@ if [[ "$local_sums" != "$live_sums" ]]; then
   exit 1
 fi
 log "live InRelease files match ($(echo "$local_sums" | wc -l) suites)"
+
+# The site refresh on the web server reads ${ROOT}/.versions to learn what
+# was published. Copied only after the swap, so it never announces a version
+# that is not live. No --delete: a stale marker there is harmless.
+if [[ -d "${SCRIPT_DIR}/.versions" ]]; then
+  log "push .versions"
+  rsync -a -e "${SSH[*]}" "${SCRIPT_DIR}/.versions/" "${HOST}:${ROOT}/.versions/"
+fi
