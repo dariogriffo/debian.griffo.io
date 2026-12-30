@@ -50,6 +50,9 @@ Usage
   ./upstream_watch.py --dry-run     # report what it would do, change nothing
   ./upstream_watch.py --catch-up    # on a first run: dispatch instead of seeding
   ./upstream_watch.py --only uv-debian   # restrict to one repo (repeatable)
+  ./upstream_watch.py --pickup-only      # pickup only, no detection or dispatch
+                                         # (a build machine that publishes while
+                                         # the web server keeps dispatching)
 
 Needs: gh authenticated with the `workflow` scope (dispatching runs), curl,
 git, python3. GH API cost: ~4 GraphQL points per run, well under the limit.
@@ -83,6 +86,7 @@ ZIG_TARGETS = ["x86_64-linux", "aarch64-linux", "arm-linux", "powerpc64le-linux"
 NOW = dt.datetime.now(dt.timezone.utc)
 DRY = "--dry-run" in sys.argv
 CATCH_UP = "--catch-up" in sys.argv
+PICKUP_ONLY = "--pickup-only" in sys.argv
 ONLY = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--only"]
 
 
@@ -344,10 +348,11 @@ def main():
     if seed:
         log("first run: recording current upstream versions, dispatching nothing")
 
-    rows = load_rows()
+    rows = [] if PICKUP_ONLY else load_rows()
     infos = {}
     try:
-        infos.update(read_github(rows))
+        if rows:
+            infos.update(read_github(rows))
     except Exception as e:  # a GitHub hiccup must not stop the other sources
         log(f"WARN GitHub read failed: {e}")
     for repo, kind, src, _settle in rows:
