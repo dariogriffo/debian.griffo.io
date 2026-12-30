@@ -314,55 +314,127 @@ gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
         maintainer by email and is never published.</p>
 
         <style>
-            .security-report { display: grid; gap: 8px; max-width: 640px; margin: 16px 0; }
-            .security-report textarea, .security-report input[type=text],
-            .security-report input[type=email] { width: 100%; padding: 8px; font: inherit; box-sizing: border-box; }
-            .security-report button { justify-self: start; padding: 8px 18px; font: inherit; cursor: pointer; }
+            .sr-card { position: relative; max-width: 680px; margin: 22px 0; padding: 26px 26px 22px;
+                border-radius: 20px; background: var(--panel-bg); border: 1px solid var(--panel-border);
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.10); scroll-margin-top: 120px; }
+            .security-report { display: grid; gap: 16px; }
+            .sr-field { display: grid; gap: 7px; }
+            .sr-field label { font-size: 13px; font-weight: 600; color: var(--ivory); }
+            .sr-field label small { font-weight: 400; color: var(--slate-light); }
+            .security-report textarea, .security-report input[type=text], .security-report input[type=email] {
+                width: 100%; box-sizing: border-box; padding: 12px 15px; font: inherit; font-size: 15px;
+                color: var(--ivory); background: var(--base-mid); border: 1px solid var(--graphite-soft);
+                border-radius: 14px; outline: none; transition: border-color 0.25s, box-shadow 0.25s, background 0.25s; }
+            .security-report ::placeholder { color: var(--slate-warm); opacity: 1; }
+            .security-report textarea { min-height: 170px; resize: vertical; line-height: 1.6; }
+            .security-report textarea:focus, .security-report input:focus {
+                border-color: var(--debian); background: var(--base-deep); box-shadow: 0 0 0 4px var(--debian-glow); }
+            .sr-row { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+            @media (max-width: 640px) { .sr-row { grid-template-columns: 1fr; } .sr-card { padding: 20px 16px; } }
+            .sr-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+            .sr-send { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600;
+                color: #fff; padding: 12px 28px; border-radius: 999px;
+                background: linear-gradient(135deg, var(--debian) 0%, var(--debian-deep) 100%);
+                box-shadow: 0 8px 22px var(--debian-glow); transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s; }
+            .sr-send:hover { transform: translateY(-1px); box-shadow: 0 12px 28px var(--debian-glow); }
+            .sr-send:disabled { opacity: 0.6; cursor: progress; transform: none; }
+            .sr-note { font-size: 13px; color: var(--slate-light); }
             .sr-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+            .sr-error { display: none; margin: 0; padding: 12px 16px; border-radius: 14px; font-size: 14px;
+                color: var(--ivory); background: rgba(215, 10, 83, 0.12); border: 1px solid rgba(215, 10, 83, 0.35); }
+            .sr-error.show { display: block; }
+            .sr-done { display: none; text-align: center; padding: 18px 6px 8px; }
+            .sr-done .sr-check { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%;
+                display: grid; place-items: center; font-size: 30px; color: #fff;
+                background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); box-shadow: 0 10px 26px rgba(34, 197, 94, 0.3); }
+            .sr-done h3 { margin: 0 0 8px; color: var(--ivory); font-size: 20px; }
+            .sr-card .sr-done p { margin: 6px auto; max-width: 460px; text-align: center; }
+            .sr-again { appearance: none; margin-top: 14px; cursor: pointer; font: inherit; font-size: 14px;
+                color: var(--ivory); background: transparent; padding: 9px 20px; border-radius: 999px;
+                border: 1px solid rgba(156, 163, 175, 0.3); }
+            .sr-card.is-done .security-report { display: none; }
+            .sr-card.is-done .sr-done, #report-sent:target .sr-done { display: block; }
+            #report-sent:target .security-report { display: none; }
             .sr-result { display: none; }
             .sr-result:target { display: block; }
         </style>
 
-        <p id="report-sent" class="sr-result highlight-box">✅ Thanks, your report was delivered privately.</p>
-        <p id="report-invalid" class="sr-result highlight-box">⚠️ Please check the message (20 to 10,000 characters) and the email address, then send it again.</p>
-        <p id="report-limited" class="sr-result highlight-box">⏳ Too many reports from your network. Please try again in an hour.</p>
-        <p id="report-captcha" class="sr-result highlight-box">🤖 The anti-spam check didn't complete. Please wait for it to finish and send again.</p>
-        <p id="report-error" class="sr-result highlight-box">❌ Something went wrong on our side. Please email instead (see below).</p>
+        <div class="sr-card" id="report-sent">
+            <p id="report-invalid" class="sr-result sr-error">⚠️ Please check the message (20 to 10,000 characters) and the email address, then send it again.</p>
+            <p id="report-limited" class="sr-result sr-error">⏳ Too many reports from your network. Please try again in an hour.</p>
+            <p id="report-captcha" class="sr-result sr-error">🤖 The anti-spam check didn't complete. Please wait for it to finish and send again.</p>
+            <p id="report-error" class="sr-result sr-error">❌ Something went wrong on our side. Please email instead (see below).</p>
 
-        <form class="security-report" method="post" action="https://debian-apt-gate.griffo.io/security-reports" accept-charset="UTF-8">
-            <label for="sr-message">What did you find?</label>
-            <textarea id="sr-message" name="message" required minlength="20" maxlength="10000" rows="10"></textarea>
+            <form class="security-report" method="post" action="https://debian-apt-gate.griffo.io/security-reports" accept-charset="UTF-8">
+                <div class="sr-field">
+                    <label for="sr-message">What did you find?</label>
+                    <textarea id="sr-message" name="message" required minlength="20" maxlength="10000" rows="8"
+                        placeholder="Describe the problem, the package and version, and how to reproduce it."></textarea>
+                </div>
 
-            <label for="sr-package">Package (optional)</label>
-            <input id="sr-package" name="package" type="text" maxlength="100" pattern="[a-z0-9.+\-]*" autocomplete="off">
+                <div class="sr-row">
+                    <div class="sr-field">
+                        <label for="sr-package">Package <small>(optional)</small></label>
+                        <input id="sr-package" name="package" type="text" maxlength="100" pattern="[a-z0-9.+\-]*" autocomplete="off" placeholder="e.g. ripgrep">
+                    </div>
+                    <div class="sr-field">
+                        <label for="sr-reply">Your email <small>(optional, for a reply)</small></label>
+                        <input id="sr-reply" name="reply_to" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+                    </div>
+                </div>
 
-            <label for="sr-reply">Your email, if you want a reply (optional)</label>
-            <input id="sr-reply" name="reply_to" type="email" maxlength="254" autocomplete="email">
+                <div class="sr-hp" aria-hidden="true">
+                    <label for="sr-website">Leave this empty</label>
+                    <input id="sr-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+                <input type="hidden" name="t" value="">
 
-            <div class="sr-hp" aria-hidden="true">
-                <label for="sr-website">Leave this empty</label>
-                <input id="sr-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                <div class="cf-turnstile" data-sitekey="0x4AAAAAAFZM4yhwITwgFDWh" data-theme="auto"></div>
+                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                <noscript><p class="sr-note">This form needs JavaScript for its anti-spam check. Without it, please email instead (see below).</p></noscript>
+
+                <p class="sr-error" role="alert"></p>
+
+                <div class="sr-actions">
+                    <button type="submit" class="sr-send">Send privately</button>
+                    <span class="sr-note">Goes straight to the maintainer by email. Never published.</span>
+                </div>
+            </form>
+
+            <div class="sr-done" role="status" aria-live="polite">
+                <div class="sr-check" aria-hidden="true">✓</div>
+                <h3>Thank you, your report was received</h3>
+                <p>It went straight to the maintainer by email and will be looked at as soon as possible.</p>
+                <p>If you left an email address, you will get a reply there.</p>
+                <button type="button" class="sr-again">Send another report</button>
             </div>
-            <input type="hidden" name="t" value="">
-
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAFZM4yhwITwgFDWh"></div>
-            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-            <noscript><p>This form needs JavaScript for its anti-spam check. Without it, please email instead (see below).</p></noscript>
-
-            <button type="submit">Send privately</button>
-            <p class="sr-status" role="status" aria-live="polite"></p>
-        </form>
+        </div>
 
         <script>
         (function () {
-            var f = document.querySelector("form.security-report");
+            var card = document.querySelector(".sr-card");
+            var f = card && card.querySelector("form.security-report");
             if (!f || !window.fetch) return;
             var start = Date.now();
+            var errBox = f.querySelector(".sr-error");
+            var send = f.querySelector(".sr-send");
+            var text = {
+                invalid: "⚠️ Please check the message (20 to 10,000 characters) and the email address, then send it again.",
+                limited: "⏳ Too many reports from your network. Please try again in an hour.",
+                captcha: "🤖 The anti-spam check didn't complete. Please wait for it to finish and send again.",
+                error: "❌ Something went wrong on our side. Please try again, or email instead (see below)."
+            };
+            function showError(key) {
+                errBox.textContent = text[key] || text.error;
+                errBox.classList.add("show");
+            }
+            function resetCaptcha() { if (window.turnstile) window.turnstile.reset(); }
             f.addEventListener("submit", function (ev) {
                 ev.preventDefault();
+                errBox.classList.remove("show");
                 f.t.value = String(Date.now() - start);
-                var b = f.querySelector("button[type=submit]");
-                b.disabled = true;
+                send.disabled = true;
+                send.textContent = "Sending…";
                 fetch(f.action, {
                     method: "POST",
                     body: new URLSearchParams(new FormData(f)),
@@ -371,11 +443,23 @@ gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
                     .then(function (r) { return r.json().catch(function () { return { status: "error" }; }); })
                     .then(function (d) {
                         var s = d.status || "error";
-                        if (s === "sent") f.reset();
-                        location.hash = "report-" + s;
+                        if (s === "sent") {
+                            f.reset();
+                            card.classList.add("is-done");
+                            card.scrollIntoView({ behavior: "smooth", block: "start" });
+                        } else {
+                            showError(s);
+                            resetCaptcha();
+                        }
                     })
-                    .catch(function () { location.hash = "report-error"; })
-                    .finally(function () { b.disabled = false; if (window.turnstile) window.turnstile.reset(); });
+                    .catch(function () { showError("error"); resetCaptcha(); })
+                    .finally(function () { send.disabled = false; send.textContent = "Send privately"; });
+            });
+            card.querySelector(".sr-again").addEventListener("click", function () {
+                card.classList.remove("is-done");
+                start = Date.now();
+                resetCaptcha();
+                f.querySelector("textarea").focus();
             });
         })();
         </script>
