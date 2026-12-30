@@ -348,6 +348,19 @@
 
   // ── The return page ──
   function initStatus(root) {
+    // Stripe returns every buyer to this one English URL; show the page in
+    // the language of the homepage they started checkout from.
+    var started = recall();
+    var lang = started && started.lang;
+    if (lang && lang !== document.documentElement.lang) {
+      var tpl = document.querySelector('template[data-checkout-lang="' + lang + '"]');
+      if (tpl) {
+        root.textContent = '';
+        root.appendChild(tpl.content.cloneNode(true));
+        document.documentElement.lang = lang;
+        if (tpl.dataset.title) { document.title = tpl.dataset.title; }
+      }
+    }
     var show = function (state) {
       root.querySelectorAll('[data-checkout-state]').forEach(function (el) {
         el.hidden = el.dataset.checkoutState !== state;
