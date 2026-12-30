@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Install Latest miniserve on Ubuntu via apt</title>
+<meta name="description" content="Get miniserve 0.35.0 via apt on Jammy, Noble, Questing, Resolute and Stonking; Ubuntu has it only from 26.10. GPG-signed.">
+<meta name="keywords" content="miniserve ubuntu, install miniserve ubuntu, miniserve apt, http file server, serve files over http, simple http server, file upload server, share files lan, webdav server, ubuntu packages, jammy, noble, questing, resolute, stonking, apt miniserve">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html">
+<meta property="og:title" content="Install Latest miniserve on Ubuntu via apt">
+<meta property="og:description" content="Get miniserve 0.35.0 via apt on Jammy, Noble, Questing, Resolute and Stonking; Ubuntu has it only from 26.10. GPG-signed.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html">
+<meta property="twitter:title" content="Install Latest miniserve on Ubuntu via apt">
+<meta property="twitter:description" content="Get miniserve 0.35.0 via apt on Jammy, Noble, Questing, Resolute and Stonking; Ubuntu has it only from 26.10. GPG-signed.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-miniserve-in-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Work</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editors & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Build</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & languages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Everything else</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Storage & backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Media</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>All 146 tools</b><small>The full catalogue</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Try it free first</b><small>The free mirror needs no account. It runs at most two months behind upstream, and security fixes ship immediately.</small><span class="mega-card-go">Use the free mirror →</span></a></div></li>
+    <li><a href="/#install">Install</a></li>
+    <li><a href="/#versions">Versions</a></li>
+    <li><a href="/#reviews">Reviews</a></li>
+    <li><a href="/#pricing">Pricing</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Resources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Under the hood</b><small>Signing, sources and the build pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>How packages are built</b><small>Public build scripts, CI logs and source packages</small></span></a><a class="mega-item" href="/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>How access works</b><small>Credentials, renewal, cancellation, refunds</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Which tool ships for which CPU</small></span></a><a class="mega-item" href="/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt returning 401?</b><small>What it means and the three ways forward</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Packaging repos and discussions</small></span></a></div></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Select language"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>English</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-miniserve-in-ubuntu.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/#pricing" class="nav-cta">See plans</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/#packages" class="mobile-menu-link" data-index="01">Packages</a>
+      <a href="/#install" class="mobile-menu-link" data-index="02">Install</a>
+      <a href="/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/#source" class="mobile-menu-link" data-index="04">Source</a>
+      <a href="/#reviews" class="mobile-menu-link" data-index="05">Reviews</a>
+      <a href="/#pricing" class="mobile-menu-link" data-index="06">Pricing</a>
+      <a href="/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editors & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & languages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Storage & backup</a><a href="/media-for-debian-ubuntu.html">🎧 Media</a></div><p class="mobile-menu-h">Resources</p><div class="mobile-menu-grid"><a href="/#packages">📦 All 146 tools</a><a href="/#source">🔍 Under the hood</a><a href="/how-packages-are-built.html">🛠️ How packages are built</a><a href="/how-subscriptions-work.html">🔑 How access works</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/#pricing" class="btn-primary">See plans</a>
+      <p class="mobile-menu-note"><a href="/free.html">Free repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll progress">
+  <span class="side-label">Scroll</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="{n} days left" data-promo-last="Last day"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Christmas sale: 20% off every plan.</strong> <span data-amount="12">€12</span> a year or <span data-amount="120">€120</span> for life, until 31 December only.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/#pricing">Get 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>146 developer tools, always updated</strong>, new upstream releases land in <code>apt</code> within hours.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Join the Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 The apt mirror needs a subscription.
+      <a href="/#pricing">See pricing</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Free repository: 7 of 146 tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/apt-401-unauthorized.html">apt returning 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🛎️ Install Latest miniserve on Ubuntu</h1>
+        <p class="subtitle">Serve files and directories over HTTP from one command</p>
+        <div class="version-badge">Latest version: 0.35.0 · updated 2026-12-29</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>Source</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">0.35.0 ✅</td></tr>
+<tr><td>Official Ubuntu</td><td class="vc-lose">🚫 not packaged</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← Back to home</a>
+
+        <div class="notice-box"><strong>📌 Installing on a specific release?</strong> <a href="/install-miniserve-on-ubuntu-22-04-jammy.html">Ubuntu 22.04 (jammy)</a> · <a href="/install-miniserve-on-ubuntu-24-04-noble.html">Ubuntu 24.04 (noble)</a> · <a href="/install-miniserve-on-ubuntu-25-10-questing.html">Ubuntu 25.10 (questing)</a> · <a href="/install-miniserve-on-ubuntu-26-04-resolute.html">Ubuntu 26.04 (resolute)</a> · <a href="/install-miniserve-on-ubuntu-26-10-stonking.html">Ubuntu 26.10 (stonking)</a></div>
+
+        <h2>What is miniserve?</h2>
+        <p>miniserve is a <strong>small, self-contained command-line tool that serves files and directories over HTTP</strong>, with no configuration: point it at a directory or a single file and it serves it, on port 8080 and on every interface by default. A browser gets a file listing with search, sorting, light and dark themes and optional README rendering; <code>curl</code> and <code>wget</code> get the same files, and text browsers get a plain <code>?raw=true</code> view. Flags add uploads, directory creation, on-the-fly tar, tar.gz and zip downloads, basic authentication, TLS, QR codes and read-only WebDAV. It is written in Rust on Actix and licensed MIT. The package is <code>miniserve</code> and so is the command.</p>
+
+        <div class="highlight-box">
+            <strong>🚀 Why Latest Versions Matter:</strong> Ubuntu ships miniserve only from 26.10 on (0.35.0); 22.04, 24.04, 25.10 and 26.04 have none. This repository packages the latest release for every suite, under the same package name, <code>miniserve</code>, and with the same file layout as Debian's package, so <code>apt install miniserve</code> works on every release and <code>apt upgrade</code> replaces the archive's copy where there is one.
+        </div>
+
+        <h3>⚡ Key Features of miniserve</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📂 Directories and Single Files</h4>
+                <p><code>miniserve dir/</code> serves a listing you can sort by name, size or date and filter with <code>?search=</code>; <code>miniserve file.iso</code> serves one file. MIME types are right out of the box, and range requests let an interrupted download resume.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📤 Uploads and New Folders</h4>
+                <p><code>-u</code> accepts uploads from the browser or from <code>curl -F</code>, everywhere or only into the directories you name. <code>--mkdir</code> lets visitors create directories, <code>-R</code> allows deletion, and <code>-o</code> decides what happens to a file that already exists: error, overwrite or rename.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🗜️ Whole Folders in One Download</h4>
+                <p><code>-r</code>, <code>-g</code> and <code>-z</code> add buttons that download the current directory as a tar, tar.gz or zip archive, built on the fly with nothing written to disk. Zip archives are built in memory, so keep them for smaller directories.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔐 Passwords and TLS</h4>
+                <p><code>--auth joe:secret</code> asks for a login, with a SHA-256 or SHA-512 hash in place of the password if you prefer, and <code>--auth-file</code> reads several logins from a file. <code>--tls-cert</code> and <code>--tls-key</code> serve HTTPS, and <code>--header</code> adds headers such as HSTS.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>📱 Phones and Quick Shares</h4>
+                <p><code>-q</code> prints a QR code of the address, so a phone on the same network opens it without typing. <code>--random-route</code> puts the share behind a random 6-hex-digit path, and <code>-m image</code> hints a mobile browser to offer the camera for uploads.</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌐 Static Sites and WebDAV</h4>
+                <p><code>--index index.html</code> serves a page instead of the listing, <code>--spa</code> sends unknown paths to it for single-page apps, <code>--pretty-urls</code> maps <code>/about</code> to <code>about.html</code>, and <code>--enable-webdav</code> answers read-only WebDAV requests.</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 Always ahead of the official archives:</strong> Debian and Ubuntu freeze package versions when a release ships. This repository publishes new upstream releases typically within hours. A simple <code>apt upgrade</code> keeps you on the latest version.
+        </div>
+
+        <h2>📦 Installation from deb.griffo.io</h2>
+
+        <div class="variant-toggle" role="group" aria-label="Choose how to run the commands"><span class="variant-toggle-label">Run the commands</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">with sudo</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">as root</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">Step 1: Add Repository</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 A free repository covers 7 of 146 tools.</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> needs no account or subscription, but it carries only 7 of the 146 tools: cliamp, Forgejo Runner, Ghostty, lazydocker, Oh My Posh, Uncloud and Zed. miniserve is not one of them, so the repository above is the only apt source for it; the .deb itself stays free on GitHub.</p>
+  <p class="free-lane-more"><a href="/free.html">How the free repository works →</a></p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">Step 2: Install miniserve</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Install latest miniserve</span>
+sudo apt install miniserve
+
+<span class="comment"># Verify installation</span>
+miniserve --version</code></pre><pre class="variant variant-root"><code><span class="comment"># Install latest miniserve</span>
+apt install miniserve
+
+<span class="comment"># Verify installation</span>
+miniserve --version</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>Step 3: First run</h3>
+            <div class="code-block"><pre><code><span class="comment"># Serve the current directory on port 8080, on every interface</span>
+miniserve .
+
+<span class="comment"># From another terminal: the same listing as minimal HTML</span>
+curl &#039;http://localhost:8080/?raw=true&#039;</code></pre></div>
+        </div>
+
+        <h3>🎯 Basic Usage Examples</h3>
+
+        <p><strong>Sharing files:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># A single file</span>
+miniserve ubuntu.iso
+
+<span class="comment"># A directory on another port, on one interface only</span>
+miniserve -p 9000 -i 192.168.1.10 ~/Public
+
+<span class="comment"># Show a QR code and offer the directory as tar.gz or zip</span>
+miniserve -q -g -z ~/Public
+
+<span class="comment"># Behind a random path such as http://192.168.1.10:8080/c789b6</span>
+miniserve --random-route -i 192.168.1.10 ~/Public</code></pre></div>
+
+        <p><strong>Receiving files:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># Accept uploads and new directories (-- ends the optional -u argument)</span>
+miniserve --mkdir -u -- ~/Inbox
+
+<span class="comment"># Upload from another machine with curl</span>
+curl -F &quot;path=@notes.txt&quot; &#039;http://192.168.1.10:8080/upload?path=/&#039;
+
+<span class="comment"># Let a phone take pictures and upload them</span>
+miniserve -q -m image -u -- ~/Inbox</code></pre></div>
+
+        <p><strong>Access control:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># One login</span>
+miniserve --auth joe:secret ~/Private
+
+<span class="comment"># A SHA-256 hash instead of the password</span>
+pw=$(echo -n &quot;secret&quot; | sha256sum | cut -f 1 -d &#039; &#039;)
+miniserve --auth &quot;joe:sha256:$pw&quot; ~/Private
+
+<span class="comment"># Over HTTPS</span>
+miniserve --tls-cert fullchain.pem --tls-key privkey.pem ~/Private</code></pre></div>
+
+        <p><strong>Running as a service:</strong></p>
+        <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># Serve /srv/www with the packaged template unit (localhost only by default)</span>
+sudo systemctl enable --now miniserve@-srv-www
+
+<span class="comment"># Any other path: escape it, keeping the leading -</span>
+sudo systemctl enable --now &quot;miniserve@-$(systemd-escape --path /srv/my-files)&quot;
+
+<span class="comment"># Change the flags: set ExecStart= in an override, with %I kept last</span>
+sudo systemctl edit miniserve@-srv-www</code></pre><pre class="variant variant-root"><code><span class="comment"># Serve /srv/www with the packaged template unit (localhost only by default)</span>
+systemctl enable --now miniserve@-srv-www
+
+<span class="comment"># Any other path: escape it, keeping the leading -</span>
+systemctl enable --now &quot;miniserve@-$(systemd-escape --path /srv/my-files)&quot;
+
+<span class="comment"># Change the flags: set ExecStart= in an override, with %I kept last</span>
+systemctl edit miniserve@-srv-www</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 Tool Integrations</h4>
+            <p>miniserve is one binary with no configuration file, so it fits wherever you can run a command:</p>
+            <ul>
+                <li><strong>systemd:</strong> the package ships upstream's hardened template unit, <code>miniserve@.service</code>, disabled; it runs as a dynamic user on a read-only system, hides <code>/home</code> and accepts connections from localhost only (<code>IPAddressAllow=localhost</code>), so override <code>IPAddressAllow</code> and <code>IPAddressDeny</code> before serving a network</li>
+                <li><strong>Environment variables:</strong> every option has a <code>MINISERVE_*</code> variable, such as <code>MINISERVE_ENABLE_ZIP=true</code> or <code>MINISERVE_AUTH_FILE</code>, which is handy in a unit override or a container</li>
+                <li><strong>curl, wget and text browsers:</strong> <code>?raw=true</code> returns minimal HTML for <code>lynx</code> and <code>w3m</code>, and <code>-W</code> shows a ready-to-copy <code>wget</code> command that fetches the whole directory</li>
+                <li><strong>Reverse proxies and health checks:</strong> <code>--route-prefix</code> serves under a sub-path, <code>-i</code> binds to chosen interfaces, and <code>/__miniserve_internal/healthcheck</code> answers monitoring probes</li>
+                <li><strong>Shells and man page:</strong> bash, zsh and fish completions are installed with the package, and <code>man miniserve</code> lists every flag</li>
+            </ul>
+        </div>
+
+        <h2>🚀 Why Choose deb.griffo.io?</h2>
+
+        <div class="integration-box">
+            <strong>📊 Repository Comparison:</strong>
+            <ul>
+                <li><strong>Official Ubuntu:</strong> packages miniserve only from 26.10 on (0.35.0), and none for 22.04, 24.04, 25.10 or 26.04</li>
+                <li><strong>Building from source:</strong> a Rust toolchain and <code>cargo install --locked miniserve</code>, which leaves a binary in <code>~/.cargo/bin</code> with no man page, completions or systemd unit, and every update is another build</li>
+                <li><strong>Upstream downloads:</strong> one binary per architecture on GitHub Releases to download, <code>chmod +x</code> and put on your PATH yourself, with no updates, man page, completions or unit</li>
+                <li><strong>deb.griffo.io:</strong> latest version with automatic updates</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>Same Package Name as the Archives:</strong> <code>miniserve</code>, exactly what Debian and Ubuntu call it, with the same file layout, so a plain <code>sudo apt install miniserve</code> picks this newer version and <code>apt upgrade</code> replaces an older archive copy in place</li>
+            <li>✅ <strong>Same Layout as Debian's Package:</strong> <code>/usr/bin/miniserve</code>, the <code>miniserve(1)</code> man page, bash, zsh and fish completions, and <code>/usr/lib/systemd/system/miniserve@.service</code>, all where Debian puts them</li>
+            <li>✅ <strong>Upstream's Own Binary:</strong> the release binary from upstream, unchanged; it is statically linked on amd64, arm64 and armhf, and the riscv64 one needs glibc 2.27 or later, older than every supported release</li>
+            <li>✅ <strong>Nothing Started on Install:</strong> as in the archive package, the template unit is installed but not enabled; you choose what to serve with <code>systemctl enable --now miniserve@-&lt;path&gt;</code></li>
+            <li>✅ <strong>No Telemetry, No Update Check:</strong> miniserve makes no outgoing connections of its own; it only answers the requests it receives, and <code>-F</code> hides the version footer from visitors</li>
+            <li>✅ <strong>Automatic Updates:</strong> packages updated within hours of upstream releases</li>
+            <li>✅ <strong>Four Architectures:</strong> amd64, arm64, armhf and riscv64 on Ubuntu 22.04, 24.04, 25.10, 26.04 and 26.10; upstream publishes no i386, armel, ppc64el or s390x build</li>
+            <li>✅ <strong>Multi-Distribution:</strong> works on Ubuntu 22.04, 24.04, 25.10, 26.04 and 26.10</li>
+            <li>✅ <strong>Easy Maintenance:</strong> standard apt commands for updates</li>
+        </ul>
+
+        <h3>📦 Package Build Repository</h3>
+        <p>The Ubuntu packages are automatically built and maintained in this GitHub repository:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/miniserve-debian" target="_blank" rel="noopener">🛎️ miniserve-debian</a> - Latest release builds</li>
+        </ul>
+
+        <h3>🔗 Related Packages</h3>
+        <p>Also available from deb.griffo.io:</p>
+        <ul>
+            <li><a href="/install-latest-croc-in-ubuntu.html">croc</a> - Sends files to another computer over the internet with a short code</li>
+            <li><a href="/install-latest-localsend-in-ubuntu.html">LocalSend</a> - Shares files between phones and computers on the same network with an app</li>
+            <li><a href="/install-latest-frp-in-ubuntu.html">frp</a> - Exposes a miniserve running behind NAT through a server you control</li>
+            <li><a href="/install-latest-rclone-in-ubuntu.html">rclone</a> - Syncs the directory you serve with cloud storage</li>
+            <li><a href="/install-latest-yazi-in-ubuntu.html">Yazi</a> - A terminal file manager for tidying up what you share</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 Perfect for:</strong> handing a file to the machine next to you right now, sharing a directory on a LAN without setting up Samba or NFS, collecting files from a phone through its browser, previewing a static site or single-page app build, and any Debian or Ubuntu release with no miniserve package at all.
+        </div>
+
+        <section style="text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; margin-top: 30px;">
+            <h2 style="color: white; margin-bottom: 20px;">💝 Support This Project</h2>
+            <p style="color: white; font-size: 1.1em; margin-bottom: 25px;">
+                If this repository saves you time and effort, please consider supporting it!
+            </p>
+
+            <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+                <a href="https://github.com/dariogriffo/debian.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #333; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);"
+                   onmouseover="this.style.background='#555'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#333'; this.style.transform='translateY(0)'">
+                    ⭐ Star on GitHub
+                </a>
+
+                <a href="https://twitter.com/intent/tweet?text=Check%20out%20deb.griffo.io%20-%20get%20the%20latest%20versions%20of%20Zig,%20Ghostty,%20lazygit,%20and%20other%20modern%20dev%20tools%20as%20Debian%20packages!&url=https://deb.griffo.io"
+                   style="display: inline-flex; align-items: center; gap: 8px; background: #1da1f2; color: white; padding: 12px 24px; border-radius: 25px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(29,161,242,0.3);"
+                   onmouseover="this.style.background='#0d8bd9'; this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.background='#1da1f2'; this.style.transform='translateY(0)'">
+                    🐦 Share on Twitter
+                </a>
+            </div>
+
+
+        </section>
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<p>Just after the command? See <a href="/apt-install-miniserve.html">apt install miniserve</a>, one page covering Debian and Ubuntu.</p>
+<h2>📦 Recent releases from this repository</h2>
+<ul class="release-list">
+<li><code>0.35.0</code>: 2026-12-29</li>
+</ul>
+<h2>📚 Release-specific install guides</h2>
+<ul class="release-list">
+<li><a href="/install-miniserve-on-debian-12-bookworm.html">Install miniserve on Debian 12 “Bookworm”</a></li>
+<li><a href="/install-miniserve-on-debian-13-trixie.html">Install miniserve on Debian 13 “Trixie”</a></li>
+<li><a href="/install-miniserve-on-debian-14-forky.html">Install miniserve on Debian 14 “Forky”</a></li>
+<li><a href="/install-miniserve-on-debian-sid.html">Install miniserve on Debian Sid</a></li>
+<li><a href="/install-miniserve-on-ubuntu-22-04-jammy.html">Install miniserve on Ubuntu 22.04 LTS “Jammy Jellyfish”</a></li>
+<li><a href="/install-miniserve-on-ubuntu-24-04-noble.html">Install miniserve on Ubuntu 24.04 LTS “Noble Numbat”</a></li>
+<li><a href="/install-miniserve-on-ubuntu-25-10-questing.html">Install miniserve on Ubuntu 25.10 “Questing Quokka”</a></li>
+<li><a href="/install-miniserve-on-ubuntu-26-04-resolute.html">Install miniserve on Ubuntu 26.04 LTS “Resolute”</a></li>
+<li><a href="/install-miniserve-on-ubuntu-26-10-stonking.html">Install miniserve on Ubuntu 26.10 “Stonking Stingray”</a></li>
+</ul>
+<h2>❓ Frequently asked questions</h2>
+<details><summary>Is miniserve in the official Ubuntu repositories?</summary><p>No, miniserve is not packaged in the official Ubuntu archives. This repository is currently the only apt source, serving miniserve 0.35.0.</p></details>
+<details><summary>How do I install the latest miniserve on Ubuntu?</summary><p>Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install miniserve. New releases arrive through the normal sudo apt upgrade.</p></details>
+<details><summary>Are the packages signed and how are they built?</summary><p>Every package is signed with the repository&#x27;s GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect.</p></details>
+<details><summary>Which Ubuntu releases are supported?</summary><p>Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute and 26.10 Stonking.</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is miniserve in the official Ubuntu repositories?", "acceptedAnswer": {"@type": "Answer", "text": "No, miniserve is not packaged in the official Ubuntu archives. This repository is currently the only apt source, serving miniserve 0.35.0."}}, {"@type": "Question", "name": "How do I install the latest miniserve on Ubuntu?", "acceptedAnswer": {"@type": "Answer", "text": "Add the deb.griffo.io repository once using the instructions above, then run: sudo apt install miniserve. New releases arrive through the normal sudo apt upgrade."}}, {"@type": "Question", "name": "Are the packages signed and how are they built?", "acceptedAnswer": {"@type": "Answer", "text": "Every package is signed with the repository's GPG key (EA0F721D231FDD3A0A17B9AC7808B4DD62C41256) and built from upstream releases in public GitHub packaging repositories that anyone can inspect."}}, {"@type": "Question", "name": "Which Ubuntu releases are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Ubuntu 22.04 Jammy, 24.04 Noble, 25.10 Questing, 26.04 Resolute and 26.10 Stonking."}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editors & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & languages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Storage & backup</a></li><li><a href="/media-for-debian-ubuntu.html">Media</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Learn</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">How packages are built</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/how-subscriptions-work.html">How access works</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Project</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Free repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Toggle theme</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest miniserve on Ubuntu",
+ "description": "Complete guide to installing the latest miniserve file server on Ubuntu using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-30",
+ "dateModified": "2026-12-30",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "miniserve",
+  "applicationCategory": "Command Line Tool",
+  "operatingSystem": "Ubuntu Linux",
+  "softwareVersion": "latest",
+  "description": "A small, self-contained command-line tool that serves files and directories over HTTP with no configuration, with optional uploads, on-the-fly tar and zip downloads, basic authentication, TLS, QR codes and read-only WebDAV. The package and the command are both miniserve",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html",
+  "url": "https://deb.griffo.io/install-latest-miniserve-in-ubuntu.html",
+  "inLanguage": "en"
+ },
+ "inLanguage": "en"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>

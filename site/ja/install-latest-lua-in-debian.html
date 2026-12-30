@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>Lua 5.5 (lua5.5) を Debian にインストール — 常に最新</title>
+<meta name="description" content="Lua 5.5.1 を apt で Bookworm、Trixie、Forky、Sid に。Debian の安定版アーカイブにはありません。Debian 自身の lua5.5 パッケージングで GPG 署名付き、上流のリリースから数時間以内に再ビルドしています。">
+<meta name="keywords" content="lua debian, lua インストール debian, lua5.5, lua 5.5, 最新 lua, luac, liblua5.5-dev, lua apt, lua インタプリタ, debian パッケージ, bookworm, trixie, sid, apt lua5.5">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/ja/install-latest-lua-in-debian.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/ja/install-latest-lua-in-debian.html">
+<meta property="og:title" content="Lua 5.5 (lua5.5) を Debian にインストール — 常に最新">
+<meta property="og:description" content="Lua 5.5.1 を apt で Bookworm、Trixie、Forky、Sid に。Debian の安定版アーカイブにはありません。Debian 自身の lua5.5 パッケージングで GPG 署名付き、上流のリリースから数時間以内に再ビルドしています。">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/ja/install-latest-lua-in-debian.html">
+<meta property="twitter:title" content="Lua 5.5 (lua5.5) を Debian にインストール — 常に最新">
+<meta property="twitter:description" content="Lua 5.5.1 を apt で Bookworm、Trixie、Forky、Sid に。Debian の安定版アーカイブにはありません。Debian 自身の lua5.5 パッケージングで GPG 署名付き、上流のリリースから数時間以内に再ビルドしています。">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+<link rel="alternate" hreflang="en" href="https://deb.griffo.io/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="zh-CN" href="https://deb.griffo.io/cn/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="de" href="https://deb.griffo.io/de/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="es" href="https://deb.griffo.io/es/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="fr" href="https://deb.griffo.io/fr/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="ja" href="https://deb.griffo.io/ja/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="ru" href="https://deb.griffo.io/ru/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="pt-BR" href="https://deb.griffo.io/pt-br/install-latest-lua-in-debian.html">
+<link rel="alternate" hreflang="x-default" href="https://deb.griffo.io/install-latest-lua-in-debian.html">
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/ja/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">ツール<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">作業</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>ターミナル</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>エディタと IDE</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>シェルツール</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">開発</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>ランタイムと言語</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">その他</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>ストレージとバックアップ</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>メディア</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/ja/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>全 146 ツール</b><small>カタログ全体</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>まずは無料で</b><small>無料ミラーはアカウント不要。アップストリームから最大2か月遅れで、セキュリティ修正は即時に配信されます。</small><span class="mega-card-go">無料ミラーを使う →</span></a></div></li>
+    <li><a href="/ja/#install">インストール</a></li>
+    <li><a href="/ja/#versions">バージョン</a></li>
+    <li><a href="/ja/#reviews">レビュー</a></li>
+    <li><a href="/ja/#pricing">料金</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">リソース<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/ja/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>仕組み</b><small>署名、ソース、ビルドの流れ</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>パッケージのビルド方法</b><small>公開ビルドスクリプト、CI ログ、ソースパッケージ</small></span></a><a class="mega-item" href="/ja/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>アクセスの仕組み</b><small>認証情報、更新、解約、返金</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>アーキテクチャ</b><small>どのツールがどの CPU 向けか</small></span></a><a class="mega-item" href="/ja/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt が 401 を返しますか？</b><small>意味と3つの解決策</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>パッケージリポジトリと議論</small></span></a></div></li>
+    <li><a href="/ja/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="言語を選択"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>日本語</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/install-latest-lua-in-debian.html" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/ja/#pricing" class="nav-cta">プランを見る</a>
+    <button class="nav-toggle" id="navToggle" aria-label="メニューを開閉" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/ja/#packages" class="mobile-menu-link" data-index="01">パッケージ</a>
+      <a href="/ja/#install" class="mobile-menu-link" data-index="02">インストール</a>
+      <a href="/ja/#versions" class="mobile-menu-link" data-index="03">バージョン</a>
+      <a href="/ja/#source" class="mobile-menu-link" data-index="04">ソース</a>
+      <a href="/ja/#reviews" class="mobile-menu-link" data-index="05">レビュー</a>
+      <a href="/ja/#pricing" class="mobile-menu-link" data-index="06">料金</a>
+      <a href="/ja/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">ツール</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 ターミナル</a><a href="/editors-for-debian-ubuntu.html">✍️ エディタと IDE</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 シェルツール</a><a href="/runtimes-for-debian-ubuntu.html">⚡ ランタイムと言語</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ ストレージとバックアップ</a><a href="/media-for-debian-ubuntu.html">🎧 メディア</a></div><p class="mobile-menu-h">リソース</p><div class="mobile-menu-grid"><a href="/ja/#packages">📦 全 146 ツール</a><a href="/ja/#source">🔍 仕組み</a><a href="/how-packages-are-built.html">🛠️ パッケージのビルド方法</a><a href="/ja/how-subscriptions-work.html">🔑 アクセスの仕組み</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/ja/#pricing" class="btn-primary">プランを見る</a>
+      <p class="mobile-menu-note"><a href="/free.html">無料リポジトリ</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="スクロールの進捗">
+  <span class="side-label">スクロール</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="ステータス">
+  <span class="side-label">ステータス</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="残り {n} 日" data-promo-last="最終日"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>クリスマスセール：全プラン 20% オフ。</strong>年額 <span data-amount="12">€12</span>、または買い切り <span data-amount="120">€120</span>。12 月 31 日まで。</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/ja/#pricing">20% オフで購入 &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>146 個の開発ツールを、常に最新に</strong> — 上流の新しいリリースは数時間以内に <code>apt</code> に届きます。
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Discord に参加</a>
+    </p>
+    <p class="announce-notice">
+      🎁 apt ミラーの利用にはサブスクリプションが必要です。
+      <a href="/ja/#pricing">料金を見る</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">無料リポジトリ: 146 個中 7 個のツール</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/ja/apt-401-unauthorized.html">apt が 401 を返しますか？</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🌕 最新の Lua 5.5 (lua5.5) を Debian にインストール</h1>
+        <p class="subtitle">最新の Lua 5.5 リリースを、Debian 自身の lua5.5 とまったく同じ形でパッケージ化</p>
+        <div class="version-badge">最新バージョン: 5.5.1 · 更新日 2026-12-29</div>
+        <div class="version-compare">
+<table>
+<thead><tr><th>提供元</th><th>バージョン</th></tr></thead>
+<tbody>
+<tr><td><strong>deb.griffo.io</strong></td><td class="vc-win">5.5.1 ✅</td></tr>
+<tr><td>公式 Debian</td><td class="vc-lose">🚫 パッケージなし</td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+
+    <div class="content">
+        <a href="/" class="back-link">← ホームに戻る</a>
+
+        <div class="notice-box"><strong>📌 特定のリリースに入れますか？</strong> <a href="/install-lua-on-debian-12-bookworm.html">Debian 12 (bookworm)</a> · <a href="/install-lua-on-debian-13-trixie.html">Debian 13 (trixie)</a> · <a href="/install-lua-on-debian-14-forky.html">Debian 14 (forky)</a> · <a href="/install-lua-on-debian-sid.html">Debian Sid</a></div>
+
+        <h2>Lua とは?</h2>
+        <p>Lua は<strong>軽量で組み込み可能なスクリプト言語</strong>で、ブラジルの PUC-Rio で開発され、MIT ライセンスで提供されています。ANSI C で実装されているので C コンパイラがあればどこでもビルドでき、ほかのプログラムの中で動くように作られています。ゲーム、エディタ、ネットワークツールは C API を通じて内部を Lua スクリプトに公開し、同じ言語は <code>lua5.5</code> コマンドから単体でも動きます。このリポジトリは Debian 自身の <code>lua5.5</code> ソースパッケージ、つまり Debian Lua チームのパッケージングをパッチごと使い、上流の最新 5.5 リリースからビルドしたものです。<code>lua5.5</code> はインタプリタとバイトコードコンパイラ <code>luac5.5</code>、<code>liblua5.5-0</code> は共有ライブラリ、<code>liblua5.5-dev</code> はそれに対してビルドするためのものです。</p>
+
+        <div class="highlight-box">
+            <strong>🚀 最新版が効いてくる理由:</strong> Lua 5.5 ではグローバル変数の宣言、読み取り専用の for ループ変数、<code>table.create</code>、インクリメンタルなメジャー GC が加わり、大きな配列のメモリ使用量は約 60% 減りました。新しい構文を使うコードには 5.5 のインタプリタが必要です。Debian の安定版 Bookworm と Trixie には lua5.5 がなく、あるのは Forky と Sid だけです。このリポジトリは Debian のパッケージ名とファイル配置を使うので、<code>apt install lua5.5</code> はサポート対象のどのリリースでも動き、<code>apt upgrade</code> で 5.5 の新しいパッチリリースが届きます。
+        </div>
+
+        <h3>⚡ この Lua パッケージの主な機能</h3>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>📦 Debian と同じパッケージ分割</h4>
+                <p><code>lua5.5</code> にはインタプリタ <code>lua5.5</code> とコンパイラ <code>luac5.5</code> と man ページ、<code>liblua5.5-0</code> には共有ライブラリ <code>liblua5.5.so.0</code> と <code>liblua5.5-c++.so.0</code>、<code>liblua5.5-dev</code> には <code>/usr/include/lua5.5</code> のヘッダ、静的ライブラリ、pkg-config ファイル、リファレンスマニュアルが入っています。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🏗️ Debian 自身のパッケージング</h4>
+                <p>Debian Lua チームの <code>debian/</code> ディレクトリをパッチごと使ってビルドし、変えているのはメンテナ、Vcs フィールド、changelog だけです。orig tarball は lua.org の上流 <code>lua-&lt;version&gt;.tar.gz</code> で、公開されている SHA-256 で検証し、Debian のものとバイト単位で同一です。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🤝 ほかの Lua と共存</h4>
+                <p>lua5.5 はディストリビューションの <code>lua5.1</code> から <code>lua5.4</code> の隣に入り、どれも置き換えません。<code>/usr/bin/lua</code> と <code>/usr/bin/luac</code> は Debian の優先度を使う update-alternatives のリンクなので、システムがすでに使っている Lua が既定のままです。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🔢 同じ版なら Debian が優先</h4>
+                <p>バージョンは <code>&lt;version&gt;-&lt;build&gt;~griffo</code> で、epoch はありません。<code>~</code> によって同じ Lua リリースの Debian・Ubuntu のビルドより下に並ぶので、すでにそれを持つ Forky、Sid、Ubuntu 26.10 では、ここに新しい Lua が来るまで apt はアーカイブのパッケージを使い続けます。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>⬆️ マイナーリリースは常に 1 つ</h4>
+                <p>このミラーの Go と同じく、Lua も最新のマイナーリリースだけを扱います。5.5 のパッチリリースは <code>apt upgrade</code> で届き、Lua 5.6 は Debian が Lua のマイナーリリースごとに付ける名前どおり、新しい <code>lua5.6</code> パッケージとして登場します。</p>
+            </div>
+
+            <div class="feature-card">
+                <h4>🌍 最も古いスイートでビルド</h4>
+                <p>各アーキテクチャは、それを持つ最も古い Debian スイートのコンテナで debhelper を使ってクロスコンパイルしています。ほとんどは Bookworm なのでバイナリが必要とするのは glibc 2.34 だけで、riscv64 は Trixie、loong64 は Forky です。</p>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <strong>🚀 公式アーカイブより、いつも先へ:</strong> Debian と Ubuntu は、リリース時点でパッケージのバージョンを固定します。このリポジトリは上流の新しいリリースを、たいてい数時間以内に公開します。<code>apt upgrade</code> を実行するだけで、常に最新版を使い続けられます。
+        </div>
+
+        <h2>📦 deb.griffo.io からインストールする</h2>
+
+        <div class="variant-toggle" role="group" aria-label="コマンドの実行方法を選択"><span class="variant-toggle-label">コマンドの実行方法</span><div class="variant-switch"><button type="button" class="variant-btn" data-variant="sudo" aria-pressed="true">sudo で実行</button><button type="button" class="variant-btn" data-variant="root" aria-pressed="false">root で実行</button><button type="button" class="variant-btn" data-variant="extrepo" aria-pressed="false">extrepo で実行</button></div></div>
+        <div class="install-block">
+            <h3 class="block-title">ステップ 1: リポジトリを追加する</h3>
+            <div class="code-block" data-variants="extrepo"><pre class="variant variant-sudo"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+sudo apt update</code></pre><pre class="variant variant-root"><code>install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(. /etc/os-release; echo ${DEBIAN_CODENAME:-${UBUNTU_CODENAME:-${VERSION_CODENAME%% *}}}) main&quot; | tee /etc/apt/sources.list.d/deb.griffo.io.list &gt; /dev/null
+apt update</code></pre><pre class="variant variant-extrepo"><code>sudo apt install extrepo
+sudo extrepo enable griffo
+sudo apt update</code></pre></div>
+<div class="notice-box free-lane">
+  <p><strong>🆓 無料リポジトリは 146 個中 7 個のツールを提供しています。</strong> <a href="https://deb-free.griffo.io">deb-free.griffo.io</a> はアカウントもサブスクリプションも不要ですが、収録しているのは 146 個中 7 個のツールだけです: cliamp、Forgejo Runner、Ghostty、lazydocker、Oh My Posh、Uncloud と Zed。Lua は含まれていないため、apt で入手できるのは上のリポジトリだけです。.deb ファイル自体は GitHub で引き続き無料です。</p>
+  <p class="free-lane-more"><a href="/free.html">無料リポジトリの仕組み →</a></p>
+</div>
+<div class="notice-box extrepo">
+  <p><strong>🧩 extrepo オプションについて。</strong> <a href="https://manpages.debian.org/extrepo/extrepo.1p.en.html"><code>extrepo</code></a> は外部リポジトリを扱う Debian 標準のツールです。署名済みメタデータと照合して鍵を検証したうえで、sources ファイルの作成と署名鍵のインストールを代わりに行います。このリポジトリは <code>griffo</code>、無料リポジトリは <code>griffo-free</code> という名前で登録されているので、Debian（bookworm、trixie、forky、sid）では上のコマンドだけで設定は完了です。</p>
+  <p>extrepo が用意するのは sources ファイルと鍵だけなので、サブスクリプションの認証情報は引き続き <code>/etc/apt/auth.conf.d/deb.griffo.io.conf</code> に書きます。extrepo は Debian のスイート向けメタデータしか公開していないため Ubuntu は対象外です。Ubuntu では sudo または root のコマンドを使ってください。</p>
+</div>
+        </div>
+
+        <div class="install-block">
+            <h3 class="block-title">ステップ 2: Lua をインストールする</h3>
+            <div class="code-block" data-variants="1"><pre class="variant variant-sudo"><code><span class="comment"># 最新の Lua 5.5 をインストール: インタプリタ lua5.5 とコンパイラ luac5.5</span>
+sudo apt install lua5.5
+
+<span class="comment"># Lua に対して C コードをビルドするためのヘッダ、pkg-config ファイル、静的ライブラリ</span>
+sudo apt install liblua5.5-dev
+
+<span class="comment"># インストールを確認</span>
+lua5.5 -v</code></pre><pre class="variant variant-root"><code><span class="comment"># 最新の Lua 5.5 をインストール: インタプリタ lua5.5 とコンパイラ luac5.5</span>
+apt install lua5.5
+
+<span class="comment"># Lua に対して C コードをビルドするためのヘッダ、pkg-config ファイル、静的ライブラリ</span>
+apt install liblua5.5-dev
+
+<span class="comment"># インストールを確認</span>
+lua5.5 -v</code></pre></div>
+        </div>
+
+        <div class="install-steps">
+            <h3>ステップ 3: 最初の起動</h3>
+            <div class="code-block"><pre><code><span class="comment"># 複数の Lua があるとき /usr/bin/lua がどれを動かすか</span>
+update-alternatives --display lua-interpreter
+
+<span class="comment"># ワンライナー</span>
+lua5.5 -e &#039;print(_VERSION, math.maxinteger)&#039;
+
+<span class="comment"># 最初のスクリプト</span>
+printf &#039;local name = arg[1] or &quot;world&quot;\nprint(&quot;hello, &quot; .. name)\n&#039; &gt; hello.lua
+lua5.5 hello.lua Lua</code></pre></div>
+        </div>
+
+        <h3>🎯 基本的な使用例</h3>
+
+        <p><strong>スクリプトとバイトコード:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># 対話プロンプト。Ctrl+D で抜けます</span>
+lua5.5
+
+<span class="comment"># スクリプトを実行。引数は arg テーブルに入ります</span>
+lua5.5 script.lua one two
+
+<span class="comment"># 実行せずにスクリプトの構文だけを確認</span>
+luac5.5 -p script.lua
+
+<span class="comment"># デバッグ情報なしでバイトコードにプリコンパイルして実行</span>
+luac5.5 -s -o script.luac script.lua
+lua5.5 script.luac</code></pre></div>
+
+        <p><strong>Lua 5.5 の宣言:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># global&lt;const&gt; * はそれより前に宣言していないグローバルをすべて読み取り専用にします</span>
+printf &#039;global&lt;const&gt; *\nlocal t = table.create(1000)\nprint(#t, math.pi)\nY = 1\n&#039; &gt; strict.lua
+
+<span class="comment"># Y への代入はコンパイル時点で失敗します: attempt to assign to const variable &#039;Y&#039;</span>
+luac5.5 -p strict.lua
+
+<span class="comment"># for ループの制御変数も読み取り専用です</span>
+lua5.5 -e &#039;for i = 1, 3 do i = i + 1 end&#039;</code></pre></div>
+
+        <p><strong>C に Lua を組み込む:</strong></p>
+        <div class="code-block"><pre><code><span class="comment"># pkg-config からコンパイラとリンカのフラグを取得</span>
+pkg-config --cflags --libs lua5.5
+
+<span class="comment"># Lua コードを実行する C プログラム</span>
+printf &#039;%s\n&#039; &#039;#include &lt;lua.h&gt;&#039; &#039;#include &lt;lauxlib.h&gt;&#039; &#039;#include &lt;lualib.h&gt;&#039; \
+  &#039;int main(void) {&#039; \
+  &#039;    lua_State *L = luaL_newstate();&#039; \
+  &#039;    luaL_openlibs(L);&#039; \
+  &#039;    luaL_dostring(L, &quot;print(\&quot;hello from \&quot; .. _VERSION)&quot;);&#039; \
+  &#039;    lua_close(L);&#039; \
+  &#039;    return 0;&#039; \
+  &#039;}&#039; &gt; embed.c
+gcc embed.c -o embed $(pkg-config --cflags --libs lua5.5)
+./embed</code></pre></div>
+
+        <div class="integration-box">
+            <h4>🔧 ツール連携</h4>
+            <p>パッケージは Debian の名前、パス、alternatives をそのまま保つので、Lua の周りのツールは期待どおりのものを見つけられます:</p>
+            <ul>
+                <li><strong>/usr/bin/lua:</strong> update-alternatives のリンクです(<code>lua-interpreter</code>、<code>luac</code> は <code>lua-compiler</code>)。システムが使っていた Lua が既定のままなので、<code>lua5.5</code> を名前で実行するか、<code>sudo update-alternatives --config lua-interpreter</code> で選んでください</li>
+                <li><strong>スクリプト:</strong> <code>#!/usr/bin/env lua5.5</code> で始めれば、<code>/usr/bin/lua</code> がどこを指していても Lua 5.5 で動きます</li>
+                <li><strong>Lua モジュール:</strong> <code>require</code> は Debian のパスを探します。Lua コードは <code>/usr/local/share/lua/5.5</code> と <code>/usr/share/lua/5.5</code>、C モジュールは <code>/usr/lib/&lt;multiarch&gt;/lua/5.5</code>、その次にカレントディレクトリです</li>
+                <li><strong>pkg-config:</strong> <code>lua5.5.pc</code> に加えて別名の <code>lua-5.5.pc</code> と <code>lua55.pc</code>、<code>-c++</code> 版もあるので、ビルドシステムはどの書き方でも Lua 5.5 を見つけられます。<code>lua.pc</code> も alternative です(<code>lua-pkgconfig-&lt;multiarch&gt;</code>)</li>
+                <li><strong>C と C++ のプログラム:</strong> ヘッダは <code>/usr/include/lua5.5</code>、リンクは <code>-llua5.5</code>、C++ としてコンパイルしたライブラリには <code>lua5.5-c++</code> モジュールを使います</li>
+                <li><strong>共有ライブラリ:</strong> <code>liblua5.5.so.0</code> は Debian と同じ soname と symbols ファイルを持つので、Debian の lua5.5 に対してビルドしたプログラムはこれを読み込みます</li>
+            </ul>
+        </div>
+
+        <h2>🚀 deb.griffo.io を選ぶ理由</h2>
+
+        <div class="integration-box">
+            <strong>📊 リポジトリの比較:</strong>
+            <ul>
+                <li><strong>公式 Debian:</strong> Bookworm にも Trixie にも lua5.5 はありません。Forky と Sid にはあり、そこでは同じ Lua リリースなら apt は Debian のビルドを使います</li>
+                <li><strong>lua.org からビルド:</strong> <code>make linux</code> と <code>make install</code> で <code>lua</code> と <code>luac</code> が apt の外の <code>/usr/local</code> に入りますが、ライブラリは静的なものだけで pkg-config ファイルはなく、パッチリリースのたびに手作業でビルドし直しです</li>
+                <li><strong>古い Lua パッケージ:</strong> アーカイブの <code>lua5.1</code> から <code>lua5.4</code> と <code>luajit</code> は古い版の言語を実装しており、5.5 のグローバル宣言を使うコードは動かせません</li>
+                <li><strong>deb.griffo.io:</strong> 最新版を自動更新でお届け</li>
+            </ul>
+        </div>
+
+        <ul>
+            <li>✅ <strong>アーカイブと同じパッケージ名:</strong> <code>lua5.5</code>、<code>liblua5.5-0</code>、<code>liblua5.5-dev</code> と、Debian や Ubuntu とまったく同じ名前で、ファイル配置、soname、pkg-config ファイルも同じなので、<code>sudo apt install lua5.5</code> は Sid と同じように動きます</li>
+            <li>✅ <strong>epoch なし、Debian が先:</strong> バージョンは <code>&lt;version&gt;-&lt;build&gt;~griffo</code> で、同じ Lua リリースのアーカイブ版より下になります。Debian や Ubuntu がすでに提供していればそちらが優先され、まだ持っていない次のリリースからこちらが引き継ぎます</li>
+            <li>✅ <strong>Debian のパッケージング:</strong> Debian Lua チームの <code>debian/</code> ディレクトリとパッチを、lua.org の上流 tarball に適用してビルドし、tarball はその SHA-256 で検証しています</li>
+            <li>✅ <strong>最新のマイナーリリースのみ:</strong> 5.5 のパッチリリースは <code>apt upgrade</code> で届きます。Lua 5.6 は Debian が Lua のマイナーリリースごとに付ける名前どおり、新しい <code>lua5.6</code> パッケージとして届きます</li>
+            <li>✅ <strong>自動更新:</strong> 上流のリリースから数時間以内にパッケージを更新</li>
+            <li>✅ <strong>8 つのアーキテクチャ:</strong> amd64、arm64、armhf、i386、ppc64el、s390x、riscv64、loong64 を Trixie、Forky、Sid で。Bookworm には riscv64 と loong64 がありません</li>
+            <li>✅ <strong>マルチディストリビューション:</strong> Bookworm、Trixie、Forky、Sid で動作</li>
+            <li>✅ <strong>手間のかからない運用:</strong> 更新は通常の apt コマンドだけ</li>
+        </ul>
+
+        <h3>📦 パッケージのビルドリポジトリ</h3>
+        <p>Debian パッケージは、この GitHub リポジトリで自動的にビルド・管理されています:</p>
+        <ul>
+            <li><a href="https://github.com/dariogriffo/lua-debian" target="_blank" rel="noopener">🌕 lua-debian</a> - 最新リリースのビルド</li>
+        </ul>
+
+        <h3>🔗 関連パッケージ</h3>
+        <p>deb.griffo.io では、こちらも配布しています:</p>
+        <ul>
+            <li><a href="/install-latest-neovim-in-debian.html">Neovim</a> - Lua で設定・拡張する Vim ベースのエディタ</li>
+            <li><a href="/install-latest-yazi-in-debian.html">Yazi</a> - Lua で書かれたプラグインを持つターミナル用ファイルマネージャ</li>
+            <li><a href="/install-latest-golang-in-debian.html">Go</a> - 最新の安定版 Go ツールチェーンを、Debian 自身の golang-go と同じ形でパッケージ化</li>
+            <li><a href="/install-latest-rust-in-debian.html">Rust</a> - 公式の安定版 Rust ツールチェーンをシステム全体のパッケージで</li>
+            <li><a href="/install-latest-zig-in-debian.html">Zig</a> - Zig のコンパイラとツールチェーンの最新リリース</li>
+        </ul>
+
+        <div class="highlight-box">
+            <strong>🎯 こんな方に:</strong> 今すぐ 5.5 の言語を使いたい Debian や Ubuntu の Lua 開発者、Lua を組み込んで <code>liblua5.5-dev</code> に対してビルドする C/C++ プロジェクト、そして Debian のパッケージ名とパスを手放さずに最新の Lua 5.5 を使いたいすべての人。
+        </div>
+
+    </div>
+</div>
+
+<div class="tool-extras">
+<section>
+<h2>📦 このリポジトリの最近のリリース</h2>
+<ul class="release-list">
+<li><code>5.5.1</code>: 2026-12-29</li>
+</ul>
+<h2>❓ よくある質問</h2>
+<details><summary>Lua は公式の Debian リポジトリにありますか？</summary><p>ありません。Lua は公式 Debian アーカイブにパッケージ化されていません。現在このリポジトリが唯一の apt ソースで、Lua 5.5.1 を配布しています。</p></details>
+<details><summary>Debian に最新の Lua を入れるには？</summary><p>上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install lua5.5 を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。</p></details>
+<details><summary>パッケージは署名されていますか？ どのようにビルドされていますか？</summary><p>すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。</p></details>
+<details><summary>Debian のどのリリースに対応していますか？</summary><p>Debian 12 Bookworm、Debian 13 Trixie、Forky、Sid。</p></details>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Lua は公式の Debian リポジトリにありますか？", "acceptedAnswer": {"@type": "Answer", "text": "ありません。Lua は公式 Debian アーカイブにパッケージ化されていません。現在このリポジトリが唯一の apt ソースで、Lua 5.5.1 を配布しています。"}}, {"@type": "Question", "name": "Debian に最新の Lua を入れるには？", "acceptedAnswer": {"@type": "Answer", "text": "上の手順で deb.griffo.io リポジトリを一度追加してから、sudo apt install lua5.5 を実行してください。新しいリリースは、いつもの sudo apt upgrade で届きます。"}}, {"@type": "Question", "name": "パッケージは署名されていますか？ どのようにビルドされていますか？", "acceptedAnswer": {"@type": "Answer", "text": "すべてのパッケージはリポジトリの GPG 鍵（EA0F721D231FDD3A0A17B9AC7808B4DD62C41256）で署名されており、誰でも中身を確認できる公開の GitHub パッケージングリポジトリで、上流のリリースからビルドされています。"}}, {"@type": "Question", "name": "Debian のどのリリースに対応していますか？", "acceptedAnswer": {"@type": "Answer", "text": "Debian 12 Bookworm、Debian 13 Trixie、Forky、Sid。"}}]}</script>
+</div>
+
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/ja/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Debian と Ubuntu 向けの最新開発ツール。パッケージ化・署名され、apt で届きます。</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">ツール</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">ターミナル</a></li><li><a href="/editors-for-debian-ubuntu.html">エディタと IDE</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">シェルツール</a></li><li><a href="/runtimes-for-debian-ubuntu.html">ランタイムと言語</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">ストレージとバックアップ</a></li><li><a href="/media-for-debian-ubuntu.html">メディア</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">詳しく</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">パッケージのビルド方法</a></li>
+        <li><a href="/supported-architectures.html">アーキテクチャ</a></li>
+        <li><a href="/ja/how-subscriptions-work.html">アクセスの仕組み</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">プロジェクト</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">無料リポジトリ</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">利用規約</a></li>
+        <li><a href="/ja/privacy.html">プライバシーポリシー</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. 無断転載を禁じます。</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>テーマ切替</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Install Latest Lua 5.5 (lua5.5) on Debian",
+ "description": "Complete guide to installing the latest Lua 5.5 interpreter, compiler and C library (lua5.5, liblua5.5-dev) on Debian using the deb.griffo.io repository for up-to-date packages.",
+ "author": {
+  "@type": "Person",
+  "name": "Dario Griffo",
+  "url": "https://github.com/dariogriffo"
+ },
+ "datePublished": "2026-12-30",
+ "dateModified": "2026-12-30",
+ "publisher": {
+  "@type": "Organization",
+  "name": "deb.griffo.io",
+  "url": "https://deb.griffo.io",
+  "logo": {
+   "@type": "ImageObject",
+   "url": "https://deb.griffo.io/logo.webp",
+   "width": 512,
+   "height": 512
+  }
+ },
+ "mainEntity": {
+  "@type": "SoftwareApplication",
+  "name": "Lua",
+  "applicationCategory": "Programming Language",
+  "operatingSystem": "Debian Linux",
+  "softwareVersion": "latest",
+  "description": "Debian's own lua5.5 packaging built over the latest upstream Lua 5.5 release from lua.org, checked against the published SHA-256: lua5.5 (lua5.5, luac5.5), liblua5.5-0 and liblua5.5-dev, with Debian's names, paths, sonames and pkg-config files",
+  "offers": [
+   {
+    "@type": "Offer",
+    "name": "Yearly subscription",
+    "price": "15",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Lifetime access",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business licence (yearly, per organisation)",
+    "price": "150",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   },
+   {
+    "@type": "Offer",
+    "name": "Business Lifetime licence (one payment, per organisation)",
+    "price": "1550",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock",
+    "url": "https://deb.griffo.io/how-subscriptions-work.html#business"
+   }
+  ],
+  "downloadUrl": "https://deb.griffo.io/apt/",
+  "url": "https://deb.griffo.io/ja/install-latest-lua-in-debian.html"
+ },
+ "image": "https://deb.griffo.io/logo.webp",
+ "url": "https://deb.griffo.io/ja/install-latest-lua-in-debian.html",
+ "mainEntityOfPage": {
+  "@type": "WebPage",
+  "@id": "https://deb.griffo.io/ja/install-latest-lua-in-debian.html",
+  "url": "https://deb.griffo.io/ja/install-latest-lua-in-debian.html",
+  "inLanguage": "ja"
+ },
+ "inLanguage": "ja"
+}</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
