@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en" data-install-variant="sudo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari auto-links anything that looks like a date, a phone number or
+     an address and paints it link-blue. On a site made of version strings
+     (0.14.8-1~bookworm), release dates and suite lists (22.04, 24.04, 25.10)
+     that fires constantly, and only on mobile, which is why the desktop
+     rendering looked fine. -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<script>
+/* sudo/root preference, applied before first paint so a returning "as root"
+   visitor never sees the sudo commands flash. Also marks the document as
+   scripted, which is what reveals the toggle, a switch that cannot switch is
+   worse than no switch.
+
+   Failure modes, all of which must still render "with sudo":
+     nothing stored / garbage stored / localStorage throwing / attribute absent
+   The CSS selector is :not([data-install-variant="root"]):not([...="extrepo"]),
+   so the default is the absence of a decision rather than a value that must be
+   present. "extrepo" is only offered on Debian pages; site.js degrades it to
+   sudo where the page has no such button, which cannot be checked here because
+   this runs before the body exists — and needs no checking, since a block with
+   no extrepo form shows its sudo form under that value anyway. */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var v = localStorage.getItem('deb-griffo-install-variant');
+    if (v === 'root' || v === 'sudo' || v === 'extrepo') { d.setAttribute('data-install-variant', v); }
+  } catch (e) {}
+  /* v2 theme: light, or dark when the system asks, unless the reader picked
+     one with the footer toggle. Applied here, before first paint, for the
+     same reason as the variant above: no flash of the other theme. */
+  try {
+    var th = localStorage.getItem('deb-griffo-theme');
+    if (th === 'light' || th === 'dark') { d.setAttribute('data-theme', th); }
+  } catch (e) {}
+})();
+</script>
+<title>deb.griffo.io security: signing and publishing</title>
+<meta name="description" content="How deb.griffo.io signs its apt archive away from the web server, how it publishes, what safeguards run on every release, and how to verify all of it yourself.">
+<meta name="keywords" content="deb.griffo.io security, apt repository signing, gpg signed apt repository, apt repository security practices, signing key separation, verify apt repository, third party apt repository trust">
+<meta name="author" content="Dario Griffo">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deb.griffo.io/security.html">
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://deb.griffo.io/security.html">
+<meta property="og:title" content="Security practices of deb.griffo.io">
+<meta property="og:description" content="The signing key is not on the web server. How signing, publishing and verification work, and what this repository does not claim.">
+<meta property="og:image" content="https://deb.griffo.io/logo.webp">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:url" content="https://deb.griffo.io/security.html">
+<meta property="twitter:title" content="Security practices of deb.griffo.io">
+<meta property="twitter:description" content="The signing key is not on the web server. How signing, publishing and verification work, and what this repository does not claim.">
+<meta property="twitter:image" content="https://deb.griffo.io/logo.webp">
+
+<!-- The stylesheet first, because it is the only thing here that blocks the
+     render. The font preloads below do not: font-display is swap, so text
+     paints in the metrics-matched fallback and swaps later. Asking for them
+     first, as this used to, handed two of a limited HTTP/1.1 connection pool
+     to resources nothing is waiting on. -->
+<link rel="stylesheet" href="/assets/css/site.min.css?v=63a96c1838">
+<!-- The latin subsets, which is what these two weights resolve to on every page
+     that is not Russian. The URL has to match what the stylesheet asks for
+     exactly, or the file is fetched twice. -->
+<link rel="preload" href="/assets/fonts/Montserrat-Regular.latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Montserrat-Light.latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Ahrefs Web Analytics -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Tfn1JogRFJRGXrcnXLz7pw" async></script>
+</head>
+<body>
+
+<svg class="grain" width="100%" height="100%" aria-hidden="true">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+<div class="atmosphere"></div>
+<nav class="top-nav" id="topNav">
+  <a href="/" class="nav-brand">
+    <img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32">
+    <span class="nav-wordmark">deb<span>.griffo.io</span></span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Tools<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-tools"><div class="mega-group"><p class="mega-h">Work</p><a class="mega-item" href="/terminal-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">👻</span><span><b>Terminals</b><small>Ghostty, kitty, tmux, Zellij</small></span></a><a class="mega-item" href="/editors-for-debian-ubuntu.html"><span class="mega-ico t-lav" aria-hidden="true">✍️</span><span><b>Editors & IDEs</b><small>Neovim, Zed, Helix, OpenIDEA</small></span></a><a class="mega-item" href="/shell-tools-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🐚</span><span><b>Shell tools</b><small>fzf, ripgrep, Atuin, Starship</small></span></a></div><div class="mega-group"><p class="mega-h">Build</p><a class="mega-item" href="/runtimes-for-debian-ubuntu.html"><span class="mega-ico t-peach" aria-hidden="true">⚡</span><span><b>Runtimes & languages</b><small>uv, Bun, Deno, Zig, Rust</small></span></a><a class="mega-item" href="/git-for-debian-ubuntu.html"><span class="mega-ico t-sky" aria-hidden="true">🌿</span><span><b>Git</b><small>lazygit, delta, Jujutsu</small></span></a><a class="mega-item" href="/devops-for-debian-ubuntu.html"><span class="mega-ico t-sun" aria-hidden="true">🚢</span><span><b>DevOps</b><small>k9s, lazydocker, mitmproxy</small></span></a></div><div class="mega-group"><p class="mega-h">Everything else</p><a class="mega-item" href="/storage-for-debian-ubuntu.html"><span class="mega-ico t-mint" aria-hidden="true">🗄️</span><span><b>Storage & backup</b><small>restic, rclone, DuckDB</small></span></a><a class="mega-item" href="/media-for-debian-ubuntu.html"><span class="mega-ico t-pink" aria-hidden="true">🎧</span><span><b>Media</b><small>yt-dlp, GPU Screen Recorder</small></span></a><a class="mega-item" href="/#packages"><span class="mega-ico t-lav" aria-hidden="true">📦</span><span><b>All 148 tools</b><small>The full catalogue</small></span></a></div><a class="mega-card" href="/free.html"><span class="mega-card-ico" aria-hidden="true">🆓</span><b>Try it free first</b><small>The free mirror needs no account. It runs at most two months behind upstream, and security fixes ship immediately.</small><span class="mega-card-go">Use the free mirror →</span></a></div></li>
+    <li><a href="/#install">Install</a></li>
+    <li><a href="/#versions">Versions</a></li>
+    <li><a href="/#reviews">Reviews</a></li>
+    <li><a href="/#pricing">Pricing</a></li>
+    <li class="nav-dd"><button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Resources<svg class="nav-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="mega mega-res"><a class="mega-item" href="/#source"><span class="mega-ico t-mint" aria-hidden="true">🔍</span><span><b>Under the hood</b><small>Signing, sources and the build pipeline</small></span></a><a class="mega-item" href="/how-packages-are-built.html"><span class="mega-ico t-sky" aria-hidden="true">🛠️</span><span><b>How packages are built</b><small>Public build scripts, CI logs and source packages</small></span></a><a class="mega-item" href="/security.html"><span class="mega-ico t-mint" aria-hidden="true">🛡️</span><span><b>Security practices</b><small>Signing, publishing and reporting a problem</small></span></a><a class="mega-item" href="/how-subscriptions-work.html"><span class="mega-ico t-pink" aria-hidden="true">🔑</span><span><b>How access works</b><small>Credentials, renewal, cancellation, refunds</small></span></a><a class="mega-item" href="/supported-architectures.html"><span class="mega-ico t-peach" aria-hidden="true">🧩</span><span><b>Architectures</b><small>Which tool ships for which CPU</small></span></a><a class="mega-item" href="/apt-401-unauthorized.html"><span class="mega-ico t-sun" aria-hidden="true">🔐</span><span><b>apt returning 401?</b><small>What it means and the three ways forward</small></span></a><a class="mega-item" href="https://github.com/dariogriffo/debian.griffo.io"><span class="mega-ico t-lav" aria-hidden="true">🐙</span><span><b>GitHub</b><small>Packaging repos and discussions</small></span></a></div></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <div class="nav-actions">
+    <div class="lang-dropdown">
+      <button class="lang-button" id="langButton" aria-label="Select language"
+              aria-expanded="false" aria-haspopup="true">
+        <span aria-hidden="true">🌐</span><span>English</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <a href="/" class="lang-option" role="menuitem"><span aria-hidden="true">🇬🇧</span><span>English</span></a>
+        <a href="/cn/" class="lang-option" role="menuitem"><span aria-hidden="true">🇨🇳</span><span>中文</span></a>
+        <a href="/de/" class="lang-option" role="menuitem"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></a>
+        <a href="/es/" class="lang-option" role="menuitem"><span aria-hidden="true">🇪🇸</span><span>Español</span></a>
+        <a href="/fr/" class="lang-option" role="menuitem"><span aria-hidden="true">🇫🇷</span><span>Français</span></a>
+        <a href="/ja/" class="lang-option" role="menuitem"><span aria-hidden="true">🇯🇵</span><span>日本語</span></a>
+        <a href="/ru/" class="lang-option" role="menuitem"><span aria-hidden="true">🇷🇺</span><span>Русский</span></a>
+        <a href="/pt-br/" class="lang-option" role="menuitem"><span aria-hidden="true">🇧🇷</span><span>Português (Brasil)</span></a>
+      </div>
+    </div>
+    <a href="/#pricing" class="nav-cta">See plans</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span class="toggle-bar"></span><span class="toggle-bar"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div class="mobile-menu-links">
+      <a href="/#packages" class="mobile-menu-link" data-index="01">Packages</a>
+      <a href="/#install" class="mobile-menu-link" data-index="02">Install</a>
+      <a href="/#versions" class="mobile-menu-link" data-index="03">Versions</a>
+      <a href="/#source" class="mobile-menu-link" data-index="04">Source</a>
+      <a href="/#reviews" class="mobile-menu-link" data-index="05">Reviews</a>
+      <a href="/#pricing" class="mobile-menu-link" data-index="06">Pricing</a>
+      <a href="/#faq" class="mobile-menu-link" data-index="07">FAQ</a>
+      <div class="mobile-menu-sub"><p class="mobile-menu-h">Tools</p><div class="mobile-menu-grid"><a href="/terminal-for-debian-ubuntu.html">👻 Terminals</a><a href="/editors-for-debian-ubuntu.html">✍️ Editors & IDEs</a><a href="/shell-tools-for-debian-ubuntu.html">🐚 Shell tools</a><a href="/runtimes-for-debian-ubuntu.html">⚡ Runtimes & languages</a><a href="/git-for-debian-ubuntu.html">🌿 Git</a><a href="/devops-for-debian-ubuntu.html">🚢 DevOps</a><a href="/storage-for-debian-ubuntu.html">🗄️ Storage & backup</a><a href="/media-for-debian-ubuntu.html">🎧 Media</a></div><p class="mobile-menu-h">Resources</p><div class="mobile-menu-grid"><a href="/#packages">📦 All 148 tools</a><a href="/#source">🔍 Under the hood</a><a href="/how-packages-are-built.html">🛠️ How packages are built</a><a href="/security.html">🛡️ Security practices</a><a href="/how-subscriptions-work.html">🔑 How access works</a></div></div>
+    </div>
+    <!-- .nav-cta is hidden below 900px because it will not fit beside the
+         brand; without this the phone had no route to pricing at all. -->
+    <div class="mobile-menu-foot">
+      <a href="/#pricing" class="btn-primary">See plans</a>
+      <p class="mobile-menu-note"><a href="/free.html">Free repository</a></p>
+    </div>
+  </div>
+</div>
+
+<nav class="side-panel left" aria-label="Scroll progress">
+  <span class="side-label">Scroll</span>
+  <div class="side-track"><div class="side-track-fill" id="leftTrack"></div></div>
+  <div class="side-dot active"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout" id="scrollPct">00</div>
+</nav>
+
+<nav class="side-panel right" aria-label="Status">
+  <span class="side-label">Status</span>
+  <div class="side-track"><div class="side-track-fill" id="rightTrack"></div></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot active"></div>
+  <div class="side-dot"></div><div class="side-dot"></div><div class="side-dot"></div>
+  <div class="side-readout">APT</div>
+</nav>
+
+<div class="announce has-promo">
+  <div class="promo-bar" data-promo-end="2027-01-01T00:00:00Z" data-promo-left="{n} days left" data-promo-last="Last day"><div class="promo-bar-inner"><span class="promo-bar-icon" aria-hidden="true">🎄</span><span class="promo-bar-text"><strong>Christmas sale: 20% off every plan.</strong> <span data-amount="12">€12</span> a year or <span data-amount="120">€120</span> for life, until 31 December only.</span><span class="promo-count" aria-live="polite"></span><a class="promo-bar-cta" href="/#pricing">Get 20% off &rarr;</a></div></div>
+  <div class="announce-inner">
+    <p>
+      <!-- The clause that follows the bold count carries its own leading
+           space: English opens it with a comma, every other language
+           opens it with a spaced dash. Do not add one here. -->
+      ⚡ <strong>148 developer tools, always updated</strong>, new upstream releases land in <code>apt</code> within hours.
+      <!-- general channel; the package-request prompt uses a different
+           invite on purpose, see DISCORD_* in sitegen/layout.py -->
+      <a href="https://discord.gg/E2yHQNkuZy">Join the Discord</a>
+    </p>
+    <p class="announce-notice">
+      🎁 The apt mirror needs a subscription.
+      <a href="/#pricing">See pricing</a>
+      <!-- the free lane is named in the same breath as the paywall, on purpose -->
+      <span class="announce-sep">·</span>
+      🆓 <a href="/free.html">Free repository: 7 of 148 tools</a>
+      <span class="announce-sep">·</span>
+      🔐 <a href="/apt-401-unauthorized.html">apt returning 401?</a>
+    </p>
+  </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🔐 Security practices</h1>
+        <p class="subtitle">How the archive is signed and published, and how to check it yourself</p>
+    </div>
+
+    <div class="content">
+        <div class="highlight-box">
+            <strong>⚡ The short answer.</strong> Packages are built in public, on GitHub, from
+            public packaging repositories. The apt archive is signed with one dedicated
+            OpenPGP key, and <strong>that key is not on the web server</strong>: signing happens
+            on separate build machines, and the web server only ever receives indexes that are
+            already signed. Two build machines can do that work, so the archive keeps updating
+            if one of them goes down. apt checks that signature before it trusts anything the server
+            sends, so a compromised web server cannot make your system accept a package this
+            repository did not publish.
+        </div>
+
+        <h2>🔑 Two keys, two jobs</h2>
+
+        <p>The archive signing key does one thing: it signs the <code>InRelease</code> and
+        <code>Release.gpg</code> files of both repositories, deb.griffo.io and
+        deb-free.griffo.io. It is not used for anything else.</p>
+
+        <div class="code-block"><pre><code>pub   ed25519 [SC]
+      EA0F721D231FDD3A0A17B9AC7808B4DD62C41256</code></pre></div>
+
+        <p>The maintainer's git commits are signed with a <strong>different</strong> key, and
+        GitHub shows them as Verified. Keeping the two apart means the key that protects your
+        <code>apt upgrade</code> is never present where commits are made.</p>
+
+        <h2>🏗️ Where signing happens</h2>
+
+        <p>Signing never happens on the server that the public talks to:</p>
+
+        <ul>
+            <li><strong>Two build machines</strong> hold the archive key. Each can download a new
+                release from its public GitHub release, stage the files, build the indexes for
+                all suites with <code>reprepro</code>, and sign them. They take turns, and if one
+                of them is down the other carries on alone, so a hardware failure does not stop
+                updates. They connect out to GitHub and to the web server; the web server never
+                connects to them.</li>
+            <li><strong>The web server</strong> serves the files and nothing more. It holds no
+                private signing key, so it cannot produce a valid signature. If it were
+                compromised, any change to a package or an index would fail apt's signature or
+                checksum checks on your machine.</li>
+        </ul>
+
+        <h2>🚚 How a release is published</h2>
+
+        <ol>
+            <li>A build machine pushes the new tree to the web server over SSH, package files
+                first and indexes second, so the indexes never name a file the server does not
+                have yet. Only one publish runs at a time.</li>
+            <li>Each build machine has its own SSH key, accepted only from that machine's
+                address, with forwarding disabled, and it logs in as an ordinary user, not as
+                root.</li>
+            <li>The web server swaps the new tree in <strong>atomically</strong>: the old tree
+                stays live until the new one is complete, so nobody ever downloads a half-updated
+                archive.</li>
+            <li>After the swap, the build machine compares the checksum of every live
+                <code>InRelease</code> file with the one it signed. If any differ, the publish is
+                reported as failed.</li>
+        </ol>
+
+        <h2>🧰 Safeguards on every release</h2>
+
+        <ul>
+            <li><strong>Only published releases.</strong> Drafts and prereleases of the
+                packaging repositories are never picked up.</li>
+            <li><strong>Each update touches only its own files.</strong> Every update script is
+                checked before it runs, so that its cleanup can only remove older files of its own
+                package, never another package's.</li>
+            <li><strong>Every staged file is accounted for.</strong> The pipeline records which
+                files each release staged, re-downloads any that go missing, and checks that each
+                one really made it into the index. A package whose files were not indexed is held
+                back and retried; it is never marked as published.</li>
+            <li><strong>Versions only move forward.</strong> The archive will not replace a
+                package with a lower version.</li>
+            <li><strong>Nothing is announced before it is live.</strong> A package is marked as
+                published only after the signed tree is live, and the website takes its versions
+                from those same markers.</li>
+        </ul>
+
+        <h2>🌐 Built in the open</h2>
+
+        <p>Every package is built by a public GitHub Actions workflow in a public packaging
+        repository, from upstream's own release, after a licence check, in a container matching
+        the target release. The workflow files, build logs and <code>debian/</code> directories
+        can all be read without an account.
+        <a href="/how-packages-are-built.html">How every package is built →</a></p>
+
+        <p>The scripts that download, index, sign and publish the archive are public too, in
+        <a href="https://github.com/dariogriffo/debian.griffo.io" rel="noopener">dariogriffo/debian.griffo.io</a>,
+        with the publishing setup documented in
+        <a href="https://github.com/dariogriffo/debian.griffo.io/blob/main/systemd-builder/README.md" rel="noopener">systemd-builder/README.md</a>.
+        Only keys, addresses and two server-specific scripts are kept out of the repository.</p>
+
+        <h2>✅ Verify it yourself</h2>
+
+        <p>Check the key apt uses for this repository:</p>
+        <div class="code-block"><pre><code>gpg --show-keys /etc/apt/keyrings/deb.griffo.io.gpg
+<span class="comment"># fingerprint must be EA0F721D 231F DD3A 0A17 B9AC 7808 B4DD 62C4 1256</span></code></pre></div>
+
+        <p>Check a signed index by hand, outside apt:</p>
+        <div class="code-block"><pre><code>curl -fsSLO https://deb.griffo.io/apt/dists/trixie/InRelease
+gpgv --keyring /etc/apt/keyrings/deb.griffo.io.gpg InRelease</code></pre></div>
+
+        <p>apt does the same on every <code>apt update</code>, and then checks each package
+        it downloads against the checksums in those signed indexes. A
+        <code>NO_PUBKEY</code> or <code>BADSIG</code> error means something is wrong: stop and
+        <a href="/apt-gpg-key-error.html">read the GPG error guide</a>.</p>
+
+        <h2>🚧 What this does not claim</h2>
+
+        <ul>
+            <li><strong>No index expiry yet.</strong> The signed indexes carry no
+                <code>Valid-Until</code> date, so apt cannot detect a mirror that keeps serving
+                an old, correctly signed index.</li>
+            <li><strong>Not bit-for-bit reproducible builds.</strong> The builds are public and
+                scripted, and you can rebuild from the source packages, but byte-identical
+                rebuilds are not claimed.</li>
+            <li><strong>GitHub is part of the chain.</strong> Packages are built on GitHub
+                Actions and fetched from GitHub releases, so this repository relies on GitHub's
+                own security.</li>
+            <li><strong>Upstream checksums.</strong> Not every packaging repository verifies the
+                checksums upstream publishes for its own downloads yet.</li>
+        </ul>
+
+        <h2 id="report">📣 Reporting a security problem</h2>
+
+        <p>Found a security problem with this repository or one of its packages? Please report
+        it privately with this form rather than in a public issue. It goes straight to the
+        maintainer by email and is never published.</p>
+
+        <style>
+            .security-report { display: grid; gap: 8px; max-width: 640px; margin: 16px 0; }
+            .security-report textarea, .security-report input[type=text],
+            .security-report input[type=email] { width: 100%; padding: 8px; font: inherit; box-sizing: border-box; }
+            .security-report button { justify-self: start; padding: 8px 18px; font: inherit; cursor: pointer; }
+            .sr-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+            .sr-result { display: none; }
+            .sr-result:target { display: block; }
+        </style>
+
+        <p id="report-sent" class="sr-result highlight-box">✅ Thanks, your report was delivered privately.</p>
+        <p id="report-invalid" class="sr-result highlight-box">⚠️ Please check the message (20 to 10,000 characters) and the email address, then send it again.</p>
+        <p id="report-limited" class="sr-result highlight-box">⏳ Too many reports from your network. Please try again in an hour.</p>
+        <p id="report-captcha" class="sr-result highlight-box">🤖 The anti-spam check didn't complete. Please wait for it to finish and send again.</p>
+        <p id="report-error" class="sr-result highlight-box">❌ Something went wrong on our side. Please email instead (see below).</p>
+
+        <form class="security-report" method="post" action="https://debian-apt-gate.griffo.io/security-reports" accept-charset="UTF-8">
+            <label for="sr-message">What did you find?</label>
+            <textarea id="sr-message" name="message" required minlength="20" maxlength="10000" rows="10"></textarea>
+
+            <label for="sr-package">Package (optional)</label>
+            <input id="sr-package" name="package" type="text" maxlength="100" pattern="[a-z0-9.+\-]*" autocomplete="off">
+
+            <label for="sr-reply">Your email, if you want a reply (optional)</label>
+            <input id="sr-reply" name="reply_to" type="email" maxlength="254" autocomplete="email">
+
+            <div class="sr-hp" aria-hidden="true">
+                <label for="sr-website">Leave this empty</label>
+                <input id="sr-website" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <input type="hidden" name="t" value="">
+
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAFZM4yhwITwgFDWh"></div>
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <noscript><p>This form needs JavaScript for its anti-spam check. Without it, please email instead (see below).</p></noscript>
+
+            <button type="submit">Send privately</button>
+            <p class="sr-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <script>
+        (function () {
+            var f = document.querySelector("form.security-report");
+            if (!f || !window.fetch) return;
+            var start = Date.now();
+            f.addEventListener("submit", function (ev) {
+                ev.preventDefault();
+                f.t.value = String(Date.now() - start);
+                var b = f.querySelector("button[type=submit]");
+                b.disabled = true;
+                fetch(f.action, {
+                    method: "POST",
+                    body: new URLSearchParams(new FormData(f)),
+                    headers: { "Accept": "application/json" }
+                })
+                    .then(function (r) { return r.json().catch(function () { return { status: "error" }; }); })
+                    .then(function (d) {
+                        var s = d.status || "error";
+                        if (s === "sent") f.reset();
+                        location.hash = "report-" + s;
+                    })
+                    .catch(function () { location.hash = "report-error"; })
+                    .finally(function () { b.disabled = false; if (window.turnstile) window.turnstile.reset(); });
+            });
+        })();
+        </script>
+
+        <p>If the form does not work for you, email the maintainer instead: the address is his
+        first and last name written together, with no dot or separator, at Gmail.</p>
+
+        <p><strong>Everything else</strong>, including packaging bugs, goes to the issues of
+        <a href="https://github.com/dariogriffo/debian.griffo.io/issues" rel="noopener">dariogriffo/debian.griffo.io</a>
+        or of the package's own packaging repository.</p>
+
+        <p class="back-link"><a href="/">← Back to the package list</a></p>
+    </div>
+</div>
+<footer class="site-footer">
+  <!-- v2 (December 2026): columns instead of one centred row. Every link the
+       old row carried is still here (GitHub, free repository, how packages are
+       built, architectures, how access works, terms, privacy); the Tools
+       column adds the eight category hubs. -->
+  <div class="foot-grid">
+    <div class="foot-about">
+      <a href="/" class="nav-brand"><img src="/assets/img/logo.webp" alt="deb.griffo.io logo" width="32" height="32" loading="lazy"><span class="nav-wordmark">deb<span>.griffo.io</span></span></a>
+      <p>Fresh developer tools for Debian and Ubuntu, packaged, signed and delivered through apt.</p>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Tools</p>
+      <ul><li><a href="/terminal-for-debian-ubuntu.html">Terminals</a></li><li><a href="/editors-for-debian-ubuntu.html">Editors & IDEs</a></li><li><a href="/shell-tools-for-debian-ubuntu.html">Shell tools</a></li><li><a href="/runtimes-for-debian-ubuntu.html">Runtimes & languages</a></li><li><a href="/git-for-debian-ubuntu.html">Git</a></li><li><a href="/devops-for-debian-ubuntu.html">DevOps</a></li><li><a href="/storage-for-debian-ubuntu.html">Storage & backup</a></li><li><a href="/media-for-debian-ubuntu.html">Media</a></li></ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Learn</p>
+      <ul>
+        <li><a href="/how-packages-are-built.html">How packages are built</a></li>
+        <li><a href="/security.html">Security practices</a></li>
+        <li><a href="/supported-architectures.html">Architectures</a></li>
+        <li><a href="/how-subscriptions-work.html">How access works</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <p class="foot-h">Project</p>
+      <ul class="footer-links">
+        <li><a href="/free.html">Free repository</a></li>
+        <li><a href="https://github.com/dariogriffo">GitHub</a></li>
+        <li><a href="https://discord.gg/E2yHQNkuZy" rel="noopener">Discord</a></li>
+        <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="footer-legal">&copy; 2026 Dario Griffo. All rights reserved.</p>
+    <button type="button" class="theme-toggle" id="themeToggle" hidden>Toggle theme</button>
+  </div>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Debian. Debian is a registered trademark owned by Software in the Public Interest, Inc.</p>
+  <p class="foot-disclaimer">deb.griffo.io is not affiliated with Canonical. Ubuntu is a registered trademark of Canonical Ltd.</p>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Security practices of deb.griffo.io",
+  "description": "How the deb.griffo.io apt archive is signed away from the web server, how releases are published, the safeguards on every release, and how to verify the signatures yourself.",
+  "url": "https://deb.griffo.io/security.html",
+  "inLanguage": "en",
+  "author": { "@type": "Person", "name": "Dario Griffo" },
+  "publisher": { "@type": "Person", "name": "Dario Griffo" },
+  "about": [
+    { "@type": "Thing", "name": "APT repository" },
+    { "@type": "Thing", "name": "OpenPGP signing" },
+    { "@type": "Thing", "name": "Software supply chain security" }
+  ]
+}
+</script>
+<script src="/assets/js/site.js?v=63a96c1838" defer></script>
+<script>
+  // gtag.js is async, but async only means "do not block the parser": it still
+  // competes for one of a limited number of HTTP/1.1 connections and it still
+  // ran ~95ms of forced reflow on the main thread while the page was painting.
+  // PageSpeed Insights attributed the last of this page's forced reflow to it,
+  // at gtag/js:909 and :912.
+  //
+  // The measurement calls below queue on dataLayer immediately, the way they
+  // always did. Only the library's arrival is moved: to the first idle moment,
+  // to the first sign of a real visitor, or to a 3s deadline, whichever comes
+  // first. Six runs each way: 100/100/100/100/100/100 against
+  // 94/99/94/94/94/94, LCP 1.7s against 3.0s.
+  //
+  // The cost is honest and worth stating: a visitor who leaves before the
+  // library loads is not counted. The deadline bounds that to the first three
+  // seconds, and anyone who scrolls or taps is counted at once.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FKYKE1SD5C');
+  (function () {
+    var done = false;
+    var EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function load() {
+      if (done) { return; }
+      done = true;
+      EVENTS.forEach(function (e) { window.removeEventListener(e, load); });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-FKYKE1SD5C';
+      document.head.appendChild(s);
+    }
+    EVENTS.forEach(function (e) {
+      window.addEventListener(e, load, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) { requestIdleCallback(load, { timeout: 3000 }); }
+    else { setTimeout(load, 3000); }
+  })();
+</script>
+<!-- ttics: first-party, cookieless analytics; stores nothing on the device.
+     Deferred, so it never competes with the first paint. -->
+<script src="/assets/js/ttics.js" defer></script>
+</body>
+</html>
