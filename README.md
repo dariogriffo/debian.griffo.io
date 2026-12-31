@@ -98,6 +98,7 @@ This repository contains _unofficial_ Debian packages (.deb) for the **most up-t
 - [sesh](https://github.com/joshmedeski/sesh) - Create, find and switch tmux sessions in one command
 - [Topgrade](https://github.com/topgrade-rs/topgrade) - Run every package manager's update with one command (not on Debian 12 or Ubuntu 22.04)
 - [Nala](https://github.com/volitank/nala) - A clearer frontend for apt, with parallel downloads and history
+- [aptsmith](https://github.com/dariogriffo/aptsmith) - A fast drop-in replacement for the reprepro steps that build and sign an apt repository: same conf/, same db/dists/pool layout, same commands (includedeb, includedsc, export, list, listfilter, removesrc, removematched, pull) and byte-identical dists/ and pool/; it builds and signs deb.griffo.io itself (command: aptsmith)
 - [llmfit](https://github.com/AlexsJones/llmfit) - Find out which local LLMs your hardware can run, and how well
 - [ast-grep](https://github.com/ast-grep/ast-grep) - Search, lint and rewrite code by its syntax tree (command: ast-grep; the sg alias is left out)
 - [kubeconform](https://github.com/yannh/kubeconform) - Fast Kubernetes manifest validator, including Custom Resources
@@ -240,6 +241,7 @@ Each package is built through dedicated GitHub repositories with automated CI/CD
 - [sesh-debian](https://github.com/dariogriffo/sesh-debian) - sesh, tmux session manager
 - [topgrade-debian](https://github.com/dariogriffo/topgrade-debian) - topgrade, upgrade everything
 - [nala-debian](https://github.com/dariogriffo/nala-debian) - nala, apt frontend
+- [aptsmith-debian](https://github.com/dariogriffo/aptsmith-debian) - aptsmith, fast reprepro replacement for building and signing apt repositories
 - [llmfit-debian](https://github.com/dariogriffo/llmfit-debian) - llmfit, local LLM hardware fit
 - [ast-grep-debian](https://github.com/dariogriffo/ast-grep-debian) - ast-grep, structural code search
 - [kubeconform-debian](https://github.com/dariogriffo/kubeconform-debian) - kubeconform, Kubernetes manifest validator
@@ -384,6 +386,7 @@ sudo apt install -y overmind        # Procfile process manager (tmux)
 sudo apt install -y sesh            # tmux session manager
 sudo apt install -y topgrade        # Upgrade everything in one command
 sudo apt install -y nala            # Friendlier apt frontend
+sudo apt install -y aptsmith        # Build and sign apt repositories, fast reprepro replacement
 sudo apt install -y llmfit          # Which local LLMs fit your hardware
 sudo apt install -y ast-grep        # Structural code search and rewrite
 sudo apt install -y scc             # Fast code counter: lines, complexity, COCOMO
@@ -487,7 +490,7 @@ sudo apt install -y ble.sh          # Bash line editor (source /usr/share/blesh/
 sudo apt install -y ble.sh-airline-themes # vim-airline themes for ble.sh
 
 # Install everything at once
-sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer xh miniserve hl tuicr luarocks lua5.5 msedit motty
+sudo apt install -y zig zig-oldstable ghostty lazygit lazydocker eza yazi uv fzf zoxide lowfi termusic yt-dlp ulauncher bun tigerbeetle helix forgejo-runner headscale garage jujutsu k9s zellij starship atuin btm gitui difftastic serie television rclone workmux cliamp superfile rumdl spotifast restic tree-sitter-cli gpu-screen-recorder-cli mitmproxy fresh-editor lazyjira rgrc ble.sh tldr kitty handy herdr-app herdr-core zapfast lnav jjui rust-stable tmux git-delta atuin-ai halloy preload-ng open-idea showmethekey rusty-teams maki codex kubeconform actionlint rtk-oss pnpm flyctl chezmoi awscli opencode opencode-cli railwayapp k3d golangci-lint flux vale ast-grep llmfit terragrunt sops argocd typos terraform-docs topgrade supabase fnm aws-vault doctl biome zizmor minikube hadolint stern overmind ctlptl osv-scanner kubelogin grpcurl prek typst ouch fd-find sesh ty localsend copyq croc frp rustdesk restish scc glow netbird age rage dbx mise grub-btrfs qview golang-go nala apptainer xh miniserve hl tuicr luarocks lua5.5 msedit motty aptsmith
 ```
 
 ## ⚠️ Important Information
