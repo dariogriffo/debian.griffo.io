@@ -32,7 +32,7 @@ FAILURES_FILE="$current/.index-failures"
 try_include_in() {
     # try_include_in <reprepro-dir> <lane> <what> <dist> <file...>
     local rdir=$1 lane=$2 what=$3 dist=$4; shift 4
-    if reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" --export=never \
+    if aptsmith --dbdir "$rdir/db" --confdir "$rdir/conf" --export=never \
                 -C main "$what" "$dist" "$@"; then
         return 0
     fi
@@ -58,7 +58,7 @@ include_debs_in() {
     local i out rc bad named f
     for ((i = 0; i < ${#files[@]}; i += 400)); do
         chunk=("${files[@]:i:400}")
-        out=$(reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" --export=never \
+        out=$(aptsmith --dbdir "$rdir/db" --confdir "$rdir/conf" --export=never \
                        -C main includedeb "$dist" "${chunk[@]}" 2>&1) && rc=0 || rc=$?
         printf '%s\n' "$out" | grep -v -e '^Skipping inclusion of ' \
             -e "was modified but no index file was exported" \
@@ -87,7 +87,7 @@ include_dscs_in() {
     local name ver dsc base
     while read -r name ver; do
         [[ -n "$name" ]] && have["${name}_${ver#*:}"]=1
-    done < <(reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" -T dsc \
+    done < <(aptsmith --dbdir "$rdir/db" --confdir "$rdir/conf" -T dsc \
                       --list-format '${package} ${version}\n' list "$dist" 2>/dev/null)
     for dsc in "$@"; do
         base=$(basename "$dsc" .dsc)
@@ -122,12 +122,12 @@ retire_old_series() {
             name=$(basename "$dsc"); staged="${name%%_*}"
         done
         [[ -n "$staged" ]] || continue
-        for src in $(reprepro --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
+        for src in $(aptsmith --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
                        --list-format '${$source}\n' listfilter "$dist" "\$Source (% ${prefix}*)" \
                        2>/dev/null | sort -u); do
             [[ "$src" == "$staged" ]] && continue
             echo "  Retiring $src from $dist (superseded by $staged)"
-            reprepro --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
+            aptsmith --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
                      --export=never removesrc "$dist" "$src" \
                 || echo "retire:$dist:$src" >> "$FAILURES_FILE"
         done
@@ -138,7 +138,7 @@ try_include_free() { try_include_in "$reprepro_free_dir" free "$@"; }
 export_suite_in() {
     # export_suite_in <reprepro-dir> <lane> <dist>
     local rdir=$1 lane=$2 dist=$3
-    if reprepro --dbdir "$rdir/db" --confdir "$rdir/conf" export "$dist"; then
+    if aptsmith --dbdir "$rdir/db" --confdir "$rdir/conf" export "$dist"; then
         return 0
     fi
     echo "  !! FAILED ${lane} export ${dist}" | tee -a "$FAILURES_FILE"
@@ -185,7 +185,7 @@ for alias in "${ALIASES[@]}"; do
     # pull adds and upgrades but never drops what left the source suite, so
     # empty the alias first (unexported) to make it an exact copy. The pool
     # files stay, as the source suite still references them.
-    reprepro --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
+    aptsmith --dbdir "$reprepro_dir/db" --confdir "$reprepro_dir/conf" \
              --export=never removematched "$alias" '*' > /dev/null
     try_include pull "$alias"
     export_suite_in "$reprepro_dir" main "$alias"
@@ -241,7 +241,7 @@ if [ -s "$FAILURES_FILE" ]; then
     echo "cause is an .orig.tar.gz that differs from the copy already in"
     echo "the pool for that upstream version; see the repack note in the"
     echo "packaging repo's build_src.sh. To replace a stale source:"
-    echo "  reprepro --dbdir reprepro/db --confdir reprepro/conf \\"
+    echo "  aptsmith --dbdir reprepro/db --confdir reprepro/conf \\"
     echo "           removesrc <suite> <source-name> <version>"
     echo "=============================================================="
     echo "Done (with failures)."

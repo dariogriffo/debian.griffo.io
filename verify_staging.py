@@ -148,7 +148,7 @@ def where(path):
 
 def suite_contents(rdir, suite):
     out = subprocess.run(
-        ["reprepro", "--dbdir", os.path.join(rdir, "db"), "--confdir", os.path.join(rdir, "conf"),
+        ["aptsmith", "--dbdir", os.path.join(rdir, "db"), "--confdir", os.path.join(rdir, "conf"),
          "--list-format", "${$architecture} ${package} ${version}\n", "list", suite],
         capture_output=True, text=True).stdout
     have = set()

@@ -92,7 +92,7 @@ if [[ "$CHANGED" -eq 0 ]]; then
   exit 0
 fi
 
-log "Regenerating index (reprepro + sign, paid + free)..."
+log "Regenerating index (aptsmith + sign, paid + free)..."
 ./generate_index.sh
 
 log "Publishing (atomic A/B swap)..."

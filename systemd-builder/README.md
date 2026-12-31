@@ -4,7 +4,7 @@ The mirror is split across two machines:
 
 | Machine | Role |
 |---|---|
-| **Build machine** (a home server) | Downloads releases, builds the apt indexes with reprepro, **signs them**, and pushes the result to the web server. It holds the signing key. |
+| **Build machine** (a home server) | Downloads releases, builds the apt indexes with [aptsmith](https://github.com/dariogriffo/aptsmith), **signs them**, and pushes the result to the web server. It holds the signing key. |
 | **Web server** | Serves `deb.griffo.io` and `deb-free.griffo.io`, swaps each pushed tree in atomically, watches upstreams and triggers the GitHub builds, and regenerates the website. It does **not** hold the signing key. |
 
 The signing key never needs to be on a machine that is reachable from the
@@ -33,7 +33,7 @@ always runs the scripts in this repository.
    runs `auto_publish.sh`.
 3. **Stage and index.** `auto_publish.sh` runs the tool's `update_<name>.sh`
    (download into `deb/` and `src/`), records what it staged in `.staged/`,
-   then `generate_index.sh` rebuilds the indexes with reprepro and signs them.
+   then `generate_index.sh` rebuilds the indexes with aptsmith and signs them.
 4. **Publish.** `publish.sh` (with `PUBLISH_MODE=remote`) copies `apt/` and
    `apt-free/` to the web server over SSH, pool before dists, then asks the
    web server to swap the new tree in (`sync_apt.sh`, an atomic A/B symlink
@@ -66,15 +66,32 @@ always runs the scripts in this repository.
   disabled. The swap itself runs as root through a passwordless sudo rule for
   `sync_apt.sh`.
 
+## Indexer: aptsmith
+
+`generate_index.sh` and `verify_staging.py` run
+[aptsmith](https://github.com/dariogriffo/aptsmith), installed from this
+archive (`apt install aptsmith`). It writes the same repository reprepro wrote
+(same `pool/`, same index files, same signatures; checked against reprepro on
+real releases before the switch), in a few minutes instead of half an hour.
+Its database lives in `reprepro/db` and `reprepro-free/db`; the directory
+names are kept from reprepro, as is `conf/`.
+
+A new machine builds the database from the published trees:
+
+```
+cd apt      && aptsmith --dbdir ../reprepro/db      --confdir ../reprepro/conf      import
+cd apt-free && aptsmith --dbdir ../reprepro-free/db --confdir ../reprepro-free/conf import
+```
+
 ## Setting up a build machine
 
-1. Install `reprepro`, `gnupg`, `rsync`, `gh` (authenticated, read access is
+1. Install `aptsmith` (see above), `gnupg`, `rsync`, `gh` (authenticated, read access is
    enough), `dpkg-dev`, `python3`.
 2. Import the signing key into the user's GnuPG keyring.
 3. Clone this repository and bring in the two private scripts that are not
    tracked here (`auto_publish.sh`, `sync_apt.sh`; see `.gitignore`).
-4. Copy the current mirror tree from the web server, so reprepro's database
-   matches what is live.
+4. Copy the current mirror tree from the web server, so the indexer's
+   database matches what is live.
 5. Create an SSH key for publishing and authorize it on the web server.
 6. Copy the units: `cp systemd-builder/*.{service,timer} ~/.config/systemd/user/`,
    adjust the paths and `PUBLISH_HOST`, then
